@@ -86,7 +86,6 @@
 "heraldonline.com":{"hide":["#mastheadVueContainer > .zone",".zone",".zone-el","article .combo.zone","article [id^=\"zone-el\"]"]},
 "hit-films.com":{"style":[["#btn6","display: block !important;"]]},
 "hitbdsm.com":{"hide":["[href*=\"aff_ad\"]","a[href^=\"https://go.rabbitsreviews.com/\"]"]},
-"hydraxcdn.biz":{"hide":["#overlay"]},
 "imgtaxi.com":{"hide":[".blink",".bottom_abs",".sidebar > div:first-of-type",".sidebar > h3:first-child","a[href*=\"theporndude.com\"]"],"style":[["#image_details","margin-top: 30px !important"]]},
 "independent.co.ug":{"hide":[".e3lan","img[width=\"320\"]"]},
 "indiatodaygaming.com":{"hide":[".ads__container_rhs"]},

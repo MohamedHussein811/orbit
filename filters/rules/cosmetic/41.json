@@ -143,7 +143,6 @@
 "spiegel.de":{"hide":[".ob-dynamic-rec-container.ob-p","[data-area=\"affiliatebox\"]","[data-area=\"vouchers\"]","div[data-advertisement$=\":mobile\"]"],"show":[".asset-affiliatebox",".nativead",".nativead + .headline-date","a[data-nvp*=\"'trafficUrl':'https://paid.outbrain.com/network/redir?\"]","a[href^=\"http://paid.outbrain.com/network/redir?\"]","a[href^=\"https://paid.outbrain.com/network/redir?\"]","a[onmousedown^=\"this.href='http://paid.outbrain.com/network/redir?\"]","a[onmousedown^=\"this.href='https://paid.outbrain.com/network/redir?\"]"]},
 "splitshire.com":{"hide":[".ezoic-ad"]},
 "stakingrewards.com":{"hide":["#asset-calculator-banner","#header-banner","#sticky-footer","div[class^=\"assetFilters_desktop-banner_\"]"]},
-"stbturbo.xyz":{"hide":["#pop","#pop1","#pop2"]},
 "stly.link":{"hide":["p, li, ul, ol, h2, h3"]},
 "stratfordbeaconherald.com":{"hide":[".featured-video"]},
 "tarnkappe.info":{"hide":[".card:has(> section > .around-desktop-ad)",".tarnads_general.desktop-only"]},

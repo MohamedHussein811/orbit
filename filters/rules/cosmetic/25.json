@@ -133,6 +133,7 @@
 "sourcingjournal.com":{"hide":["^script.pmc-admiral"]},
 "spjai.com":{"show":["#related_ads"]},
 "ssirtv.com":{"hide":["#tgAdModern","#tgAdNotification"]},
+"steamdb.info":{"hide":["#js-deals","app-sale-events"]},
 "stfly.me":{"hide":["p, li, ul, ol, h2, h3"]},
 "tabooporn.tv":{"hide":[".table",".textlink"]},
 "tapahtumat.kaleva.fi":{"show":[".ad-popup"]},

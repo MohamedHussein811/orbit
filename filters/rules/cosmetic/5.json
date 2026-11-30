@@ -26,7 +26,6 @@
 "commands.gg":{"style":[["body","background-image:none !important"]]},
 "communitychickens.com":{"hide":[".jumbo-ad"]},
 "crackedhere.com":{"hide":["center > [class*=\"buttonPress-\"]"]},
-"crackllc.com":{"hide":[".onp-sl-social-locker"],"style":[[".onp-sl-content","display: block !important;"]]},
 "crackpcsoft.net":{"hide":["div[class^=\"code-block code-block-\"]"]},
 "crackswall.com":{"hide":["center > [class*=\"buttonPress-\"]","center > a[target=\"_blank\"][rel=\"nofollow noreferrer noopener\"]"]},
 "crash.net":{"hide":["#cmg-vsly",".banner-block",".block-ad-manager",".dmpu",".dmpu-container",".dt",".field",".inarticle-wrapper",".mpu-block"]},
@@ -128,7 +127,7 @@
 "notformembersonly.com":{"hide":["#post-separate > p > .local-link"]},
 "nysun.com":{"hide":[".mr-\\[-50vw\\]"]},
 "observer.co.uk":{"hide":["._minH-_md_90px"]},
-"oii.la":{"hide":[".td-post-template-default.td-container, .banner-inner","a[href][target=\"_blank\"]"]},
+"oii.la":{"hide":[".td-post-template-default.td-container, .banner-inner","[style*=\"display: block !important;\"]:shadow([id])","a[href][target=\"_blank\"]"]},
 "online2pdf.com":{"hide":["div[id*=\"horizontal_box\"]","div[id*=\"title_vertical\"]"]},
 "order-order.com":{"hide":["#stickyfooterad",".ad-popup-footer"],"show":[".tag-sponsored"]},
 "palatifini.it":{"hide":[".show.fade.modal-backdrop"],"style":[["body","overflow: auto !important;"]]},
@@ -197,5 +196,6 @@
 "xdaforums.com":{"hide":["#xdaforums_leaderboard_atf","#xdaforums_leaderboard_btf","#xdaforums_right_1","#xdaforums_right_2"]},
 "xe.com":{"hide":[".h-\\[90px\\]"]},
 "xhamster.one":{"hide":["[class^=\"xplayer-banner\"]"]},
-"xtra.com.my":{"hide":["div[style*=\"width:300px\"]"]}
+"xtra.com.my":{"hide":["div[style*=\"width:300px\"]"]},
+"zokaj.net":{"hide":[".zokaj-dlm-player-overlay"]}
 }

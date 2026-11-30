@@ -151,7 +151,7 @@
 "simonwillison.net":{"hide":["#sponsored-banner"]},
 "skapiec.pl":{"hide":[".placeholder","div[id^=\"onet-ad-\"]"]},
 "slate.com":{"hide":[".slate-ad"]},
-"srnky.com":{"hide":[".td-post-template-default.td-container, .banner-inner","a[href][target=\"_blank\"]"]},
+"srnky.com":{"hide":[".td-post-template-default.td-container, .banner-inner","[style*=\"display: block !important;\"]:shadow([id])","a[href][target=\"_blank\"]"]},
 "streamsgeek.com":{"hide":[".a-wrap"]},
 "summonersky.com":{"hide":[".ads_horizontal_reader","[id^=\"ads_vertical_reader_\"]"]},
 "techiecorner.com":{"hide":[".widget_custom_html","img[width=\"250\"]"]},

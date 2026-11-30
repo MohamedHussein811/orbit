@@ -104,7 +104,7 @@
 "offshore-energy.biz":{"hide":[".advertisement"]},
 "onlineradiobox.com":{"hide":[".banner--header",".banner--vertical","div[class^=\"banner-\"]"]},
 "opineo.pl":{"hide":[".placeholder","div[id^=\"onet-ad-\"]"]},
-"pahe.plus":{"hide":["footer, .text-left, #link-view > [href], .box-main > [href]"]},
+"pahe.plus":{"hide":["[href*=\"adfractal.com\"]","[style*=\"display: block !important;\"]:shadow([id])","footer, .text-left, #link-view > [href], .box-main > [href]"]},
 "pavilions.com":{"hide":[".master-product-carousel:has([data-carousel-api*=\"search/sponsored-carousel\"])",".master-product-carousel:has([data-carousel-driven=\"sponsored-products\"])"]},
 "paypal.com":{"hide":["#ad-container"]},
 "ping0.cc":{"hide":["#websites-wrap:has([rel$=\"sponsored\"])",".aditems"]},
