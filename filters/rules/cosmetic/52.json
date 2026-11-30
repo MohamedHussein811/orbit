@@ -103,7 +103,7 @@
 "lesbian8.com":{"hide":["#player_add",".calibro",".footer-margin",".item.pignu",".mitaru",".pignu[style=\"width: 100%; max-width:800px; aspect-ratio: auto; margin:0 auto; margin-bottom: 10px;\"]",".sponsor",".table",".top2.pignu","[href^=\"https://www.lesbian8.com/link/\"]","li.pignu"]},
 "linkfinal.com":{"hide":[".banner",".blog-content"]},
 "listen2.ai":{"hide":[".backdrop-blur-sm","article > div:has(> ins.adsbygoogle)"]},
-"lnk.parts":{"hide":[".child-centered.display-300x250"]},
+"maimuna.ru":{"hide":["div[id^=\"maimunka-ad-\"]"]},
 "manageditmag.co.uk":{"hide":[".a2t-link",".manag-widget"]},
 "marca.com":{"hide":[".ad-item-bt-cont",".banner-sticky"]},
 "marinelink.com":{"hide":[".banner",".jq-banner","a.sponsored"]},

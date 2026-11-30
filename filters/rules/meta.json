@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-24T17:20:16.576Z",
+  "generated": "2026-11-30T16:10:59.332Z",
   "lists": {
     "easylist": {
       "name": "EasyList",
@@ -7,8 +7,8 @@
       "attribution": "The EasyList authors (https://easylist.to/)",
       "homepage": "https://easylist.to/",
       "url": "https://easylist.to/easylist/easylist.txt",
-      "sha256": "59d30aad00a7d58e8ae4aa72b44cd0be15cdd041d68670f202b6887cd5c2721e",
-      "bytes": 2061673
+      "sha256": "636207133e164469519e11a201007a5658c39131b5b00fc8632ee4bd74e3bdbf",
+      "bytes": 2082834
     },
     "easyprivacy": {
       "name": "EasyPrivacy",
@@ -16,8 +16,8 @@
       "attribution": "The EasyList authors (https://easylist.to/)",
       "homepage": "https://easylist.to/",
       "url": "https://easylist.to/easylist/easyprivacy.txt",
-      "sha256": "6d1011ab5eff81fe6190f593e53ac086db842ac05a5b18147624fd7dc7d9149c",
-      "bytes": 1521792
+      "sha256": "f397d5ade894c08124938799c379400a0a6cc8eea05f3fabde8f50c4d5b57aff",
+      "bytes": 1525496
     },
     "listear": {
       "name": "Liste AR",
@@ -25,7 +25,7 @@
       "attribution": "The Liste AR authors, distributed with EasyList (https://easylist.to/)",
       "homepage": "https://code.google.com/p/liste-ar-adblock/",
       "url": "https://easylist-downloads.adblockplus.org/Liste_AR.txt",
-      "sha256": "2203f86339d6183b5438df81f8fcc6513c54d88ec371d6e3b15fe767c3ceb805",
+      "sha256": "e5f6028a583f7fe066a7c86a4e4d42055b09f80ae7b6dd1cbd08c33e2b4c066c",
       "bytes": 61550
     },
     "ublock": {
@@ -34,8 +34,8 @@
       "attribution": "The uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "url": "https://ublockorigin.github.io/uAssets/filters/filters.txt",
-      "sha256": "f243f2bb4a4825a913f81fd4973b7ff363496dc9490bb3c9d169dbab9839934e",
-      "bytes": 2382161
+      "sha256": "4d576ce67ed49f54a2da147ff59369f82b85e87be628b3eafcd7e9add9f7deab",
+      "bytes": 2373354
     },
     "ublockBadware": {
       "name": "uBlock filters – Badware risks",
@@ -43,8 +43,8 @@
       "attribution": "The uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "url": "https://ublockorigin.github.io/uAssets/filters/badware.txt",
-      "sha256": "429803c2a462f3802376d1306b5f8bff03f1323247f5f9020603783c4ca56205",
-      "bytes": 272084
+      "sha256": "3f7e609d5e5559b77c1d60215b95dda9cff592ef5c75753e8d4c98991c7c8b6c",
+      "bytes": 272083
     },
     "ublockPrivacy": {
       "name": "uBlock filters – Privacy",
@@ -52,8 +52,8 @@
       "attribution": "The uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "url": "https://ublockorigin.github.io/uAssets/filters/privacy.txt",
-      "sha256": "0561efc81bfa08ef07da693008dab6e0b1a95735229d772984d457c87128af5c",
-      "bytes": 191373
+      "sha256": "edf7c378ee2169a49b2eabf49e8090a1a0c4b3ef6392d6c81f7db6d0b25a2237",
+      "bytes": 191611
     },
     "ublockQuickFixes": {
       "name": "uBlock filters – Quick fixes",
@@ -61,8 +61,8 @@
       "attribution": "The uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "url": "https://ublockorigin.github.io/uAssets/filters/quick-fixes.txt",
-      "sha256": "55fe9bb4418e8a240aa10e87138d32e5d1b0e763ac87efbcd26623d46776b955",
-      "bytes": 73628
+      "sha256": "074351c80510c34b73f216d5ab5952a6f4f59c124b17a2e708e38fa502e9ee97",
+      "bytes": 71287
     },
     "ublockUnbreak": {
       "name": "uBlock filters – Unbreak",
@@ -70,8 +70,8 @@
       "attribution": "The uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "url": "https://ublockorigin.github.io/uAssets/filters/unbreak.txt",
-      "sha256": "373ff5f85706320dc3e1f28076018e98b4b4fbc00f9504094eb8e343f6a5243b",
-      "bytes": 279298
+      "sha256": "0aa63bcbbba6353334351e80988a4ec2c3386883126073dc15d099566597e154",
+      "bytes": 279414
     },
     "urlhaus": {
       "name": "Malicious URL Blocklist (online entries)",
@@ -79,8 +79,8 @@
       "attribution": "Ming Di Leom, from URLhaus data by abuse.ch (CC0). Not endorsed by abuse.ch.",
       "homepage": "https://gitlab.com/malware-filter/urlhaus-filter",
       "url": "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-online.txt",
-      "sha256": "0a22e190242593c19afd02bb2b451260d0c1538794318438519bcde3b773618b",
-      "bytes": 12409075
+      "sha256": "54ee7e28ff54db025c29db335c8a68a7aad486376a7587d00734275c88bd4d5c",
+      "bytes": 12615137
     },
     "phishing": {
       "name": "Phishing URL Blocklist",
@@ -88,58 +88,58 @@
       "attribution": "Ming Di Leom, from OpenPhish, IPThreat and PhishTank data. Not endorsed by those sources.",
       "homepage": "https://gitlab.com/malware-filter/phishing-filter",
       "url": "https://malware-filter.gitlab.io/malware-filter/phishing-filter.txt",
-      "sha256": "59093b52a565c3dea6c053c6c758954f7dc92baf21ae1ea03a1a4e3b70fffa99",
-      "bytes": 1884473
+      "sha256": "837b31c04297435a811895c42925b87509b5f0e4d5862459c318cdaaf621ff12",
+      "bytes": 1831719
     }
   },
   "rulesets": {
     "ads": {
-      "rules": 11400,
-      "lines": 111026,
-      "compiled": 61956,
+      "rules": 11399,
+      "lines": 111921,
+      "compiled": 63064,
       "skipped": {
-        "pattern": 30,
-        "option": 4842,
-        "cosmetic": 43445,
+        "pattern": 31,
+        "option": 4625,
+        "cosmetic": 43448,
         "badfilter": 251,
         "redirect-rule": 452,
         "regex": 50
       }
     },
     "trackers": {
-      "rules": 10298,
-      "lines": 58682,
-      "compiled": 57902,
+      "rules": 10339,
+      "lines": 58766,
+      "compiled": 57981,
       "skipped": {
         "too-broad": 1,
         "option": 353,
-        "cosmetic": 403,
+        "cosmetic": 406,
         "pattern": 13,
         "redirect-rule": 2,
-        "badfilter": 7,
+        "badfilter": 9,
         "regex": 1
       }
     },
     "threats": {
       "rules": 10,
-      "lines": 153621,
-      "compiled": 18314,
+      "lines": 154784,
+      "compiled": 18155,
       "skipped": {
-        "path": 135307
+        "path": 136629
       }
     }
   },
   "cosmetic": {
-    "generic": 13812,
-    "sites": 11744,
-    "hide": 29325,
-    "unhide": 693,
-    "style": 635,
+    "generic": 13811,
+    "sites": 11735,
+    "hide": 29347,
+    "unhide": 692,
+    "style": 633,
     "genericSkipped": 389,
-    "skipped": 12138
+    "skipped": 12122
   },
   "hidingExceptions": {
-    "generic": 1239,
+    "generic": 1242,
     "specific": 3
   },
   "resources": {
@@ -150,14 +150,14 @@
     "files": 46
   },
   "popups": {
-    "hosts": 47464,
+    "hosts": 48358,
     "scoped": 37
   },
   "scriptlets": {
-    "calls": 4926,
-    "sites": 23741,
-    "compiled": 9962,
-    "unsupported": 345,
+    "calls": 4920,
+    "sites": 23459,
+    "compiled": 9948,
+    "unsupported": 343,
     "generic": 0,
     "skipped": 62
   }

@@ -68,7 +68,7 @@
 "hunker.com":{"hide":[".component-article-section-jwplayer-wrapper",".raptive-video-player"]},
 "ibtimes.co.in":{"hide":[".banner"]},
 "igay69.com":{"hide":[".unlock-box","[href^=\"https://www.gclub-casino.com/daily-reload-bonus5/\"]"],"style":[[".responsive-tabs-wrapper","display:block !important"]]},
-"imgdrive.net":{"hide":[".blink",".bottom_abs",".centered",".sidebar > div:first-of-type",".sidebar > h3:first-child","a[href*=\"/go/\"]"]},
+"imgdrive.net":{"hide":["a[href*=\"/go/\"]"]},
 "insidemydream.com":{"hide":[".afxshop"]},
 "investors.com":{"hide":[".promoted"]},
 "iotwreport.com":{"hide":[".code-block"]},

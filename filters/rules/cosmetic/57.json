@@ -94,7 +94,6 @@
 "itv.com":{"hide":[".seek-bar__ad",".stage__upsell-button"]},
 "jacquieetmicheltv2.net":{"hide":[".contents-list--zeder-detail-bottom",".contents-list--zeder-detail-middle-2",".contents-list--zeder-home_top",".main__section--swame"]},
 "javgg.net":{"hide":["#adlink",".home_iframead > a[target=\"_blank\"] > img",".home_iframead:has(> iframe)",".module > div[style=\"text-align: center;\"]","[href^=\"https://onlyfans.com/action/trial/\"]","iframe.lazyloaded.na"],"show":["#AD_160"]},
-"kantory.pl":{"style":[["html:not(#id), html:not(#id) > body:not(#id)","overflow: visible !important;"]]},
 "kentreporter.com":{"hide":[".one_by_one_group"]},
 "kiddyshort.com":{"hide":["div[style$=\"z-index:999999;\"]"]},
 "l2network.eu":{"hide":[".ubm_banner"]},

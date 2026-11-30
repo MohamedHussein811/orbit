@@ -119,6 +119,7 @@
 "onworks.net":{"hide":["#adonworksbot","#ja-container-prev-b","div[id^=\"ad\"]"]},
 "pembrokeobserver.com":{"hide":[".featured-video",".pmd-ad-content-placeholder","^script#admiral-script","^script[id^=\"pmd-ads-\"]"]},
 "petbook-magazine.com":{"hide":["#billboard_btf_rlWr","#mrec","#superbanner",".float-lg-end",".has-mark"]},
+"phoronix.com":{"hide":["[name=\"phoronix_desktop_leaderboard_header\"]"]},
 "photographyreview.com":{"hide":["#ads",".bottom-leaderboard"]},
 "player.stv.tv":{"hide":["div.vjs-cue-point"]},
 "porndoe.com":{"hide":[".-h-banner-svg-desktop",".-h-ticker",".\\-f-banners",".below-video",".player-right",".video-item:has(a.video-item-link[ng-native-click])",".videos-tsq",".vpb-holder",".vpr-section","a[href*=\".com/track/\"]","video[autoplay][src*=\"blob:\" i]","video[autoplay][src*=\"data:\" i]"],"style":[[".bunny-button-resume","display: grid !important;"],[".bunny-container","display: flex !important;"]]},

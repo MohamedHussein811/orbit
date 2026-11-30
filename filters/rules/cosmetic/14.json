@@ -140,6 +140,7 @@
 "techpp.com":{"hide":["#brxe-ninhwq","#brxe-wtwlmm",".ai-attributes",".brxe-shortcode",".code-block",".side-inserter",".tppAds"]},
 "thecatholictravelguide.com":{"hide":[".widget_media_image",".widget_sp_image","a[href^=\"https://www.kqzyfj.com/\"]","a[href^=\"https://www.squaremouth.com/\"]"]},
 "thehealthy.com":{"hide":["#ads-container-single","#gch-prearticle-container",".pre-article-ad"]},
+"themepluginblog.com":{"style":[[".smg-btn","display: block !important"]]},
 "thenationonlineng.net":{"hide":[".ad-container",".dorvekp-post-bottom",".featured__advert__desktop_res",".sticky-advert"]},
 "thepeoplesvoice.tv":{"hide":[".code-block"]},
 "thespoken.cc":{"hide":[".topban","[href^=\"https://www.amazon.com/\"]","[style=\"margin-bottom: 25px;\"]"]},

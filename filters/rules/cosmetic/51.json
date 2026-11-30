@@ -184,7 +184,6 @@
 "wvv-fmovies.com":{"hide":[".movie-detail-banner > div[style*=\"z-index\"]"]},
 "xbdeals.net":{"hide":["div[class^=\"ads-\"]"],"show":["a[href^=\"https://click.linksynergy.com/\"]"]},
 "xtapes.porn":{"hide":[".spot:has(> iframe[src=\"https://xtapes.porn/adapt.html\"])"]},
-"xxxpussyclips.com":{"hide":[".imbar"]},
 "yporn.tv":{"hide":[".happy-inside-player"]},
 "zbporn.com":{"hide":[".box-f",".cs-link-holder",".head-spot",".p-ig",".view-aside-block"]}
 }

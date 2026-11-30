@@ -131,7 +131,7 @@
 "passfab.com":{"hide":["#seasonal-banner-new",".bottom"]},
 "phineypet.com":{"show":["#adsiframe"],"style":[["#content > form[id]:has(> center > button)","display: block !important;"]]},
 "phonescoop.com":{"hide":["#top"]},
-"pimpbunny.com":{"hide":[".col:has([rel*=\"sponsored\"])"]},
+"pimpbunny.com":{"hide":[".col:has([rel*=\"sponsored\"])",".is-ad-visible","[rel=\"sponsored noopener\"]"]},
 "porn555.com":{"hide":[".vda-x2"]},
 "porncore.net":{"hide":["div[style=\"margin:10px auto;height:200px;width:800px;\"]"]},
 "pr0gramm.com":{"hide":[".side-wide-skyscraper"]},

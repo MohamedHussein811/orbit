@@ -144,6 +144,7 @@
 "teenextrem.com":{"hide":[".banner",".g-link"]},
 "teknolojiprojeleri.com":{"hide":["ins.adsbygoogle"]},
 "thebudgetsavvybride.com":{"hide":[".savvy-target"]},
+"thedaddy.li":{"hide":[".site-ad"]},
 "thefreshgrocer.com":{"hide":["div[class^=\"ColListing\"]:has(div[data-testid^=\"Sponsored\"])"]},
 "thesimsresource.com":{"hide":[".crtv-bottom-wrapper",".pleasewaitad",".tsr-ad"]},
 "thestar.com":{"hide":["#sticky-ad-2",".adLabelWrapper",".adLabelWrapperManual",".article-pe-video-wrapper",".globalHeaderBillboard",".main-sidebar:has(> #sticky-side-secondary-spacer)",".polarBlock",".viafoura-engagement-starter"],"style":[["#site-navbar-container, #site-top-nav-container","padding-top: 10px !important;"]]},

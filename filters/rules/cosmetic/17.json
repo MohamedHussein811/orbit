@@ -126,6 +126,7 @@
 "schlockmercenary.com":{"hide":["td[colspan=\"3\"]"]},
 "shareae.com":{"hide":[".float-ck","a[href^=\"https://aejuice.com/\"]"]},
 "shemaleporntube.tv":{"hide":[".b-main-nav__link[data-banner-id]",".b-randoms-col",".b-secondary-column__rnd",".js-uvb-spot",".uvb-random",".videojs-hero"]},
+"shiftdelete.net":{"hide":["#header-container",".sd-ad"]},
 "shrink.icu":{"hide":[".banner",".blog-item","center","h3, p"]},
 "slant.co":{"hide":[".SummaryPage-LustreEmbed"]},
 "smoothradio.com":{"hide":[".dac__mpu-card",".download"]},
