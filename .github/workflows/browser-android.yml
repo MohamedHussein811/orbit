@@ -5,7 +5,9 @@ name: Orbit browser (Android)
 # continue from a stage saved by an earlier run of the same Chromium version (kept 5 days) with
 # resume_run/resume_state (default: the x64 run set in stage1). Pushes build x64, which the
 # x86_64 emulator runs natively; Chromium loads its library straight from the APK, so an arm64
-# build cannot run there through translation.
+# build cannot run there through translation. The x64 Play bundle goes to Play next to the arm64
+# one, for x86 devices such as Intel and AMD Chromebooks, and the emulator check also runs an
+# APK made from it.
 
 on:
   push:
@@ -46,8 +48,8 @@ jobs:
     with:
       stage: 1
       cpu: ${{ inputs.cpu || 'x64' }}
-      resume_run: ${{ inputs.resume_run || '44663871342' }}
-      resume_state: ${{ fromJSON(format('{0}', inputs.resume_state || 0)) || 2 }}
+      resume_run: ${{ inputs.resume_run || '' }}
+      resume_state: ${{ fromJSON(format('{0}', inputs.resume_state || 0)) }}
   stage2:
     needs: stage1
     if: needs.stage1.outputs.done != 'true'
@@ -127,3 +129,4 @@ jobs:
     with:
       apk_run: ${{ github.run_id }}
       cpu: ${{ inputs.cpu || 'x64' }}
+      bundle: true

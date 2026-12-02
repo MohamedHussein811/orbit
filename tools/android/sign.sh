@@ -1,8 +1,8 @@
 #!/bin/bash
-# Signs the arm64 APK and Play bundle with Orbit's Android upload key.
-# Usage: sign.sh <ChromePublic.apk> <ChromePublic.aab> <output folder> <version>
+# Signs the arm64 APK and a Play bundle with Orbit's Android upload key.
+# Usage: sign.sh <ChromePublic.apk or ""> <ChromePublic.aab> <output folder> <version>
 # Env: KEYSTORE (base64 PKCS12 keystore, key alias "orbit"), ANDROID_UPLOAD_KEYSTORE_PASSWORD.
-# Writes Orbit-<version>-android-arm64.apk and Orbit-<version>.aab.
+# Writes Orbit-<version>-android-arm64.apk (skipped for an empty APK path) and Orbit-<version>.aab.
 set -euo pipefail
 apk_in=$1
 aab_in=$2
@@ -23,19 +23,21 @@ sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}
 tools=$(ls -d "$sdk"/build-tools/* | sort -V | tail -1)
 mkdir -p "$out"
 
-apk="$out/Orbit-$version-android-arm64.apk"
-echo "::notice::Signing Android APK"
-if ! "$tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-pass env:ANDROID_UPLOAD_KEYSTORE_PASSWORD \
-  --ks-key-alias orbit --out "$apk" "$apk_in"; then
-  echo "::error::APK signing failed"
-  exit 1
+if [ -n "$apk_in" ]; then
+  apk="$out/Orbit-$version-android-arm64.apk"
+  echo "::notice::Signing Android APK"
+  if ! "$tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-pass env:ANDROID_UPLOAD_KEYSTORE_PASSWORD \
+    --ks-key-alias orbit --out "$apk" "$apk_in"; then
+    echo "::error::APK signing failed"
+    exit 1
+  fi
+  certs=$("$tools/apksigner" verify --print-certs "$apk" 2>&1) || {
+    echo "$certs"
+    echo "::error::The signed APK does not verify"
+    exit 1
+  }
+  echo "$certs" | grep -E "certificate (DN|SHA-256)" || echo "$certs" | head -20
 fi
-certs=$("$tools/apksigner" verify --print-certs "$apk" 2>&1) || {
-  echo "$certs"
-  echo "::error::The signed APK does not verify"
-  exit 1
-}
-echo "$certs" | grep -E "certificate (DN|SHA-256)" || echo "$certs" | head -20
 
 aab="$out/Orbit-$version.aab"
 cp "$aab_in" "$aab"

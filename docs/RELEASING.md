@@ -96,7 +96,7 @@ Run the **Release** workflow by hand with a tag (`vX.Y.Z`) and the run ids of gr
 - `Packages`, `Packages.gz`, `Release`, `InRelease`, `Release.gpg`: a flat apt repository signed with `ORBIT_APT_KEY` (`tools/apt-repo.sh`), served from `releases/latest/download/`,
 - `SHA256SUMS.txt` for every file.
 
-With `android_run` (a green **Orbit browser (Android arm64)** build of the same commit), the release also carries `Orbit-<version>-android-arm64.apk`, signed with the Android upload key, and the run keeps the signed Play bundle as the `orbit-play-bundle` artifact.
+With `android_run` (a green **Orbit browser (Android arm64)** build of the same commit), the release also carries `Orbit-<version>-android-arm64.apk`, signed with the Android upload key, and the run keeps the signed Play bundle as the `orbit-play-bundle` artifact. With `android_x64_run` (a green **Orbit browser (Android)** x64 build of the same commit) that artifact also holds `Orbit-<version>-x64.aab`.
 
 ## Phones
 
@@ -104,8 +104,8 @@ The Google Play and App Store accounts belong to Runovate LLC, which publishes t
 
 ### Android
 
-- `browser-android.yml` builds x64 for the emulator check (installs the APK, opens a page, checks the app name and that the built-in extension runs). `browser-android-arm64.yml` builds the phone APK and the Play bundle (`.aab`). Both run on pushes that change `tools/android/`.
-- The versionCode is `{BUILD}{PATCH}{release}` (157.5.8103.78 gives 810307805), so each release can be uploaded to Play.
+- `browser-android.yml` builds x64: the emulator check (installs the APK and an APK made from the x64 Play bundle, opens a page, checks the app name and that the built-in extension runs) and the x64 Play bundle for x86 devices (Intel and AMD Chromebooks). `browser-android-arm64.yml` builds the phone APK and the arm64 Play bundle (`.aab`). Both run on pushes that change `tools/android/`. Upload both bundles to the same Play release: x86 devices can also run arm64 code through translation, which crashes Orbit at launch, so the x64 bundle has the higher versionCode and Play serves it to them.
+- The versionCode is `{BUILD}{PATCH}{slot}` with slot = 2 x (release + uploads between releases) + 0 for arm64 or 1 for x64 (157.9.8103.78 gives 810307820 and 810307821), so each release can be uploaded to Play.
 - Secrets: `ANDROID_UPLOAD_KEYSTORE_BASE64` (PKCS12 keystore, key alias `orbit`) and `ANDROID_UPLOAD_KEYSTORE_PASSWORD`. Play App Signing re-signs Play installs with Google's key, so an APK from GitHub and one from Play cannot update each other; uninstall one to switch.
 - Google Play: the first bundle is uploaded by hand in Play Console (Production or a testing track); the app's store listing, content rating, data safety form (no data collected) and privacy policy link are filled in there.
 

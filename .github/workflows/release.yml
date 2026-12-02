@@ -13,6 +13,8 @@ name: Release
 #   Neither:     the setup stays unsigned and the release notes say so.
 # Android (optional, android_run): the arm64 APK is signed with the upload key and published with
 # the release; the signed Play bundle is kept as the orbit-play-bundle artifact for Google Play.
+# With android_x64_run, that artifact also holds Orbit-<version>-x64.aab, uploaded to the same
+# Play release for x86 devices.
 # Secrets ANDROID_UPLOAD_KEYSTORE_BASE64 (PKCS12, alias "orbit") and ANDROID_UPLOAD_KEYSTORE_PASSWORD.
 # Required secrets: ORBIT_UPDATE_KEY (Ed25519, signs the Windows update feed) and ORBIT_APT_KEY
 # (signs the apt package list). docs/RELEASING.md has the details.
@@ -34,6 +36,10 @@ on:
         required: true
       android_run:
         description: Run id of a green "Orbit browser (Android arm64)" build (empty leaves Android out)
+        required: false
+        default: ""
+      android_x64_run:
+        description: Run id of a green "Orbit browser (Android)" x64 build of the same commit (its Play bundle, for x86 devices)
         required: false
         default: ""
 
@@ -91,8 +97,25 @@ jobs:
           mv play/*.apk dist/
           rm -rf android
 
+      - name: Get the Android x64 Play bundle
+        if: inputs.android_x64_run != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: orbit-android-x64-bundle, path: android-x64, run-id: "${{ inputs.android_x64_run }}", github-token: "${{ github.token }}" }
+
+      - name: Sign the Android x64 Play bundle
+        if: inputs.android_x64_run != ''
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          version=$(ls dist | sed -n 's/^OrbitSetup-\([0-9.]*\)-x64\.exe$/\1/p')
+          tools/android/sign.sh "" android-x64/ChromePublic.aab play-x64 "$version"
+          mkdir -p play
+          mv "play-x64/Orbit-$version.aab" "play/Orbit-$version-x64.aab"
+          rm -rf android-x64 play-x64
+
       - name: Keep the Play bundle for upload
-        if: inputs.android_run != ''
+        if: inputs.android_run != '' || inputs.android_x64_run != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: orbit-play-bundle
