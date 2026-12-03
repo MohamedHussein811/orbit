@@ -25,7 +25,7 @@ permissions:
   actions: read
 
 env:
-  ARM64_RUN: ${{ inputs.arm64_run || '' }}
+  ARM64_RUN: ${{ inputs.arm64_run || '47086230414' }}
   X64_RUN: ${{ inputs.x64_run || '46937632814' }}
 
 jobs:
