@@ -1,7 +1,7 @@
 diff --git a/media/base/win/mf_helpers.cc b/media/base/win/mf_helpers.cc
 --- a/media/base/win/mf_helpers.cc
 +++ b/media/base/win/mf_helpers.cc
-@@ -539,7 +539,9 @@
+@@ -540,7 +540,9 @@
  
    size_t extra_size = wave_format_size - sizeof(WAVEFORMATEX);
    aac_wave_format->wfx.cbSize = static_cast<WORD>(extra_size);
@@ -15,14 +15,15 @@ diff --git a/media/base/win/mf_helpers.cc b/media/base/win/mf_helpers.cc
 diff --git a/media/BUILD.gn b/media/BUILD.gn
 --- a/media/BUILD.gn
 +++ b/media/BUILD.gn
-@@ -87,7 +87,9 @@
+@@ -87,7 +87,10 @@
    }
  }
  
 -if (proprietary_codecs && media_use_ffmpeg) {
-+# Orbit builds Windows and macOS with proprietary codecs and Chromium's FFmpeg:
-+# the MP4 reader comes from FFmpeg, decoding from the operating system.
-+if (proprietary_codecs && media_use_ffmpeg && !is_win && !is_mac) {
++# Orbit builds Windows, macOS and Android with proprietary codecs and Chromium's
++# FFmpeg: the MP4 reader comes from FFmpeg, decoding from the operating system.
++if (proprietary_codecs && media_use_ffmpeg && !is_win && !is_mac &&
++    !is_android) {
    assert(
        ffmpeg_branding != "Chromium",
        "proprietary codecs and ffmpeg_branding set to Chromium are incompatible")
@@ -55,6 +56,26 @@ diff --git a/media/ffmpeg/ffmpeg_common.cc b/media/ffmpeg/ffmpeg_common.cc
    }
  #endif
  
+diff --git a/media/filters/android/media_codec_audio_decoder.cc b/media/filters/android/media_codec_audio_decoder.cc
+--- a/media/filters/android/media_codec_audio_decoder.cc
++++ b/media/filters/android/media_codec_audio_decoder.cc
+@@ -95,15 +95,8 @@
+ 
+   switch (config.codec()) {
+     case AudioCodec::kAAC:
+-#if BUILDFLAG(USE_PROPRIETARY_CODECS)
+-      // Chrome doesn't bundle an xHE-AAC decoder, so we must use MediaCodec.
+-      platform_codec_supported =
+-          allow_clear_fallback || config.is_encrypted() ||
+-          config.profile() == AudioCodecProfile::kXHE_AAC;
+-#else
+-      // Chromium embedders may desire AAC support w/o it being built-in.
++      // Orbit bundles no AAC decoder, so all AAC goes to MediaCodec.
+       platform_codec_supported = true;
+-#endif
+       break;
+ 
+     case AudioCodec::kVorbis:
 diff --git a/media/filters/ffmpeg_aac_bitstream_converter.cc b/media/filters/ffmpeg_aac_bitstream_converter.cc
 --- a/media/filters/ffmpeg_aac_bitstream_converter.cc
 +++ b/media/filters/ffmpeg_aac_bitstream_converter.cc

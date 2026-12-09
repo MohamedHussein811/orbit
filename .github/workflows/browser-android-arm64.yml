@@ -11,6 +11,8 @@ on:
     paths:
       - tools/android/**
       - "!tools/android/smoke.sh"
+      - "!tools/android/media-check.mjs"
+      - "!tools/android/media-files.sh"
       - .github/workflows/android-stage.yml
       - .github/workflows/browser-android-arm64.yml
   workflow_dispatch:

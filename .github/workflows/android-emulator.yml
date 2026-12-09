@@ -33,6 +33,8 @@ on:
     branches: [design]
     paths:
       - tools/android/smoke.sh
+      - tools/android/media-check.mjs
+      - tools/android/media-files.sh
       - .github/workflows/android-emulator.yml
 
 permissions:
@@ -95,6 +97,10 @@ jobs:
           unzip -p "$RUNNER_TEMP/universal.apks" universal.apk > apk/universal.apk
           ls -lh apk
           mkdir -p "$RUNNER_TEMP/bundle"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
 
       - name: Let the emulator use KVM
         run: |
