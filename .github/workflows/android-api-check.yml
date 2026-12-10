@@ -1,0 +1,91 @@
+name: Orbit Android API check
+
+# Launches the x64 Play bundle that went to Google Play review (run 46937632814, versionCode
+# 810307819) on Android 14 to 17 emulators, and on Android 17 with 16 KB memory pages. Each job
+# installs it as the split APKs Play would serve that device and as one universal APK, then runs
+# smoke.sh and a first launch from the launcher icon (tools/android/api-check.sh).
+
+on:
+  push:
+    branches: [exp/android-api-check]
+    paths:
+      - .github/workflows/android-api-check.yml
+      - tools/android/api-check.sh
+      - tools/android/first-run.sh
+      - tools/android/smoke.sh
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  BUNDLE_RUN: "46937632814"
+
+jobs:
+  emulator:
+    name: API ${{ matrix.api }} ${{ matrix.target }} ${{ matrix.device }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: "34", target: google_apis, device: phone, profile: pixel_2, skin: "" }
+          - { api: "35", target: google_apis, device: phone, profile: pixel_2, skin: "" }
+          - { api: "36", target: google_apis, device: phone, profile: pixel_2, skin: "" }
+          - { api: "36.1", target: google_apis, device: phone, profile: pixel_2, skin: "" }
+          - { api: "37.0", target: google_apis, device: phone, profile: pixel_2, skin: "" }
+          - { api: "37.0", target: google_apis_ps16k, device: phone, profile: pixel_2, skin: "" }
+          - { api: "36", target: google_apis, device: tablet, profile: pixel_c, skin: "-skin 2560x1440" }
+          - { api: "37.0", target: google_apis, device: tablet, profile: pixel_c, skin: "-skin 2560x1440" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: orbit-android-x64-bundle
+          path: bundle
+          run-id: ${{ env.BUNDLE_RUN }}
+          github-token: ${{ github.token }}
+
+      - name: Get bundletool and a signing key made for this job only
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          keytool -genkeypair -keystore "$RUNNER_TEMP/check.p12" -storetype PKCS12 -storepass checkonly \
+            -alias check -keyalg RSA -keysize 2048 -validity 2 -dname CN=check
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle bundle/ChromePublic.aab \
+            --xpath /manifest/@android:versionCode
+          ls -lh bundle
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install the bundle on the emulator and launch it
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: 4096M
+          disk-size: 8G
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim ${{ matrix.skin }}
+          disable-animations: true
+          script: bash tools/android/api-check.sh bundle/ChromePublic.aab "$RUNNER_TEMP/bundletool.jar" "$RUNNER_TEMP/check.p12" "$RUNNER_TEMP/out"
+
+      - name: Keep the screens and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-api-${{ matrix.api }}-${{ matrix.target }}-${{ matrix.device }}
+          path: |
+            ${{ runner.temp }}/out/
+            !${{ runner.temp }}/out/**/*.apk
+            !${{ runner.temp }}/out/*.apks
+          if-no-files-found: ignore

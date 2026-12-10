@@ -1,11 +1,19 @@
 #!/bin/bash
 # Installs the APK on the running emulator, opens a page and reads the open tabs over DevTools.
-# Usage: smoke.sh <apk> [folder for the screen and logs]
+# Usage: smoke.sh <apk or .apks> [folder for the screen and logs]
+# A .apks set from bundletool build-apks --connected-device is installed as split APKs, the way
+# Play installs the app (needs BUNDLETOOL, the path of bundletool's jar).
 set -euo pipefail
 apk=$1
 page="https://example.com/"
 extension=kceipbaiojomdibnboffoieecidpfdck
 out=${2:-${RUNNER_TEMP:-.}}
+apks=""
+if [[ "$apk" == *.apks ]]; then
+  apks=$apk
+  apk=$out/base-master.apk
+  unzip -p "$apks" splits/base-master.apk > "$apk"
+fi
 
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}
 aapt2=$(ls "$sdk"/build-tools/*/aapt2 | sort -V | tail -1)
@@ -20,16 +28,21 @@ adb wait-for-device
 abis=$(adb shell getprop ro.product.cpu.abilist | tr -d '\r')
 echo "emulator ABIs: $abis"
 abi=$(unzip -l "$apk" | sed -n 's|.*lib/\([^/]*\)/.*\.so$|\1|p' | sort -u | head -1)
-echo "APK ABI: $abi"
+echo "APK ABI: ${abi:-chosen by bundletool for this device}"
 case "$abis" in
   *"$abi"*) ;;
   *) echo "::error::the emulator cannot run $abi code"; exit 1 ;;
 esac
 
-ls -lh "$apk"
+ls -lh "$apk" $apks
 # An earlier run may have installed the same app signed with another key.
 adb uninstall "$package" > /dev/null 2>&1 || true
-adb install -r -g "$apk"
+if [ -n "$apks" ]; then
+  java -jar "$BUNDLETOOL" install-apks --apks "$apks" --adb "$(command -v adb)"
+  adb shell pm path "$package"
+else
+  adb install -r -g "$apk"
+fi
 adb root > /dev/null 2>&1 || true
 adb wait-for-device
 # Chromium reads the flags file below on userdebug systems or for the debug app.
