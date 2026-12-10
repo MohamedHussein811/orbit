@@ -23,17 +23,17 @@ env:
 
 jobs:
   emulator:
-    name: API ${{ matrix.api }} ${{ matrix.target }} ${{ matrix.device }} ${{ matrix.gpu }}
+    name: API ${{ matrix.api }} ${{ matrix.target }} ${{ matrix.device }} ${{ matrix.arm }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { api: "36.1", target: google_apis, device: phone, profile: pixel_2, skin: "", gpu: swangle_indirect }
-          - { api: "37.0", target: google_apis, device: phone, profile: pixel_2, skin: "", gpu: swangle_indirect }
-          - { api: "36.1", target: google_apis, device: phone, profile: pixel_2, skin: "", gpu: guest }
-          - { api: "37.0", target: google_apis, device: phone, profile: pixel_2, skin: "", gpu: guest }
+          - { api: "36.1", target: google_apis, device: phone, profile: pixel_2, skin: "", gpu: swiftshader_indirect, extra: "-feature -ReadColorBufferDma", channel: stable, arm: no-dma }
+          - { api: "37.0", target: google_apis, device: phone, profile: pixel_2, skin: "", gpu: swiftshader_indirect, extra: "-feature -ReadColorBufferDma", channel: stable, arm: no-dma }
+          - { api: "36.1", target: google_apis, device: phone, profile: pixel_2, skin: "", gpu: swiftshader_indirect, extra: "", channel: canary, arm: canary }
+          - { api: "37.0", target: google_apis, device: phone, profile: pixel_2, skin: "", gpu: swiftshader_indirect, extra: "", channel: canary, arm: canary }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,15 +71,17 @@ jobs:
           ram-size: 4096M
           disk-size: 8G
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim ${{ matrix.skin }}
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim ${{ matrix.skin }} ${{ matrix.extra }}
+          channel: ${{ matrix.channel }}
           disable-animations: true
+          pre-emulator-launch-script: $ANDROID_HOME/emulator/emulator -version | head -1
           script: bash tools/android/api-check.sh bundle/ChromePublic.aab "$RUNNER_TEMP/bundletool.jar" "$RUNNER_TEMP/check.p12" "$RUNNER_TEMP/out"
 
       - name: Keep the screens and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-api-${{ matrix.api }}-${{ matrix.target }}-${{ matrix.device }}-${{ matrix.gpu }}
+          name: android-api-${{ matrix.api }}-${{ matrix.target }}-${{ matrix.device }}-${{ matrix.arm }}
           path: |
             ${{ runner.temp }}/out/
             !${{ runner.temp }}/out/**/*.apk
