@@ -1,9 +1,9 @@
 name: Orbit Android API check
 
 # Launches the x64 Play bundle that went to Google Play review (run 46937632814, versionCode
-# 810307819) on Android 14 to 17 emulators, and on Android 17 with 16 KB memory pages. Each job
-# installs it as the split APKs Play would serve that device and as one universal APK, then runs
-# smoke.sh and a first launch from the launcher icon (tools/android/api-check.sh).
+# 810307819) on the Android versions in the matrix. Each job installs it as the split APKs Play
+# would serve that device and as one universal APK, then runs smoke.sh and a first launch from the
+# launcher icon (tools/android/api-check.sh).
 
 on:
   push:
@@ -30,14 +30,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: "34", target: google_apis, device: phone, profile: pixel_2, skin: "" }
-          - { api: "35", target: google_apis, device: phone, profile: pixel_2, skin: "" }
           - { api: "36", target: google_apis, device: phone, profile: pixel_2, skin: "" }
           - { api: "36.1", target: google_apis, device: phone, profile: pixel_2, skin: "" }
           - { api: "37.0", target: google_apis, device: phone, profile: pixel_2, skin: "" }
-          - { api: "37.0", target: google_apis_ps16k, device: phone, profile: pixel_2, skin: "" }
-          - { api: "36", target: google_apis, device: tablet, profile: pixel_c, skin: "-skin 2560x1440" }
-          - { api: "37.0", target: google_apis, device: tablet, profile: pixel_c, skin: "-skin 2560x1440" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

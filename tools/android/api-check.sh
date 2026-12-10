@@ -13,6 +13,34 @@ package=org.novatech.orbit
 mkdir -p "$out/universal" "$out/split"
 
 adb wait-for-device
+# Orbit is checked only once the package service answers three times in a row, 10 seconds apart:
+# newer images can restart Android's framework after boot. The system's crash records are kept.
+stable=0
+waited=0
+while [ "$waited" -lt 600 ]; do
+  if adb shell pm path android > /dev/null 2>&1; then stable=$((stable + 1)); else stable=0; fi
+  [ "$stable" -ge 3 ] && break
+  sleep 10
+  waited=$((waited + 10))
+done
+echo "package service answered 3 times in a row: $([ "$stable" -ge 3 ] && echo "yes, after $waited s" || echo "no, gave up after $waited s")"
+adb root > /dev/null 2>&1 || true
+adb wait-for-device
+mkdir -p "$out/system"
+adb logcat -d -b all > "$out/system/logcat-all.txt" 2> /dev/null || true
+adb shell dmesg > "$out/system/dmesg.txt" 2> /dev/null || true
+adb shell ls -l /data/tombstones > "$out/system/tombstones.txt" 2>&1 || true
+adb pull /data/tombstones "$out/system/" > /dev/null 2>&1 || true
+adb shell dumpsys dropbox --print system_server_crash system_server_native_crash system_server_watchdog \
+  SYSTEM_TOMBSTONE system_app_crash system_app_native_crash > "$out/system/dropbox.txt" 2>&1 || true
+echo "framework starts in the log: $(grep -c 'START com.android.internal.os.ZygoteInit' "$out/system/logcat-all.txt")"
+echo "tombstones: $(tr '\n' ' ' < "$out/system/tombstones.txt")"
+grep -E "^Cmdline:|^pid: |Abort message|^signal |Process: |FATAL EXCEPTION" "$out/system/dropbox.txt" "$out"/system/tombstones/* 2> /dev/null |
+  sort | uniq -c | sort -rn | head -40 || true
+if [ "$stable" -lt 3 ]; then
+  echo "::error::the emulator's package service did not settle within 10 minutes; Orbit was not checked"
+  exit 2
+fi
 release=$(adb shell getprop ro.build.version.release | tr -d '\r')
 sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 page=$(adb shell getconf PAGESIZE 2> /dev/null | tr -d '\r')
