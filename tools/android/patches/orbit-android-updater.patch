@@ -87,7 +87,7 @@ diff --git a/chrome/browser/omaha/android/BUILD.gn b/chrome/browser/omaha/androi
 diff --git a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/OrbitUpdater.java b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/OrbitUpdater.java
 --- a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/OrbitUpdater.java
 +++ b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/OrbitUpdater.java
-@@ -0,0 +1,689 @@
+@@ -0,0 +1,696 @@
 +// Copyright 2026 NovaTech and The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -187,9 +187,10 @@ diff --git a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/o
 +    }
 +
 +    private static final ExecutorService sWorker = Executors.newSingleThreadExecutor();
-+    private static final ObserverList<Runnable> sObservers = new ObserverList<>();
 +
-+    // Read and written on the UI thread.
++    // Read and written on the UI thread. The class may first load on a background thread, so the
++    // observer list, which belongs to the thread that creates it, is made on first use.
++    private static @Nullable ObserverList<Runnable> sObservers;
 +    private static int sState = STATE_IDLE;
 +    private static int sProgress;
 +    private static @Nullable Offer sOffer;
@@ -201,13 +202,19 @@ diff --git a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/o
 +
 +    private OrbitUpdater() {}
 +
++    private static ObserverList<Runnable> observers() {
++        ThreadUtils.assertOnUiThread();
++        if (sObservers == null) sObservers = new ObserverList<>();
++        return sObservers;
++    }
++
 +    /** Calls {@code observer} on the UI thread whenever the state changes. */
 +    public static void addObserver(Runnable observer) {
-+        sObservers.addObserver(observer);
++        observers().addObserver(observer);
 +    }
 +
 +    public static void removeObserver(Runnable observer) {
-+        sObservers.removeObserver(observer);
++        observers().removeObserver(observer);
 +    }
 +
 +    public static int getState() {
@@ -452,7 +459,7 @@ diff --git a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/o
 +    private static void setState(int state) {
 +        ThreadUtils.assertOnUiThread();
 +        sState = state;
-+        for (Runnable observer : sObservers) observer.run();
++        for (Runnable observer : observers()) observer.run();
 +    }
 +
 +    private static void setProgress(int progress) {
@@ -460,7 +467,7 @@ diff --git a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/o
 +                () -> {
 +                    if (sState != STATE_DOWNLOADING || progress == sProgress) return;
 +                    sProgress = progress;
-+                    for (Runnable observer : sObservers) observer.run();
++                    for (Runnable observer : observers()) observer.run();
 +                });
 +    }
 +
