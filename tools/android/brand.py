@@ -39,8 +39,9 @@ LEGAL_MESSAGES = {
         'Copyright <ph name="year">%1$d<ex>2014</ex></ph> NovaTech and The Chromium Authors. All rights reserved.',
     ),
 }
-# Orbit's own Android strings (orbit-android-settings.patch uses them): name, description, English,
-# Arabic. Added after ORBIT_MESSAGES_AFTER in ORBIT_STRINGS.
+# Orbit's own Android strings (orbit-android-settings.patch and orbit-android-updater.patch use
+# them): name, description, English, Arabic. Added after ORBIT_MESSAGES_AFTER in ORBIT_STRINGS. Each
+# English text must differ from every other message of that file, after renaming Chrome to Orbit.
 ORBIT_STRINGS = "chrome/browser/ui/android/strings/android_chrome_strings.grd"
 ORBIT_MESSAGES_AFTER = "IDS_PREFS_SECTION_ADVANCED"
 ORBIT_MESSAGES = (
@@ -67,6 +68,48 @@ ORBIT_MESSAGES = (
         "Summary of the Customize menu settings row. [CHAR_LIMIT=NONE]",
         "Choose what the menu shows",
         "اختر ما يظهر في القائمة",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_CHECKING",
+        "Settings > About: the browser is asking its release server whether a newer version exists. [CHAR_LIMIT=NONE]",
+        "Checking for updates…",
+        "جارٍ البحث عن تحديثات…",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_CHECK_FAILED",
+        "Settings > About: the browser could not reach its release server; tapping the row tries again. [CHAR_LIMIT=NONE]",
+        "Could not check for updates. Tap to try again.",
+        "تعذّر البحث عن تحديثات. انقر للمحاولة مرة أخرى.",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_AVAILABLE",
+        "Settings > About: a newer version of the browser exists; tapping the row downloads it. [CHAR_LIMIT=NONE]",
+        "A new version of Orbit is available. Tap to download it.",
+        "يتوفر إصدار جديد من Orbit. انقر لتنزيله.",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_DOWNLOADING",
+        "Settings > About and a short message: the newer version is being downloaded; the percentage follows. [CHAR_LIMIT=NONE]",
+        "Downloading the update…",
+        "جارٍ تنزيل التحديث…",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_READY",
+        "Settings > About: the newer version is downloaded and checked; tapping the row installs it. [CHAR_LIMIT=NONE]",
+        "The update is ready. Tap to install it.",
+        "التحديث جاهز. انقر لتثبيته.",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_INSTALLING",
+        "Settings > About: Android is installing the newer version. [CHAR_LIMIT=NONE]",
+        "Installing the update…",
+        "جارٍ تثبيت التحديث…",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_FAILED",
+        "Settings > About: downloading or installing the newer version failed; tapping the row tries again. [CHAR_LIMIT=NONE]",
+        "Could not update Orbit. Tap to try again.",
+        "تعذّر تحديث Orbit. انقر للمحاولة مرة أخرى.",
     ),
 )
 BACKGROUND = "#0b0b0d"

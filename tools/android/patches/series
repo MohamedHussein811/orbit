@@ -10,3 +10,4 @@ orbit-android-sync.patch
 orbit-android-ntp.patch
 orbit-android-settings.patch
 orbit-android-menu.patch
+orbit-android-updater.patch

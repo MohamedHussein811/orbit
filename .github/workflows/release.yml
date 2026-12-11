@@ -11,11 +11,11 @@ name: Release
 #                waits for an approver in SignPath (up to five hours).
 #   Certificate: secrets WINDOWS_CERTIFICATE_PFX_BASE64 and WINDOWS_CERTIFICATE_PASSWORD.
 #   Neither:     the setup stays unsigned and the release notes say so.
-# Android (optional, android_run): the arm64 APK is signed with the upload key and published with
-# the release; the signed Play bundle is kept as the orbit-play-bundle artifact for Google Play.
-# With android_x64_run, that artifact also holds Orbit-<version>-x64.aab, uploaded to the same
-# Play release for x86 devices.
-# Secrets ANDROID_UPLOAD_KEYSTORE_BASE64 (PKCS12, alias "orbit") and ANDROID_UPLOAD_KEYSTORE_PASSWORD.
+# Android (optional, android_run and android_x64_run): each App Bundle is signed with the upload key
+# and published as a universal APK built from it (Orbit-<version>-android-<cpu>.apk), which the
+# update feed offers to installed copies; the signed bundles are kept as the orbit-android-bundles
+# artifact. Secrets ANDROID_UPLOAD_KEYSTORE_BASE64 (PKCS12, alias "orbit") and
+# ANDROID_UPLOAD_KEYSTORE_PASSWORD.
 # Required secrets: ORBIT_UPDATE_KEY (Ed25519, signs the Windows update feed) and ORBIT_APT_KEY
 # (signs the apt package list). docs/RELEASING.md has the details.
 
@@ -39,7 +39,7 @@ on:
         required: false
         default: ""
       android_x64_run:
-        description: Run id of a green "Orbit browser (Android)" x64 build of the same commit (its Play bundle, for x86 devices)
+        description: Run id of a green "Orbit browser (Android)" x64 build of the same commit (empty leaves the x64 APK out)
         required: false
         default: ""
 
@@ -76,50 +76,44 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: orbit-package-Linux, path: dist, run-id: "${{ inputs.linux_run }}", github-token: "${{ github.token }}" }
 
-      - name: Get the Android APK
+      - name: Get the Android arm64 bundle
         if: inputs.android_run != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: orbit-android-arm64, path: android, run-id: "${{ inputs.android_run }}", github-token: "${{ github.token }}" }
+        with: { name: orbit-android-bundle, path: android-arm64, run-id: "${{ inputs.android_run }}", github-token: "${{ github.token }}" }
 
-      - name: Get the Android Play bundle
-        if: inputs.android_run != ''
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: orbit-android-bundle, path: android, run-id: "${{ inputs.android_run }}", github-token: "${{ github.token }}" }
-
-      - name: Sign the Android APK and Play bundle
-        if: inputs.android_run != ''
-        env:
-          KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
-          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
-        run: |
-          version=$(ls dist | sed -n 's/^OrbitSetup-\([0-9.]*\)-x64\.exe$/\1/p')
-          tools/android/sign.sh android/ChromePublic.apk android/ChromePublic.aab play "$version"
-          mv play/*.apk dist/
-          rm -rf android
-
-      - name: Get the Android x64 Play bundle
+      - name: Get the Android x64 bundle
         if: inputs.android_x64_run != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: orbit-android-x64-bundle, path: android-x64, run-id: "${{ inputs.android_x64_run }}", github-token: "${{ github.token }}" }
 
-      - name: Sign the Android x64 Play bundle
-        if: inputs.android_x64_run != ''
+      - name: Sign the Android bundles and build their APKs
+        if: inputs.android_run != '' || inputs.android_x64_run != ''
         env:
           KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
         run: |
           version=$(ls dist | sed -n 's/^OrbitSetup-\([0-9.]*\)-x64\.exe$/\1/p')
-          tools/android/sign.sh "" android-x64/ChromePublic.aab play-x64 "$version"
-          mkdir -p play
-          mv "play-x64/Orbit-$version.aab" "play/Orbit-$version-x64.aab"
-          rm -rf android-x64 play-x64
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          codes=""
+          for cpu in arm64 x64; do
+            [ -f "android-$cpu/ChromePublic.aab" ] || continue
+            tools/android/sign.sh "android-$cpu/ChromePublic.aab" bundles "$version" "$cpu"
+            apk="bundles/Orbit-$version-android-$cpu.apk"
+            code=$("$aapt2" dump badging "$apk" | sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p")
+            name=$("$aapt2" dump badging "$apk" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p")
+            [ "$name" = "$version" ] || { echo "::error::$apk is version $name, the desktop builds are $version"; exit 1; }
+            codes="$codes $cpu=$code"
+            mv "$apk" dist/
+          done
+          echo "ANDROID_VERSION_CODES=${codes# }" >> "$GITHUB_ENV"
+          rm -rf android-arm64 android-x64
 
-      - name: Keep the Play bundle for upload
+      - name: Keep the signed Android bundles
         if: inputs.android_run != '' || inputs.android_x64_run != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: orbit-play-bundle
-          path: play/*.aab
+          name: orbit-android-bundles
+          path: bundles/*.aab
           retention-days: 30
           if-no-files-found: error
 

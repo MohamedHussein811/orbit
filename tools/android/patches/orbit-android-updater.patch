@@ -1,0 +1,853 @@
+diff --git a/chrome/android/java/res/xml/about_chrome_preferences.xml b/chrome/android/java/res/xml/about_chrome_preferences.xml
+--- a/chrome/android/java/res/xml/about_chrome_preferences.xml
++++ b/chrome/android/java/res/xml/about_chrome_preferences.xml
+@@ -9,6 +9,9 @@
+     <org.chromium.chrome.browser.about_settings.LongClickCopySummaryPreference
+         android:key="application_version"
+         android:title="@string/application_version_title" />
++    <Preference
++        android:key="orbit_updates"
++        android:title="@string/safety_check_updates_title" />
+     <org.chromium.chrome.browser.about_settings.AboutChromePreferenceOSVersion
+         android:key="os_version"
+         android:title="@string/os_version_title" />
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/about_settings/AboutChromeSettings.java b/chrome/android/java/src/org/chromium/chrome/browser/about_settings/AboutChromeSettings.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/about_settings/AboutChromeSettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/about_settings/AboutChromeSettings.java
+@@ -21,6 +21,7 @@
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.R;
++import org.chromium.chrome.browser.omaha.OrbitUpdater;
+ import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;
+ import org.chromium.chrome.browser.settings.search.ChromeBaseSearchIndexProvider;
+ import org.chromium.chrome.browser.tracing.settings.DeveloperSettings;
+@@ -45,6 +46,7 @@
+     private static final String PREF_APPLICATION_VERSION = "application_version";
+     private static final String PREF_OS_VERSION = "os_version";
+     private static final String PREF_LEGAL_INFORMATION = "legal_information";
++    private static final String PREF_ORBIT_UPDATES = "orbit_updates";
+ 
+     // Non-translated strings:
+     @SuppressWarnings("InlineFormatString")
+@@ -62,6 +64,7 @@
+     private @Nullable Toast mToast;
+     private final SettableMonotonicObservableSupplier<String> mPageTitle =
+             ObservableSuppliers.createMonotonic();
++    private final Runnable mUpdateObserver = this::showUpdateState;
+ 
+     @Override
+     public void onCreatePreferences(@Nullable Bundle bundle, @Nullable String s) {
+@@ -82,6 +85,34 @@
+         calendar.setTimeInMillis(System.currentTimeMillis());
+         int currentYear = calendar.get(Calendar.YEAR);
+         p.setSummary(getString(R.string.legal_information_summary, currentYear));
++        p = findPreference(PREF_ORBIT_UPDATES);
++        assumeNonNull(p);
++        p.setOnPreferenceClickListener(
++                preference -> {
++                    OrbitUpdater.onUserAction(requireContext());
++                    return true;
++                });
++    }
++
++    @Override
++    public void onStart() {
++        super.onStart();
++        OrbitUpdater.addObserver(mUpdateObserver);
++        showUpdateState();
++        OrbitUpdater.checkIfStale();
++    }
++
++    @Override
++    public void onStop() {
++        OrbitUpdater.removeObserver(mUpdateObserver);
++        super.onStop();
++    }
++
++    private void showUpdateState() {
++        Preference p = findPreference(PREF_ORBIT_UPDATES);
++        Context context = getContext();
++        if (p == null || context == null) return;
++        p.setSummary(OrbitUpdater.describe(context));
+     }
+ 
+     @Override
+diff --git a/chrome/browser/omaha/android/BUILD.gn b/chrome/browser/omaha/android/BUILD.gn
+--- a/chrome/browser/omaha/android/BUILD.gn
++++ b/chrome/browser/omaha/android/BUILD.gn
+@@ -14,6 +14,7 @@
+     "java/src/org/chromium/chrome/browser/omaha/OmahaDelegateBase.java",
+     "java/src/org/chromium/chrome/browser/omaha/OmahaPrefUtils.java",
+     "java/src/org/chromium/chrome/browser/omaha/OmahaService.java",
++    "java/src/org/chromium/chrome/browser/omaha/OrbitUpdater.java",
+     "java/src/org/chromium/chrome/browser/omaha/RequestData.java",
+     "java/src/org/chromium/chrome/browser/omaha/RequestFailureException.java",
+     "java/src/org/chromium/chrome/browser/omaha/RequestGenerator.java",
+diff --git a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/OrbitUpdater.java b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/OrbitUpdater.java
+--- a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/OrbitUpdater.java
++++ b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/OrbitUpdater.java
+@@ -0,0 +1,689 @@
++// Copyright 2026 NovaTech and The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++package org.chromium.chrome.browser.omaha;
++
++import android.app.PendingIntent;
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.content.pm.InstallSourceInfo;
++import android.content.pm.PackageInfo;
++import android.content.pm.PackageInstaller;
++import android.content.pm.PackageManager;
++import android.content.pm.Signature;
++import android.media.AudioManager;
++import android.net.ConnectivityManager;
++import android.os.Build;
++import android.os.SystemClock;
++import android.widget.Toast;
++
++import org.json.JSONObject;
++
++import org.chromium.base.ApplicationState;
++import org.chromium.base.ApplicationStatus;
++import org.chromium.base.ContextUtils;
++import org.chromium.base.Log;
++import org.chromium.base.ObserverList;
++import org.chromium.base.ThreadUtils;
++import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
++
++import java.io.ByteArrayOutputStream;
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.io.IOException;
++import java.io.InputStream;
++import java.io.OutputStream;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.security.MessageDigest;
++import java.util.Arrays;
++import java.util.Locale;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++
++/**
++ * Keeps Orbit up to date from its GitHub releases, like the Windows updater: reads the release's
++ * orbit-update.json, downloads the APK for this device's CPU in the background (on unmetered
++ * networks, or when asked), checks its size, SHA-256 and signing certificate, and installs it with
++ * PackageInstaller. Android itself refuses an update that is not signed with Orbit's key or has a
++ * lower version code. Installs need the user's confirmation unless Android 12+ allows Orbit to
++ * update itself without it (Orbit installed the current version), and then they run while Orbit is
++ * in the background.
++ */
++@NullMarked
++public final class OrbitUpdater {
++    private static final String TAG = "OrbitUpdater";
++    private static final String FEED_URL =
++            "https://github.com/MohamedHussein811/orbit/releases/latest/download/orbit-update.json";
++    private static final String DOWNLOAD_PREFIX =
++            "https://github.com/MohamedHussein811/orbit/releases/download/";
++    private static final long CHECK_PERIOD_MS = 5 * 60 * 60 * 1000L;
++    private static final long STALE_MS = 60 * 60 * 1000L;
++    private static final long BACKGROUND_INSTALL_DELAY_MS = 60 * 1000L;
++    private static final long MAX_SIZE = 1L << 30;
++    private static final int TIMEOUT_MS = 30 * 1000;
++    private static final String EXTRA_USER = "orbit_update_user";
++
++    public static final int STATE_IDLE = 0;
++    public static final int STATE_CHECKING = 1;
++    public static final int STATE_UP_TO_DATE = 2;
++    public static final int STATE_CHECK_FAILED = 3;
++    public static final int STATE_AVAILABLE = 4;
++    public static final int STATE_DOWNLOADING = 5;
++    public static final int STATE_READY = 6;
++    public static final int STATE_INSTALLING = 7;
++    public static final int STATE_FAILED = 8;
++
++    /** An update the feed offers for this device. */
++    public static final class Offer {
++        public final String version;
++        public final long versionCode;
++        public final String url;
++        public final String sha256;
++        public final long size;
++
++        Offer(String version, long versionCode, String url, String sha256, long size) {
++            this.version = version;
++            this.versionCode = versionCode;
++            this.url = url;
++            this.sha256 = sha256;
++            this.size = size;
++        }
++    }
++
++    private static final ExecutorService sWorker = Executors.newSingleThreadExecutor();
++    private static final ObserverList<Runnable> sObservers = new ObserverList<>();
++
++    // Read and written on the UI thread.
++    private static int sState = STATE_IDLE;
++    private static int sProgress;
++    private static @Nullable Offer sOffer;
++    private static @Nullable File sApk;
++    private static long sLastCheck;
++    private static boolean sInstallWhenReady;
++    private static boolean sSilentRefused;
++    private static boolean sListening;
++
++    private OrbitUpdater() {}
++
++    /** Calls {@code observer} on the UI thread whenever the state changes. */
++    public static void addObserver(Runnable observer) {
++        sObservers.addObserver(observer);
++    }
++
++    public static void removeObserver(Runnable observer) {
++        sObservers.removeObserver(observer);
++    }
++
++    public static int getState() {
++        return sState;
++    }
++
++    /** The state as a sentence for Settings > About Orbit. */
++    public static String describe(Context context) {
++        switch (sState) {
++            case STATE_UP_TO_DATE:
++                return context.getString(R.string.safety_check_updates_updated);
++            case STATE_CHECK_FAILED:
++                return context.getString(R.string.orbit_update_check_failed);
++            case STATE_AVAILABLE:
++                return context.getString(R.string.orbit_update_available) + version();
++            case STATE_DOWNLOADING:
++                return context.getString(R.string.orbit_update_downloading)
++                        + " "
++                        + String.format(Locale.getDefault(), "%d%%", sProgress);
++            case STATE_READY:
++                return context.getString(R.string.orbit_update_ready) + version();
++            case STATE_INSTALLING:
++                return context.getString(R.string.orbit_update_installing);
++            case STATE_FAILED:
++                return context.getString(R.string.orbit_update_failed);
++            case STATE_IDLE:
++            case STATE_CHECKING:
++            default:
++                return context.getString(R.string.orbit_update_checking);
++        }
++    }
++
++    private static String version() {
++        Offer offer = sOffer;
++        return offer == null || offer.version.isEmpty() ? "" : " (" + offer.version + ")";
++    }
++
++    /**
++     * Checks the feed on the calling background thread and returns the offer, or null when Orbit
++     * is up to date or the check failed. Starts the background download on unmetered networks.
++     */
++    public static @Nullable Offer checkBlocking() {
++        ThreadUtils.runOnUiThread(
++                () -> {
++                    ensureListening();
++                    if (sState == STATE_IDLE) setState(STATE_CHECKING);
++                });
++        Offer offer;
++        try {
++            offer = fetchOffer();
++        } catch (Exception e) {
++            Log.w(TAG, "Update check failed: %s", e.toString());
++            ThreadUtils.runOnUiThread(
++                    () -> {
++                        sLastCheck = SystemClock.elapsedRealtime();
++                        if (sState == STATE_IDLE || sState == STATE_CHECKING) {
++                            setState(STATE_CHECK_FAILED);
++                        }
++                    });
++            return null;
++        }
++        final Offer result = offer;
++        ThreadUtils.runOnUiThread(() -> onChecked(result));
++        return offer;
++    }
++
++    /** Checks again when the last check is older than an hour (About page opened). */
++    public static void checkIfStale() {
++        ThreadUtils.assertOnUiThread();
++        ensureListening();
++        if (sState == STATE_DOWNLOADING || sState == STATE_INSTALLING || sState == STATE_READY) {
++            return;
++        }
++        if (sState == STATE_CHECKING) return;
++        if (sLastCheck != 0 && SystemClock.elapsedRealtime() - sLastCheck < STALE_MS) return;
++        checkSoon();
++    }
++
++    /** The user tapped "Update Orbit" in the menu or the updates row in About Orbit. */
++    public static void onUserAction(Context context) {
++        ThreadUtils.assertOnUiThread();
++        ensureListening();
++        switch (sState) {
++            case STATE_READY:
++                sSilentRefused = false;
++                startInstall(true);
++                break;
++            case STATE_AVAILABLE:
++                sInstallWhenReady = true;
++                startDownload();
++                Toast.makeText(context, R.string.orbit_update_downloading, Toast.LENGTH_SHORT)
++                        .show();
++                break;
++            case STATE_FAILED:
++                if (sOffer != null) {
++                    sInstallWhenReady = true;
++                    startDownload();
++                } else {
++                    checkSoon();
++                }
++                break;
++            case STATE_DOWNLOADING:
++                sInstallWhenReady = true;
++                Toast.makeText(context, R.string.orbit_update_downloading, Toast.LENGTH_SHORT)
++                        .show();
++                break;
++            case STATE_CHECKING:
++            case STATE_INSTALLING:
++                break;
++            default:
++                checkSoon();
++                break;
++        }
++    }
++
++    private static void checkSoon() {
++        setState(STATE_CHECKING);
++        sWorker.execute(
++                () -> {
++                    Offer offer = null;
++                    boolean failed = false;
++                    try {
++                        offer = fetchOffer();
++                    } catch (Exception e) {
++                        Log.w(TAG, "Update check failed: %s", e.toString());
++                        failed = true;
++                    }
++                    final Offer result = offer;
++                    final boolean checkFailed = failed;
++                    ThreadUtils.runOnUiThread(
++                            () -> {
++                                if (checkFailed) {
++                                    sLastCheck = SystemClock.elapsedRealtime();
++                                    setState(STATE_CHECK_FAILED);
++                                    return;
++                                }
++                                onChecked(result);
++                                UpdateStatusProvider.getInstance().onOrbitOfferChanged(result);
++                            });
++                });
++    }
++
++    private static void onChecked(@Nullable Offer offer) {
++        sLastCheck = SystemClock.elapsedRealtime();
++        if (sState == STATE_DOWNLOADING || sState == STATE_INSTALLING) return;
++        if (offer == null) {
++            sOffer = null;
++            sApk = null;
++            setState(STATE_UP_TO_DATE);
++            return;
++        }
++        Offer previous = sOffer;
++        boolean same = previous != null && previous.versionCode == offer.versionCode;
++        sOffer = offer;
++        if (same && sState == STATE_READY) return;
++        sApk = null;
++        setState(STATE_AVAILABLE);
++        if (!isMetered()) startDownload();
++    }
++
++    private static void startDownload() {
++        Offer offer = sOffer;
++        if (offer == null || sState == STATE_DOWNLOADING) return;
++        sProgress = 0;
++        setState(STATE_DOWNLOADING);
++        sWorker.execute(() -> download(offer));
++    }
++
++    private static void ensureListening() {
++        if (sListening) return;
++        sListening = true;
++        Context context = ContextUtils.getApplicationContext();
++        ContextUtils.registerNonExportedBroadcastReceiver(
++                context,
++                new BroadcastReceiver() {
++                    @Override
++                    public void onReceive(Context c, Intent intent) {
++                        onInstallStatus(intent);
++                    }
++                },
++                new IntentFilter(statusAction()));
++        ApplicationStatus.registerApplicationStateListener(OrbitUpdater::onApplicationState);
++    }
++
++    private static String statusAction() {
++        return ContextUtils.getApplicationContext().getPackageName() + ".ORBIT_UPDATE_STATUS";
++    }
++
++    private static void onApplicationState(int state) {
++        if (state == ApplicationState.HAS_RUNNING_ACTIVITIES) {
++            if (sLastCheck != 0
++                    && SystemClock.elapsedRealtime() - sLastCheck > CHECK_PERIOD_MS
++                    && (sState == STATE_UP_TO_DATE
++                            || sState == STATE_CHECK_FAILED
++                            || sState == STATE_AVAILABLE)) {
++                checkSoon();
++            }
++        } else if (state == ApplicationState.HAS_STOPPED_ACTIVITIES
++                && sState == STATE_READY
++                && !sSilentRefused) {
++            ThreadUtils.postOnUiThreadDelayed(
++                    OrbitUpdater::maybeInstallInBackground, BACKGROUND_INSTALL_DELAY_MS);
++        }
++    }
++
++    private static void maybeInstallInBackground() {
++        if (sState != STATE_READY || sSilentRefused) return;
++        if (ApplicationStatus.hasVisibleActivities()) return;
++        int state = ApplicationStatus.getStateForApplication();
++        if (state != ApplicationState.HAS_STOPPED_ACTIVITIES
++                && state != ApplicationState.HAS_DESTROYED_ACTIVITIES) {
++            return;
++        }
++        if (!canInstallWithoutUser()) return;
++        Context context = ContextUtils.getApplicationContext();
++        AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
++        if (audio != null && audio.isMusicActive()) return;
++        startInstall(false);
++    }
++
++    private static boolean canInstallWithoutUser() {
++        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
++        Context context = ContextUtils.getApplicationContext();
++        PackageManager pm = context.getPackageManager();
++        if (!pm.canRequestPackageInstalls()) return false;
++        try {
++            InstallSourceInfo source = pm.getInstallSourceInfo(context.getPackageName());
++            return context.getPackageName().equals(source.getInstallingPackageName());
++        } catch (Exception e) {
++            return false;
++        }
++    }
++
++    private static boolean isMetered() {
++        ConnectivityManager connectivity =
++                (ConnectivityManager)
++                        ContextUtils.getApplicationContext()
++                                .getSystemService(Context.CONNECTIVITY_SERVICE);
++        return connectivity == null || connectivity.isActiveNetworkMetered();
++    }
++
++    private static void setState(int state) {
++        ThreadUtils.assertOnUiThread();
++        sState = state;
++        for (Runnable observer : sObservers) observer.run();
++    }
++
++    private static void setProgress(int progress) {
++        ThreadUtils.runOnUiThread(
++                () -> {
++                    if (sState != STATE_DOWNLOADING || progress == sProgress) return;
++                    sProgress = progress;
++                    for (Runnable observer : sObservers) observer.run();
++                });
++    }
++
++    // Worker thread from here on.
++
++    private static long installedVersionCode() throws PackageManager.NameNotFoundException {
++        Context context = ContextUtils.getApplicationContext();
++        return context.getPackageManager()
++                .getPackageInfo(context.getPackageName(), 0)
++                .getLongVersionCode();
++    }
++
++    private static String cpu() {
++        String abi = Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "";
++        return "x86_64".equals(abi) ? "x64" : "arm64";
++    }
++
++    private static @Nullable Offer fetchOffer() throws Exception {
++        JSONObject feed = new JSONObject(new String(read(FEED_URL), "UTF-8"));
++        long installed = installedVersionCode();
++        removeOldDownloads(installed);
++        JSONObject android = feed.optJSONObject("android");
++        JSONObject entry = android == null ? null : android.optJSONObject(cpu());
++        if (entry == null) return null;
++        long versionCode = entry.getLong("versionCode");
++        String url = entry.getString("url");
++        String sha256 = entry.getString("sha256").toLowerCase(Locale.ROOT);
++        long size = entry.getLong("size");
++        if (!url.startsWith(DOWNLOAD_PREFIX)
++                || !sha256.matches("[0-9a-f]{64}")
++                || size <= 0
++                || size > MAX_SIZE) {
++            throw new IOException("unexpected update entry");
++        }
++        if (versionCode <= installed) return null;
++        return new Offer(feed.optString("version", ""), versionCode, url, sha256, size);
++    }
++
++    private static byte[] read(String url) throws IOException {
++        HttpURLConnection connection = open(url);
++        try {
++            int code = connection.getResponseCode();
++            if (code != HttpURLConnection.HTTP_OK) throw new IOException("HTTP " + code);
++            try (InputStream in = connection.getInputStream()) {
++                ByteArrayOutputStream out = new ByteArrayOutputStream();
++                byte[] buffer = new byte[8192];
++                int n;
++                while ((n = in.read(buffer)) != -1) {
++                    out.write(buffer, 0, n);
++                    if (out.size() > 1 << 20) throw new IOException("feed too large");
++                }
++                return out.toByteArray();
++            }
++        } finally {
++            connection.disconnect();
++        }
++    }
++
++    private static HttpURLConnection open(String url) throws IOException {
++        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
++        connection.setConnectTimeout(TIMEOUT_MS);
++        connection.setReadTimeout(TIMEOUT_MS);
++        connection.setInstanceFollowRedirects(true);
++        connection.setUseCaches(false);
++        return connection;
++    }
++
++    private static File folder() {
++        File folder =
++                new File(ContextUtils.getApplicationContext().getNoBackupFilesDir(), "orbit-update");
++        folder.mkdirs();
++        return folder;
++    }
++
++    private static void removeOldDownloads(long installed) {
++        File[] files = folder().listFiles();
++        if (files == null) return;
++        for (File file : files) {
++            String name = file.getName();
++            int dot = name.indexOf('.');
++            long code;
++            try {
++                code = Long.parseLong(dot < 0 ? name : name.substring(0, dot));
++            } catch (NumberFormatException e) {
++                code = 0;
++            }
++            if (code <= installed) file.delete();
++        }
++    }
++
++    private static void download(Offer offer) {
++        File apk = new File(folder(), offer.versionCode + ".apk");
++        File part = new File(folder(), offer.versionCode + ".part");
++        try {
++            if (!(apk.length() == offer.size && offer.sha256.equals(sha256(apk)))) {
++                apk.delete();
++                fetchResumable(offer, part);
++                if (part.length() != offer.size) throw new IOException("size mismatch");
++                if (!offer.sha256.equals(sha256(part))) {
++                    part.delete();
++                    throw new IOException("SHA-256 mismatch");
++                }
++                if (!part.renameTo(apk)) throw new IOException("rename failed");
++            }
++            checkPackage(apk, offer);
++        } catch (Exception e) {
++            Log.w(TAG, "Update download failed: %s", e.toString());
++            ThreadUtils.runOnUiThread(() -> setState(STATE_FAILED));
++            return;
++        }
++        ThreadUtils.runOnUiThread(
++                () -> {
++                    if (sOffer != offer) return;
++                    sApk = apk;
++                    setState(STATE_READY);
++                    if (sInstallWhenReady && ApplicationStatus.hasVisibleActivities()) {
++                        startInstall(true);
++                    } else if (!ApplicationStatus.hasVisibleActivities()) {
++                        maybeInstallInBackground();
++                    }
++                });
++    }
++
++    private static void fetchResumable(Offer offer, File part) throws IOException {
++        IOException last = null;
++        for (int attempt = 0; attempt < 5; attempt++) {
++            try {
++                fetchOnce(offer, part);
++                return;
++            } catch (IOException e) {
++                last = e;
++                try {
++                    Thread.sleep(5000L * (attempt + 1));
++                } catch (InterruptedException interrupted) {
++                    Thread.currentThread().interrupt();
++                    throw e;
++                }
++            }
++        }
++        throw last;
++    }
++
++    private static void fetchOnce(Offer offer, File part) throws IOException {
++        long have = part.exists() ? part.length() : 0;
++        if (have >= offer.size) {
++            if (have == offer.size) return;
++            part.delete();
++            have = 0;
++        }
++        HttpURLConnection connection = open(offer.url);
++        try {
++            if (have > 0) connection.setRequestProperty("Range", "bytes=" + have + "-");
++            int code = connection.getResponseCode();
++            boolean append;
++            if (code == HttpURLConnection.HTTP_PARTIAL && have > 0) {
++                String range = connection.getHeaderField("Content-Range");
++                append = range != null && range.startsWith("bytes " + have + "-");
++                if (!append) throw new IOException("unexpected range " + range);
++            } else if (code == HttpURLConnection.HTTP_OK) {
++                append = false;
++                have = 0;
++            } else {
++                throw new IOException("HTTP " + code);
++            }
++            try (InputStream in = connection.getInputStream();
++                    OutputStream out = new FileOutputStream(part, append)) {
++                byte[] buffer = new byte[64 * 1024];
++                int n;
++                long done = have;
++                while ((n = in.read(buffer)) != -1) {
++                    out.write(buffer, 0, n);
++                    done += n;
++                    if (done > offer.size) throw new IOException("download larger than expected");
++                    setProgress((int) (done * 100 / offer.size));
++                }
++            }
++        } finally {
++            connection.disconnect();
++        }
++    }
++
++    private static String sha256(File file) throws Exception {
++        if (!file.exists()) return "";
++        MessageDigest digest = MessageDigest.getInstance("SHA-256");
++        try (InputStream in = new FileInputStream(file)) {
++            byte[] buffer = new byte[64 * 1024];
++            int n;
++            while ((n = in.read(buffer)) != -1) digest.update(buffer, 0, n);
++        }
++        StringBuilder hex = new StringBuilder();
++        for (byte b : digest.digest()) hex.append(String.format(Locale.ROOT, "%02x", b));
++        return hex.toString();
++    }
++
++    /** Refuses an APK of another app, another version or another signer before Android does. */
++    private static void checkPackage(File apk, Offer offer) throws Exception {
++        Context context = ContextUtils.getApplicationContext();
++        PackageManager pm = context.getPackageManager();
++        PackageInfo archive =
++                pm.getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNING_CERTIFICATES);
++        if (archive == null) throw new IOException("not an APK");
++        if (!context.getPackageName().equals(archive.packageName)) {
++            throw new IOException("another package");
++        }
++        if (archive.getLongVersionCode() != offer.versionCode) {
++            throw new IOException("unexpected version code");
++        }
++        PackageInfo self =
++                pm.getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
++        if (archive.signingInfo != null && self.signingInfo != null) {
++            Signature[] theirs = archive.signingInfo.getApkContentsSigners();
++            Signature[] ours = self.signingInfo.getApkContentsSigners();
++            if (!Arrays.equals(theirs, ours)) throw new IOException("another signer");
++        }
++    }
++
++    private static void startInstall(boolean user) {
++        ThreadUtils.assertOnUiThread();
++        File apk = sApk;
++        Offer offer = sOffer;
++        if (apk == null || offer == null || sState != STATE_READY) return;
++        sInstallWhenReady = false;
++        setState(STATE_INSTALLING);
++        sWorker.execute(
++                () -> {
++                    try {
++                        commit(apk, offer, user);
++                    } catch (Exception e) {
++                        Log.w(TAG, "Update install failed: %s", e.toString());
++                        ThreadUtils.runOnUiThread(() -> setState(STATE_READY));
++                    }
++                });
++    }
++
++    private static void commit(File apk, Offer offer, boolean user) throws Exception {
++        Context context = ContextUtils.getApplicationContext();
++        PackageInstaller installer = context.getPackageManager().getPackageInstaller();
++        PackageInstaller.SessionParams params =
++                new PackageInstaller.SessionParams(
++                        PackageInstaller.SessionParams.MODE_FULL_INSTALL);
++        params.setAppPackageName(context.getPackageName());
++        params.setSize(apk.length());
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
++            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
++        }
++        int id = installer.createSession(params);
++        PackageInstaller.Session session = installer.openSession(id);
++        try {
++            try (InputStream in = new FileInputStream(apk);
++                    OutputStream out = session.openWrite("orbit.apk", 0, apk.length())) {
++                byte[] buffer = new byte[64 * 1024];
++                int n;
++                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
++                session.fsync(out);
++            }
++            Intent intent =
++                    new Intent(statusAction())
++                            .setPackage(context.getPackageName())
++                            .putExtra(EXTRA_USER, user);
++            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) flags |= PendingIntent.FLAG_MUTABLE;
++            PendingIntent pending = PendingIntent.getBroadcast(context, id, intent, flags);
++            session.commit(pending.getIntentSender());
++        } catch (Exception e) {
++            session.abandon();
++            throw e;
++        } finally {
++            session.close();
++        }
++    }
++
++    private static void onInstallStatus(Intent intent) {
++        int status =
++                intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
++        boolean user = intent.getBooleanExtra(EXTRA_USER, false);
++        Context context = ContextUtils.getApplicationContext();
++        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
++            Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
++            if (user && confirm != null && ApplicationStatus.hasVisibleActivities()) {
++                confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++                try {
++                    context.startActivity(confirm);
++                    return;
++                } catch (Exception e) {
++                    Log.w(TAG, "Could not show the install confirmation: %s", e.toString());
++                }
++            }
++            int session = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1);
++            if (session != -1) {
++                try {
++                    context.getPackageManager().getPackageInstaller().abandonSession(session);
++                } catch (Exception e) {
++                    Log.w(TAG, "Could not abandon session: %s", e.toString());
++                }
++            }
++            if (!user) sSilentRefused = true;
++            setState(STATE_READY);
++            return;
++        }
++        if (status == PackageInstaller.STATUS_SUCCESS) {
++            setState(STATE_UP_TO_DATE);
++            return;
++        }
++        Log.w(
++                TAG,
++                "Update install ended with status %d: %s",
++                status,
++                intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
++        if (!user) sSilentRefused = true;
++        if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
++            setState(STATE_READY);
++        } else {
++            setState(STATE_FAILED);
++        }
++    }
++}
+diff --git a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/UpdateStatusProvider.java b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/UpdateStatusProvider.java
+--- a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/UpdateStatusProvider.java
++++ b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/UpdateStatusProvider.java
+@@ -186,23 +186,19 @@
+      */
+     public boolean startIntentUpdate(Context context, boolean newTask) {
+         if (mStatus == null || mStatus.updateState != UpdateState.UPDATE_AVAILABLE) return false;
+-        if (TextUtils.isEmpty(mStatus.updateUrl)) return false;
+-
+-        try {
+-            mMetrics.startUpdate();
+-
+-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(mStatus.updateUrl));
+-            // Ensure that the app vs browser disambiguation dialog is not shown.
+-            intent.addFlags(Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER);
+-            if (newTask) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+-            context.startActivity(intent);
+-        } catch (ActivityNotFoundException e) {
+-            return false;
+-        }
+-
++        OrbitUpdater.onUserAction(context);
+         return true;
+     }
+ 
++    /** A later check of Orbit's update feed found {@code offer}, or none when it is null. */
++    void onOrbitOfferChanged(OrbitUpdater.Offer offer) {
++        if (mStatus == null || mStatus.mIsSimulated) return;
++        mStatus.updateState = offer == null ? UpdateState.NONE : UpdateState.UPDATE_AVAILABLE;
++        mStatus.updateUrl = offer == null ? null : offer.url;
++        mStatus.latestVersion = offer == null ? null : offer.version;
++        pingObservers();
++    }
++
+     private UpdateStatusProvider() {
+         mOmahaQuery = new UpdateQuery(this::resolveStatus);
+         mMetrics = new UpdateSuccessMetrics();
+@@ -291,31 +287,14 @@
+ 
+         private UpdateStatus getRealStatus() {
+             UpdateStatus status = new UpdateStatus();
+-
+-            if (VersionNumberGetter.isNewerVersionAvailable()) {
+-                status.updateUrl = MarketURLGetter.getMarketUrl();
+-                status.latestVersion = VersionNumberGetter.getInstance().getLatestKnownVersion();
+-
+-                boolean allowedToUpdate =
+-                        checkForSufficientStorage()
+-                                // Disable the version update check for automotive. See b/297925838.
+-                                && !DeviceInfo.isAutomotive()
+-                                && PackageUtils.isPackageInstalled(
+-                                        GooglePlayServicesUtil.GOOGLE_PLAY_STORE_PACKAGE);
+-                status.updateState =
+-                        allowedToUpdate ? UpdateState.UPDATE_AVAILABLE : UpdateState.NONE;
+-
+-                ChromeSharedPreferences.getInstance()
+-                        .removeKey(ChromePreferenceKeys.LATEST_UNSUPPORTED_VERSION);
+-            } else if (!VersionNumberGetter.isCurrentOsVersionSupported()) {
+-                status.updateState = UpdateState.UNSUPPORTED_OS_VERSION;
+-                status.latestUnsupportedVersion =
+-                        ChromeSharedPreferences.getInstance()
+-                                .readString(ChromePreferenceKeys.LATEST_UNSUPPORTED_VERSION, null);
++            OrbitUpdater.Offer offer = OrbitUpdater.checkBlocking();
++            if (offer != null) {
++                status.updateState = UpdateState.UPDATE_AVAILABLE;
++                status.updateUrl = offer.url;
++                status.latestVersion = offer.version;
+             } else {
+                 status.updateState = UpdateState.NONE;
+             }
+-
+             return status;
+         }
+ 

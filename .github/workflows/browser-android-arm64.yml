@@ -157,14 +157,14 @@ jobs:
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE" ]; then
-            echo "::notice::No Android upload key yet; the APK and bundle stay unsigned for Play"
+            echo "::notice::No Android upload key yet; the APK and bundle stay unsigned"
             exit 0
           fi
           aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           badging=$("$aapt2" dump badging android/ChromePublic.apk)
           echo "$badging" | head -1
           version=$(echo "$badging" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
-          tools/android/sign.sh android/ChromePublic.apk android/ChromePublic.aab signed "$version"
+          tools/android/sign.sh android/ChromePublic.aab signed "$version" arm64
           echo "signed=yes" >> "$GITHUB_OUTPUT"
 
       - name: Keep the signed APK and bundle

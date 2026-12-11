@@ -1,10 +1,12 @@
 // Writes the files a release needs next to the downloaded packages:
 //   orbit-extension-updates.xml  update feed for the built-in extension (Shields rules)
 //   latest.json                  what the new tab page's release note compares against
-//   orbit-update.json(.sig)      the Windows updater's feed, signed with ORBIT_UPDATE_KEY (Ed25519)
+//   orbit-update.json(.sig)      the updaters' feed: the Windows setup, signed with ORBIT_UPDATE_KEY
+//                                (Ed25519), and the Android APKs with their version codes
 //   SHA256SUMS.txt               checksums of every file
 // and NOTES.md (release notes) in the current folder. WINDOWS_SIGNED names how the Windows setup
-// was signed ("signpath" or "certificate"), if it was.
+// was signed ("signpath" or "certificate"), if it was. ANDROID_VERSION_CODES lists the version code of
+// each Android APK in dist, such as "arm64=810307822 x64=810307823".
 //   ORBIT_UPDATE_KEY=<pem> node tools/release-files.mjs <dist folder> <tag> <owner/repo>
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -32,9 +34,11 @@ const mac = find(/^Orbit-[\d.]+-mac-arm64(-unsigned)?\.dmg$/);
 const deb = find(/^orbit_[\d.]+_amd64\.deb$/);
 const archive = find(/^Orbit-[\d.]+-linux-x64\.tar\.xz$/);
 find(/^orbit-extension\.crx$/);
-const android = files.find((file) => /^Orbit-[\d.]+-android-arm64\.apk$/.test(file));
-const androidNote = android
-  ? "\n- Android: open the APK and allow installing from your browser or file manager. Installed this way, Orbit does not update by itself; the Google Play version does."
+const androidApks = ["arm64", "x64"]
+  .map((cpu) => ({ cpu, name: files.find((file) => new RegExp(`^Orbit-[\\d.]+-android-${cpu}\\.apk$`).test(file)) }))
+  .filter((apk) => apk.name);
+const androidNote = androidApks.length
+  ? "\n- Android: open the APK and allow installing from your browser or file manager. Orbit then checks for new versions itself and offers them in its menu and in Settings > About Orbit."
   : "";
 const browserVersion = windows.match(/^OrbitSetup-([\d.]+)-x64\.exe$/)[1];
 
@@ -44,7 +48,18 @@ if (!/^\d+(\.\d+){0,3}$/.test(extensionVersion)) throw new Error(`bad extension 
 fs.rmSync(path.join(dist, "orbit-extension.json"));
 
 const download = (name) => `https://github.com/${repo}/releases/download/${tag}/${name}`;
-const androidRow = android ? `| Android 10 or later (arm64) | [${android}](${download(android)}) |\n` : "";
+const androidLabel = { arm64: "Android 10 or later (arm64 phones and tablets)", x64: "Android 10 or later (x86_64, such as Chromebooks)" };
+const androidRow = androidApks.map(({ cpu, name }) => `| ${androidLabel[cpu]} | [${name}](${download(name)}) |\n`).join("");
+const versionCodes = Object.fromEntries(
+  (process.env.ANDROID_VERSION_CODES ?? "").split(/\s+/).filter(Boolean).map((pair) => pair.split("=")),
+);
+const android = {};
+for (const { cpu, name } of androidApks) {
+  const versionCode = Number(versionCodes[cpu]);
+  if (!Number.isSafeInteger(versionCode) || versionCode <= 0) throw new Error(`ANDROID_VERSION_CODES has no version code for ${name}`);
+  const data = fs.readFileSync(path.join(dist, name));
+  android[cpu] = { versionCode, url: download(name), sha256: crypto.createHash("sha256").update(data).digest("hex"), size: data.length };
+}
 
 const updateKey = process.env.ORBIT_UPDATE_KEY;
 if (!updateKey) throw new Error("ORBIT_UPDATE_KEY is required: the Windows updater only installs from a signed feed");
@@ -56,7 +71,11 @@ if (!crypto.createPublicKey(key).export({ type: "spki", format: "der" }).subarra
 }
 const setup = fs.readFileSync(path.join(dist, windows));
 const feed = `${JSON.stringify(
-  { version: browserVersion, windows: { url: download(windows), sha256: crypto.createHash("sha256").update(setup).digest("hex"), size: setup.length } },
+  {
+    version: browserVersion,
+    windows: { url: download(windows), sha256: crypto.createHash("sha256").update(setup).digest("hex"), size: setup.length },
+    ...(androidApks.length ? { android } : {}),
+  },
   null,
   2,
 )}\n`;

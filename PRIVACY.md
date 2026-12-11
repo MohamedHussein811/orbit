@@ -11,6 +11,7 @@ default), all of which can be changed in Settings.
 | What | Where it goes | What it sends | How to turn it off |
 | --- | --- | --- | --- |
 | Browser updates (Windows) | GitHub Releases of the Orbit project | A plain download request every few hours, with no cookies or identifiers. GitHub sees the device's IP address | Clear "Keep Orbit up to date automatically" in Orbit's setup |
+| Browser updates (Android) | GitHub Releases of the Orbit project | When Orbit starts, and when it comes back to the screen more than five hours after the last check, a plain download request for the release feed, with no cookies or identifiers. A newer version downloads on Wi-Fi, or on mobile data when you tap Update. GitHub sees the device's IP address | Not available yet |
 | Built-in extension updates (Shields rules) | GitHub Releases of the Orbit project | A daily update check for the extension, as Chromium does for any extension with an update address | Not available; it carries the blocking rules |
 | New release note on the new tab page | GitHub Releases of the Orbit project | A daily download of a small file that names the newest version | "Orbit updates" on Orbit's privacy page |
 | Early connection to the search engine | The search engine a search in the address bar would go to | While a search is typed, at most once every eight seconds, a connection is opened (DNS, TCP, TLS) so the results load sooner. Nothing typed is sent before Enter; the search engine sees the IP address a little earlier | Not available in Settings |
@@ -40,12 +41,12 @@ off by default. Details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
 ## Orbit on phones
 
 The Android and iPhone apps follow the same rules: no accounts, ads, analytics, crash reports or
-telemetry, and nothing is sent to NovaTech. They are published in Google Play and the App Store by
-Runovate LLC.
+telemetry, and nothing is sent to NovaTech. The Android app is published on GitHub Releases and
+novatecheg.com/orbit; the iPhone app is published in the App Store by Runovate LLC.
 
 - **Android** uses the same Chromium engine and defaults as the desktop browser, so the tables
-  above apply, except the Windows updater. Installs from Google Play are updated by Google Play;
-  an APK downloaded from GitHub Releases does not update by itself.
+  above apply, with the Android updater in place of the Windows one. Orbit 1.0.9 and later update
+  themselves from GitHub Releases; an older APK has to be replaced once by hand.
 - **iPhone** uses Apple's WebKit, as Apple requires. The app makes no connections on its own: its
   blocking lists ship inside the app, and bookmarks, history and settings stay on the device.
   Updates come from the App Store.

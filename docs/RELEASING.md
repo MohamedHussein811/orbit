@@ -92,22 +92,21 @@ Run the **Release** workflow by hand with a tag (`vX.Y.Z`) and the run ids of gr
 - the installers and Linux packages,
 - `orbit-extension.crx` and `orbit-extension-updates.xml`: the built-in extension's `update_url` points at `releases/latest/download/orbit-extension-updates.xml`, so installed copies get new Shields rules from each release without reinstalling. Updates must be signed with the same extension key (`ORBIT_EXTENSION_KEY`), and the extension version is the commit count, so it always increases,
 - `latest.json`: the new tab page checks it once a day (Orbit privacy page, "Orbit updates", on by default) and shows a note when a release carries a newer browser,
-- `orbit-update.json` and `orbit-update.json.sig`: the Windows updater's feed (version, setup address, size, SHA-256), signed with `ORBIT_UPDATE_KEY`,
+- `orbit-update.json` and `orbit-update.json.sig`: the updaters' feed, signed with `ORBIT_UPDATE_KEY`: the Windows setup (version, address, size, SHA-256) and the Android APKs (version code, address, size, SHA-256 per CPU),
 - `Packages`, `Packages.gz`, `Release`, `InRelease`, `Release.gpg`: a flat apt repository signed with `ORBIT_APT_KEY` (`tools/apt-repo.sh`), served from `releases/latest/download/`,
 - `SHA256SUMS.txt` for every file.
 
-With `android_run` (a green **Orbit browser (Android arm64)** build of the same commit), the release also carries `Orbit-<version>-android-arm64.apk`, signed with the Android upload key, and the run keeps the signed Play bundle as the `orbit-play-bundle` artifact. With `android_x64_run` (a green **Orbit browser (Android)** x64 build of the same commit) that artifact also holds `Orbit-<version>-x64.aab`.
+With `android_run` (a green **Orbit browser (Android arm64)** build of the same commit), the release also carries `Orbit-<version>-android-arm64.apk`: `tools/android/sign.sh` signs the build's App Bundle with the Android upload key and has bundletool build one universal APK from it, about half the size of Chromium's own APK. With `android_x64_run` (a green **Orbit browser (Android)** x64 build of the same commit) it also carries `Orbit-<version>-android-x64.apk` for x86_64 devices such as Chromebooks. The feed lists each APK with its version code, and the signed bundles are kept as the `orbit-android-bundles` artifact.
 
 ## Phones
 
-The Google Play and App Store accounts belong to Runovate LLC, which publishes the apps NovaTech builds. Package and bundle id: `org.novatech.orbit`, which can never change after the first store release.
+Orbit for Android is published on GitHub Releases and novatecheg.com/orbit, not on Google Play. The App Store account belongs to Runovate LLC, which publishes the iPhone app NovaTech builds. Package and bundle id: `org.novatech.orbit`.
 
 ### Android
 
-- `browser-android.yml` builds x64: the emulator check (installs the APK and an APK made from the x64 Play bundle, opens a page, checks the app name and that the built-in extension runs) and the x64 Play bundle for x86 devices (Intel and AMD Chromebooks). `browser-android-arm64.yml` builds the phone APK and the arm64 Play bundle (`.aab`). Both run on pushes that change `tools/android/`. Upload both bundles to the same Play release: x86 devices can also run arm64 code through translation, which crashes Orbit at launch, so the x64 bundle has the higher versionCode and Play serves it to them.
-- The versionCode is `{BUILD}{PATCH}{slot}` with slot = 2 x (release + uploads between releases) + 0 for arm64 or 1 for x64 (157.9.8103.78 gives 810307820 and 810307821), so each release can be uploaded to Play.
+- `browser-android.yml` builds x64: the emulator check (installs the APK and APKs made from the x64 bundle, opens a page, checks the app name, that the built-in extension runs and that H.264 and AAC play) and the x64 bundle. `browser-android-arm64.yml` builds the arm64 APK and bundle, and signs a universal APK from the bundle as the `orbit-android-signed` artifact for testing on a phone. Both run on pushes that change `tools/android/`. x86 devices can also run arm64 code through translation, which crashes Orbit at launch, so the x64 build has the higher versionCode.
+- The versionCode is `{BUILD}{PATCH}{slot}` with slot = 2 x (release + `EXTRA_UPLOADS` in `tools/android/args.sh`) + 0 for arm64 or 1 for x64 (157.9.8103.78 gives 810307822 and 810307823). Android installs an update only with a higher code, so it must grow with every release.
 - Secrets: `ANDROID_UPLOAD_KEYSTORE_BASE64` (PKCS12 keystore, key alias `orbit`) and `ANDROID_UPLOAD_KEYSTORE_PASSWORD`. Play App Signing re-signs Play installs with Google's key, so an APK from GitHub and one from Play cannot update each other; uninstall one to switch.
-- Google Play: the first bundle is uploaded by hand in Play Console (Production or a testing track); the app's store listing, content rating, data safety form (no data collected) and privacy policy link are filled in there.
 
 ### iPhone
 
@@ -117,6 +116,7 @@ The Google Play and App Store accounts belong to Runovate LLC, which publishes t
 ## How installed copies update
 
 - **Windows** (`orbit-updater.patch`): four minutes after start and then every five hours, a per-user install downloads `orbit-update.json` and its signature from the latest release, checks the signature against the key built into Orbit, and when the feed names a newer version than both the running and the installed one, downloads the setup, checks its size and SHA-256, and runs it with `/VERYSILENT`. Chromium's installer puts the new version next to the running one. Off with `--disable-background-networking`, for system-wide installs, and when the setup's "Keep Orbit up to date automatically" box was cleared (`HKCU\Software\NovaTech\Orbit Update`, `Enabled` = 0).
+- **Android** (`orbit-android-updater.patch`): when Orbit starts, and when it comes back to the screen more than five hours after the last check, it reads `orbit-update.json` from the latest release. When the entry for its CPU has a higher version code, the menu button shows Chromium's update badge and the menu offers "Update Orbit"; Settings > About Orbit shows the state. The APK downloads in the background on unmetered networks (on mobile data when the person taps Update), resumes after interruptions, and must match the feed's size and SHA-256, Orbit's package name, the version code and the installed app's signing certificate. PackageInstaller then installs it with Android's confirmation when the person taps Update. On Android 12 and later Orbit also asks Android to install it without a confirmation while Orbit is in the background, which Android allows only when Orbit installed the running version itself. Android refuses an update with another signer or a lower version code.
 - **Linux**: apt updates Orbit with the rest of the system from the signed package list.
 - **All systems**: Orbit watches the installed version (Chromium does this only for Google Chrome) and, once a newer one is installed, the menu offers to relaunch.
 - **macOS**: not yet. A safe self-update needs the Apple signing secrets first.
