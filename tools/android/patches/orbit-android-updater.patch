@@ -87,7 +87,7 @@ diff --git a/chrome/browser/omaha/android/BUILD.gn b/chrome/browser/omaha/androi
 diff --git a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/OrbitUpdater.java b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/OrbitUpdater.java
 --- a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/OrbitUpdater.java
 +++ b/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/omaha/OrbitUpdater.java
-@@ -0,0 +1,696 @@
+@@ -0,0 +1,698 @@
 +// Copyright 2026 NovaTech and The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -359,6 +359,7 @@ diff --git a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/o
 +
 +    private static void onChecked(@Nullable Offer offer) {
 +        sLastCheck = SystemClock.elapsedRealtime();
++        Log.i(TAG, "Update check: %s", offer == null ? "up to date" : "offer " + offer.versionCode);
 +        if (sState == STATE_DOWNLOADING || sState == STATE_INSTALLING) return;
 +        if (offer == null) {
 +            sOffer = null;
@@ -743,6 +744,7 @@ diff --git a/chrome/browser/omaha/android/java/src/org/chromium/chrome/browser/o
 +        int status =
 +                intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
 +        boolean user = intent.getBooleanExtra(EXTRA_USER, false);
++        Log.i(TAG, "Update install status %d, asked by the user: %b", status, user);
 +        Context context = ContextUtils.getApplicationContext();
 +        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
 +            Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
