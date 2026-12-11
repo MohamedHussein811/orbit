@@ -99,6 +99,7 @@
 "koreatimes.co.kr":{"hide":["#koreatimes_Minarticle6thpg_b_300_250","#koreatimes_MinterplayPB_b_300_250","#koreatimes_inarticle6thpg_b_580_400","#koreatimes_righttop4_b_300_250",".Detail_ad-container__TXWnJ"]},
 "kpopping.com":{"hide":[".advertise"]},
 "kultivi.com":{"show":[".cnx-player-wrapper","[id^=\"jwplayer\"]"]},
+"lamag.com":{"hide":["#genesis-sidebar-primary",".has-lg-margin-bottom:has(.mai-ad-unit)",".mai-ad-video"]},
 "literotica.com":{"hide":["#b-top"]},
 "livelaw.in":{"hide":["#news_on_exit"]},
 "localjewishnews.com":{"hide":["div[class^=\"local-feed-banner-ads\"]"]},

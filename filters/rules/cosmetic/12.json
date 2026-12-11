@@ -1,5 +1,4 @@
 {
-"1bitspace.com":{"hide":[".modal__overlay"]},
 "7daystodie-servers.com":{"show":["#ad-banner-top",".ad-sidebar",".ad-slot:not(.adsbox):not(.adsbygoogle)"]},
 "acode.app":{"hide":[".sponsors-section"]},
 "addictinggames.com":{"show":[".ad_container",".add-bx"],"style":[[".add-bx","height: 0px !important; min-height: 0px !important;"]]},
@@ -139,7 +138,6 @@
 "smh.com.au":{"hide":["#articlePartnerStories",".BGXXr",".TPT1c","._34z61",".gF8wY","[class] > [class]:has(> [data-testid=\"ad\"])"],"style":[["._2gSkZ","height: 150px !important;"],["header","top: 0 !important"]]},
 "snafu-comics.com":{"hide":["#bottom-space","#right-space","#top-space"]},
 "snopes.com":{"hide":[".banner_ad_between_sections",".sidebar_ad"]},
-"solidfiles.com":{"hide":[".remove"]},
 "steamanalyst.com":{"hide":[".row.tpbcontainer",".tpbcontainerr"]},
 "storypick.com":{"hide":[".code-block"]},
 "studylib.net":{"hide":["div[class]:has(> ins)"]},

@@ -1,6 +1,5 @@
 {
 "25cineframes.com":{"hide":["ins.adsbygoogle"]},
-"4cash.me":{"hide":[".banner"]},
 "4howcrack.com":{"hide":["center > a[target=\"_blank\"][rel=\"nofollow noreferrer noopener\"]"]},
 "5dariyanews.com":{"hide":["h2:has(a[href*=\"sponsored-ads\"])"]},
 "85po.com":{"hide":[".link-offer"]},
@@ -134,6 +133,7 @@
 "sportsbusinessjournal.com":{"hide":[".sponsored"]},
 "staircase.pl":{"show":[".adwords"]},
 "star-telegram.com":{"hide":["#mastheadVueContainer > .zone",".zone",".zone-el","article .combo.zone","article [id^=\"zone-el\"]"]},
+"sulasok.mom":{"hide":["#gate-layer"]},
 "swling.com":{"hide":[".g"]},
 "thedalesreport.com":{"hide":[".cap-container"]},
 "thelocal.com":{"hide":[".article-sponsored"]},
@@ -149,7 +149,6 @@
 "tousatu-club.com":{"hide":["#text-9"]},
 "trovit.com.co":{"hide":[".afs-container-skeleton"]},
 "tubewolf.com":{"hide":[".block-banner",".bnnr",".bnnrs-player"]},
-"tv247.us":{"hide":[".afc_popup"]},
 "upjoke.com":{"hide":["div[style=\"margin-bottom:0.5rem; min-height:250px;\"]"]},
 "usmagazine.com":{"hide":["#nativeAdMosaicBreakingNews",".ad-container",".ami-video-placeholder",".ami-video-wrapper",".content-card-footer",".cy-storyblock",".inline-firework-shopping",".mb1-wrapper",".module-storyme",".shop-with-us__container",".shopping-button__simple",".storifyme-inline-widget",".widget_block"],"show":[".ami-video-placeholder","[class^=\"s2nPlayer\"]"]},
 "viewster.co":{"hide":[".ads"]},

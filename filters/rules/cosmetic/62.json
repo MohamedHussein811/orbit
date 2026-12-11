@@ -71,7 +71,7 @@
 "gadgetreview.com":{"hide":["#cls-video-container-RbX8WupV"]},
 "galaopublicidade.com":{"show":[".publicidade"]},
 "gamewatcher.com":{"hide":[".article_middle",".top-banners-wrapper"]},
-"geeksforgeeks.org":{"hide":["#text-15","#text-16",".textBasedMannualAds_2",".three90RightBarBanner","div[id^=\"GFG_AD_\"]"]},
+"geeksforgeeks.org":{"hide":["#text-15","#text-16",".saleModalPanel",".textBasedMannualAds_2",".three90RightBarBanner","div[id^=\"GFG_AD_\"]"]},
 "getpaidstock.com":{"hide":["ins.adsbygoogle"]},
 "gg.deals":{"hide":["#site-page-feature","#site-top-feature",".flash-container-wrapper"]},
 "glosbe.com":{"hide":["#topBannerContainer","#topTrufleContainer",".right-sidebar-trufle-container"]},

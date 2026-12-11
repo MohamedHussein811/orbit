@@ -90,7 +90,6 @@
 "kotobati.com":{"hide":["div[class^=\"ads\"]"]},
 "kshow123.tv":{"hide":["#ab-sider-bar"]},
 "latestdeals.co.uk":{"hide":[".BrD5q"]},
-"letmejerk2.com":{"hide":[".cams-widget",".th:has(> span.th-ad)","[class^=\"lmj\"]"]},
 "letsrun.com":{"hide":[".forum-page-right-bar",".in-post-ad",".min-w-300px"]},
 "lightspeedmagazine.com":{"hide":[".sidebar_box:has(.adtext)","[width=\"300\"]"]},
 "lincolnshirelive.co.uk":{"hide":[".topbox-cls-placeholder"]},
