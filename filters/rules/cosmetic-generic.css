@@ -4897,7 +4897,6 @@
 .ad-banner-2{display:none!important}
 .ad-banner-250x600{display:none!important}
 .ad-banner-300{display:none!important}
-.ad-banner-300x250{display:none!important}
 .ad-banner-5{display:none!important}
 .ad-banner-6{display:none!important}
 .ad-banner-728x90{display:none!important}
@@ -8467,7 +8466,6 @@
 .advertisement-300{display:none!important}
 .advertisement-300x250{display:none!important}
 .advertisement-background{display:none!important}
-.advertisement-banner{display:none!important}
 .advertisement-block{display:none!important}
 .advertisement-bottom{display:none!important}
 .advertisement-box{display:none!important}
@@ -13378,7 +13376,6 @@
 [data-d-ad-id]{display:none!important}
 [data-desktop-ad-id]{display:none!important}
 [data-dynamic-ads]{display:none!important}
-[data-ez-name]{display:none!important}
 [data-id^="div-gpt-ad"]{display:none!important}
 [data-identity="adhesive-ad"]{display:none!important}
 [data-lnguri*="vipbox"]{display:none!important}
@@ -13776,7 +13773,6 @@ div[id^="google_dfp_"]{display:none!important}
 div[id^="gpt_ad_"]{display:none!important}
 div[id^="lazyad-"]{display:none!important}
 div[id^="mrec-leaderboard-"]{display:none!important}
-div[id^="optidigital-adslot"]{display:none!important}
 div[id^="rc-widget-"]{display:none!important}
 div[id^="st"][style^="z-index: 999999999;"]{display:none!important}
 div[id^="sticky_ad_"]{display:none!important}

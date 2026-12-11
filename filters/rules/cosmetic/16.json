@@ -113,6 +113,7 @@
 "porngem.com":{"hide":["#player-pop-layer",".a-d-v",".adv-in-video",".bottom-b-s",".featured-b",".sponsor",".top-sponsor",".video-right"]},
 "pornstarchive.com":{"hide":[".squarebanner","a[href*=\".com/track/\"]"]},
 "portsmouth.co.uk":{"hide":["#topBanner",".banner",".exco-video-player"]},
+"portwatch-vi.xyz":{"hide":[".hero-copy > div:has(> div > a[rel~=\"sponsored\"])","main > section.wrap.section:not([id]):has(a[rel~=\"sponsored\"])"]},
 "puzzle-jigsaw-sudoku.com":{"hide":["#MainContainer + [id]:has(> #bannerSide)","#MainContainer > [id]:has(> [id^=\"btIn\"] > #bannerTop)","#MainContainer > [id^=\"bannerTopSpacer\"]","div[id]:has(> #bannerSide)","div[id]:has(> #bannerTop)"]},
 "puzzle-kakuro.com":{"hide":["#MainContainer + [id]:has(> #bannerSide)","#MainContainer > [id]:has(> [id^=\"btIn\"] > #bannerTop)","#MainContainer > [id^=\"bannerTopSpacer\"]","div[id]:has(> #bannerSide)","div[id]:has(> #bannerTop)"]},
 "qsaltlake.com":{"hide":["[height=\"250\"]"]},

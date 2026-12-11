@@ -139,6 +139,7 @@
 "pornforrelax.com":{"hide":[".vda-item"]},
 "pornlib.com":{"hide":["#lcams2","a[href*=\"/linkout/\"]"]},
 "pornshare.biz":{"hide":[".banner_1",".banner_2",".banner_3"]},
+"portable4pc.com":{"hide":["#block-8",".prefix-modal:has([href=\"#\"])"]},
 "povaddict.com":{"hide":["a[title^=\"FREE \"]"]},
 "pureinfotech.com":{"hide":[".code-block"]},
 "puzzle-hitori.com":{"hide":["#MainContainer + [id]:has(> #bannerSide)","#MainContainer > [id]:has(> [id^=\"btIn\"] > #bannerTop)","#MainContainer > [id^=\"bannerTopSpacer\"]","div[id]:has(> #bannerSide)","div[id]:has(> #bannerTop)"]},
@@ -196,6 +197,5 @@
 "x.com":{"hide":[".promoted-account",".promotion",".stream-item-group-start[label=\"promoted\"]",".tweet:has(.promo)","[data-testid=\"primaryColumn\"] [data-testid=\"cellInnerDiv\"] > div:has([data-testid$=\"-impression-pixel\"])","[id^=\"urt\"] > ul > li:has([class*=\"data-ad-disclosure\"])","[id^=\"urt\"] > ul > li:has([target=\"_blank\"][href*=\"?twclid=\"])","[id^=\"urt\"] > ul > li[data-index]:has(.x-link+button [href=\"#icon-more-dots-hor\"])","a[href*=\"src=promoted_trend_click\"]","a[href*=\"src=promoted_trend_click\"] + div","article[data-testid=\"tweet\"] a[href^=\"https://linkneverdiel.com\"]","div[data-testid=\"UserCell\"]:has(path[d$=\"10H8.996V8h7v7z\"])","div[data-testid=\"cellInnerDiv\"] > div > div[class] > div[class][data-testid=\"placementTracking\"]","div[data-testid=\"cellInnerDiv\"] a[aria-label=\"Follow the action\"]","div[data-testid=\"eventHero\"]:has(path[d$=\"10H8.996V8h7v7z\"])","div[data-testid=\"placementTracking\"]:has(div[data-testid$=\"-impression-pixel\"])","div[data-testid=\"trend\"]:has(path[d$=\"10H8.996V8h7v7z\"])"]},
 "x.facebook.com":{"hide":["article:has(footer > div > div > a[href^=\"/friends/center/?fb_ref=\"])"]},
 "xnxx-sexfilme.com":{"hide":["#wa-banner","#wa_join_btn",".grid_box:has(a[target=\"_blank\"])",".preroll-blocker",".preroll-skip-button",".vjs-overlayed"]},
-"xxxlargeporn.com":{"hide":[".imbar"]},
 "yadi.sk":{"show":[".content_ads"]}
 }

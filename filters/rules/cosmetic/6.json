@@ -120,7 +120,6 @@
 "sexroom.xxx":{"hide":[".table"]},
 "sexuhot.com":{"hide":["#abox","#overlay > a"]},
 "shootalive.com":{"hide":["#ys-store-sticky"]},
-"shorteet.com":{"hide":[".banner"]},
 "siamblockchain.com":{"hide":[".ai-viewport-1",".headerad-desk"]},
 "sofx.com":{"hide":[".ad-text"]},
 "songbpm.com":{"hide":[".mb-6:has(> section > div[id^=\"ad--searches\"])"]},

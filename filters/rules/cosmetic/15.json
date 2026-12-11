@@ -182,7 +182,6 @@
 "uexpress.com":{"hide":[".aditude-ad-placeholder","[class*=\"AdvertisingWrapper\"]","[class^=\"Header_adContainer\"]"],"style":[[".ue-app-container","margin-top: 60px !important;"],["[class^=\"Header_headerContainer\"]","top: 0px !important;"]]},
 "uploadvr.com":{"hide":[".ad-container",".ai-sticky-widget",".force-load-ad",".promo-container","[data-poseidon-placement-name^=\"uploadvr_btf_ad_\"]","[data-poseidon-placement-name^=\"uploadvrcom_In_Article_Ad_\"]","div.poseidon-container--empty:has(.ad-bg-label)"]},
 "wakingtimes.com":{"hide":["#media_image-2","#text-12",".widget_media_image","[href^=\"https://www.wendymyersdetox.com/\"]"]},
-"webbtelescope.org":{"show":[".ad-box:not(#ad-banner):not(:empty)"]},
 "wnd.com":{"hide":[".code-block",".persistent-footer",".sponsor"]},
 "x-hd.video":{"hide":[".video-brs"]},
 "x-picture.com":{"hide":[".happy-sidebar"]},

@@ -95,7 +95,6 @@
 "kmplayer.com":{"hide":[".dim-layer",".r_banner"]},
 "kveller.com":{"hide":[".header-bottom"]},
 "lesbianbliss.com":{"hide":[".media_spot"]},
-"letmejerk6.com":{"hide":[".cams-widget",".th:has(> span.th-ad)","[class^=\"lmj\"]"]},
 "lightnovelworld.co":{"hide":["div[data-mobid]"]},
 "linuxcareers.com":{"hide":["[href=\"/jobs/alert/\"]"]},
 "linuxjournal.com":{"hide":["#block-contentsectionad","a[href*=\"&utm_campaign=\"]"]},
@@ -150,7 +149,6 @@
 "registercitizen.com":{"hide":["#modals",".ar16-9",".b-gray300.bt",".mnh90px",".x100.bg-gray100",".y100:has([data-block-type=\"ad\"])"],"show":["[name^=\"google_ads_iframe\"]"]},
 "rogreviews.com":{"hide":["a[href*=\".com/track/\"]"]},
 "rshrt.com":{"hide":["#headlineatas"]},
-"sexgr.net":{"show":[".ad-box:not(#ad-banner):not(:empty)"]},
 "sexykittenporn.com":{"hide":[".hr.babes"]},
 "softserialkey.com":{"hide":["center > a[target=\"_blank\"][rel=\"nofollow noreferrer noopener\"]"]},
 "sookenewsmirror.com":{"hide":[".one_by_one_group"]},
@@ -170,7 +168,6 @@
 "topsport.bg":{"hide":[".mc-layout__bannerContent"]},
 "torquenews.com":{"hide":[".adsense",".header-wrapper"]},
 "trovit.com.mx":{"hide":[".afs-container-skeleton"]},
-"unblocked.name":{"hide":[".cborz-bordered",".durs-bordered","[id^=\"cookie\"]","[style*=\"decoration\"]:not([style^=\"width\"])"]},
 "up-load.io":{"hide":[".ads"]},
 "uploader.link":{"hide":["[class^=\"ads\"]"]},
 "uploadraja.com":{"hide":["a[href^=\"https://so-gr3at3.com/\"]"]},
@@ -184,7 +181,6 @@
 "wvv-fmovies.com":{"hide":[".movie-detail-banner > div[style*=\"z-index\"]"]},
 "xbdeals.net":{"hide":["div[class^=\"ads-\"]"],"show":["a[href^=\"https://click.linksynergy.com/\"]"]},
 "xtapes.porn":{"hide":[".spot:has(> iframe[src=\"https://xtapes.porn/adapt.html\"])"]},
-"xxxpussyclips.com":{"hide":[".imbar"]},
 "yporn.tv":{"hide":[".happy-inside-player"]},
 "zbporn.com":{"hide":[".box-f",".cs-link-holder",".head-spot",".p-ig",".view-aside-block"]}
 }

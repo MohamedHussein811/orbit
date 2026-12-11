@@ -44,7 +44,6 @@
 "donghuaworld.com":{"hide":["#overplay"]},
 "dzjobs.net":{"hide":[".wiki"]},
 "ebay.co.uk":{"hide":[".srp-1p__link"]},
-"elahmad.com":{"hide":["#ad_asd","div[id^=\"ads\"]"]},
 "emojiterra.com":{"hide":["#adz-header"]},
 "enternity.gr":{"hide":[".ad_02",".aent-mis"]},
 "epmonthly.com":{"hide":[".polis-target"]},
@@ -97,7 +96,6 @@
 "northamericanwhitetail.com":{"hide":[".video-detail-player"]},
 "northernnews.ca":{"hide":[".featured-video"]},
 "odtmag.com":{"hide":[".modal-backdrop"],"style":[["body","overflow: auto !important;"]]},
-"onionplay.io":{"hide":["#fakeplayer"],"style":[["#dooplay_player_content .source-box","display: block !important;"]]},
 "outkick.com":{"hide":[".ad-container"]},
 "panarmenian.net":{"hide":[".panner_2",".side_panner"],"show":[".ad_body"]},
 "pcworld.es":{"hide":[".stickyAdWrapper"]},
@@ -158,7 +156,5 @@
 "xhamster42.desi":{"hide":["a[href^=\"https://flirtify.com/\"]"]},
 "xmateur.com":{"hide":[".asside-link",".link-offer",".table",".top"]},
 "xproxxx.org":{"hide":["#custom_html-3","#custom_html-5"]},
-"xxxpussysextube.com":{"hide":[".imbar"]},
-"zetporn.com":{"hide":[".aside-itempage-col"]},
 "zstacklife.com":{"show":["[href^=\"https://zstacklife.com/\"] img"]}
 }
