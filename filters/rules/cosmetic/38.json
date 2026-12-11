@@ -182,6 +182,7 @@
 "usedcarnews.com":{"hide":[".bannergroup",".continut"]},
 "vikingfile.com":{"hide":["[href^=\"/fast-download/\"]"]},
 "viper.to":{"hide":["[href^=\"https://display.digitalclickstime.com/redirect.go\"]"]},
+"voembed.net":{"hide":["#uix_99_1"]},
 "w4nkr.com":{"hide":[".asside-link",".link-offer",".spot"]},
 "webcamsdolls.com":{"hide":[".sponsor"]},
 "webike.es":{"show":[".ad_box:not(.text-ad)",".ad_title"]},

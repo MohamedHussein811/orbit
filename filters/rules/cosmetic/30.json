@@ -80,7 +80,7 @@
 "jewishworldreview.com":{"hide":[".advertisement"]},
 "junosearch.net":{"hide":[".product-connexity-slideshow",".shopping_pole-bing"]},
 "justfullporn.net":{"hide":[".order-1:has(> .video-block-happy)"]},
-"justjared.com":{"hide":[".header-container__main",".top_rail_shell",".tpd-ob-reserve",".tpd-tcm-widget",".widget_tpd_ad_widget"]},
+"justjared.com":{"hide":[".header-container__main",".top_rail_shell",".tpd-ob-reserve",".tpd-tcm-widget",".widget_tpd_ad_widget","ad-component"]},
 "kitco.com":{"hide":["#left_square",".ad_space_730",".mining-banner-container"]},
 "kociakolyska.pl":{"hide":["div[class]:has(> div > a + a[href^=\"https://adinfo.wp.pl/\"])"]},
 "lared.cl":{"hide":[".ads","ned-ad"]},

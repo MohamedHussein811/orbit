@@ -37,7 +37,7 @@
 "cowichanvalleycitizen.com":{"hide":[".one_by_one_group"]},
 "cpstest.org":{"hide":[".bottomAdsection"]},
 "crackproduct.com":{"hide":["center > [class*=\"buttonPress-\"]","div[class^=\"code-block code-block-\"]"]},
-"cryptobriefing.com":{"hide":[".ad-banner",".ai-track",".code-block",".na-item.item"]},
+"cryptobriefing.com":{"hide":[".ad-banner",".ai-track",".cbr-adband",".code-block",".na-item.item"]},
 "cultbeauty.co.uk":{"hide":["li.sponsoredProductsList"]},
 "dardarkom.com":{"hide":[".notbar"]},
 "darwintube.com":{"hide":[".spots"]},
