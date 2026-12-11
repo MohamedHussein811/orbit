@@ -71,6 +71,13 @@
       "homepage": "https://gitlab.com/malware-filter/phishing-filter",
       "license": "CC-BY-SA-4.0",
       "attribution": "Ming Di Leom, from OpenPhish, IPThreat and PhishTank data. Not endorsed by those sources."
+    },
+    "orbit": {
+      "name": "Orbit filters",
+      "file": "filters/orbit.txt",
+      "homepage": "https://github.com/MohamedHussein811/orbit/blob/main/filters/orbit.txt",
+      "license": "MPL-2.0",
+      "attribution": "NovaTech"
     }
   },
   "cosmetic": [
@@ -86,7 +93,8 @@
     "easylist",
     "listear",
     "ublock",
-    "ublockBadware"
+    "ublockBadware",
+    "orbit"
   ],
   "rulesets": {
     "ads": {
@@ -97,7 +105,8 @@
         "ublock",
         "ublockBadware",
         "ublockQuickFixes",
-        "ublockUnbreak"
+        "ublockUnbreak",
+        "orbit"
       ]
     },
     "trackers": {

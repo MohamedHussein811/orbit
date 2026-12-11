@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ALLOW_ID_BASE, compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compilePopups, compileScriptlets, cosmeticShard, isPortableRegex, parseFilter, scriptletArgs } from "../../tools/filter-compiler.mjs";
@@ -178,6 +179,51 @@ test("popup hosts come from popup filters and plain ad servers, minus exceptions
   const { hosts, scoped } = compilePopups([list]);
   assert.deepEqual(hosts, ["ads.example", "pop.example", "tp.example"]);
   assert.deepEqual(scoped, { "site-only.example": ["movies.example"] });
+});
+
+test("regular expression popup filters for every site become patterns", () => {
+  const list = [
+    "/^https?:\\/\\/[^\\/]+\\/4\\/[0-9a-f]{32}\\?refer=/$popup,match-case",
+    "/^https?:\\/\\/146\\.59\\.211\\./$popup,3p",
+    "/\\/scoped-pop\\//$popup,domain=movies.example",
+    "/\\/script-only\\//$script",
+    "/(?<=x)lookbehind/$popup",
+  ].join("\n");
+  assert.deepEqual(compilePopups([list]).patterns, [
+    { regex: "^https?:\\/\\/[^\\/]+\\/4\\/[0-9a-f]{32}\\?refer=", flags: "" },
+    { regex: "^https?:\\/\\/146\\.59\\.211\\.", flags: "i" },
+  ]);
+});
+
+test("Orbit's own list blocks the click-under network by its addresses, not only its domains", () => {
+  const text = preprocess(fs.readFileSync(new URL("../../filters/orbit.txt", import.meta.url), "utf8"));
+  const { rules, stats } = compileFilters([text]);
+  assert.deepEqual(stats.skipped, { option: 1 }, "only the popup filter, which the popup list takes");
+  assert.equal(rules.length, 3);
+  const regexRules = rules.filter((rule) => rule.condition.regexFilter);
+  assert.equal(regexRules.length, 2);
+  for (const rule of regexRules) {
+    assert.equal(rule.condition.domainType, "thirdParty");
+    assert.equal(rule.condition.isUrlFilterCaseSensitive, true);
+    assert.ok(isPortableRegex(rule.condition.regexFilter));
+  }
+  const loader = regexRules.find((rule) => rule.condition.resourceTypes?.includes("script"));
+  const beacons = regexRules.find((rule) => rule !== loader);
+  const key = "5b62f6bed5a71558a06f03452345d7c6";
+  const blocked = (rule, url) => new RegExp(rule.condition.regexFilter).test(url);
+  assert.ok(blocked(loader, `https://centurionloanservicing.org/1/${key}`));
+  assert.ok(blocked(loader, `https://another-new-domain.example/1/${key}`));
+  assert.ok(!blocked(loader, `https://cdn.example/1/${key}.js`));
+  assert.ok(!blocked(loader, `https://cdn.example/v1/${key}`));
+  assert.ok(!blocked(loader, `https://cdn.example/1/${key.toUpperCase()}`));
+  assert.ok(blocked(beacons, `https://centurionloanservicing.org/3/${key}?uidm=01a26579-7363-7771-9cdf-436a2d64765d_1`));
+  assert.ok(blocked(beacons, `https://mamshirt.com/17/305101d66cd36c4a78b3655b260865ae?ppk=${key}&uidm=01a26579_1`));
+  assert.ok(!blocked(beacons, `https://example.com/3/${key}?id=1`));
+  const { hosts, patterns } = compilePopups([text]);
+  assert.deepEqual(hosts, ["centurionloanservicing.org", "congressonlineproject.org"]);
+  const opens = (url) => patterns.some(({ regex, flags }) => new RegExp(regex, flags).test(url));
+  assert.ok(opens(`https://new-domain.example/4/${key}?refer=https%3A%2F%2Fegyybesstt.bond%2F&kw=%5B%5D`));
+  assert.ok(!opens(`https://example.com/4/${key}`));
 });
 
 test("regex filters RE2 can read become regex rules", () => {
