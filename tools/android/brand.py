@@ -141,6 +141,12 @@ LOGO_PNGS = (
     ("chrome/browser/ui/android/favicon/java/res/drawable-{density}/chromelogo16.png", "glyph"),
     ("chrome/android/java/res/drawable-{density}/chrome_logo_blue.png", "mark"),
 )
+# Chromium's one-color Chrome logos: the media notification's small icon and the icon of most other
+# notifications and message banners.
+LOGO_VECTORS = (
+    "components/browser_ui/media/android/java/res/drawable/chrome_product_vd_24.xml",
+    "components/browser_ui/styles/android/java/res/drawable/ic_chrome.xml",
+)
 GLYPH_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="80 80 352 352">'
     + GLYPH.format(color="#ffffff")
@@ -264,9 +270,45 @@ def png_size(path):
     return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
 
 
+def logo_vector(original):
+    """A one-color 24 unit logo vector redrawn as Orbit's glyph in the 18 unit box at 3, keeping
+    its size and tint."""
+    head = re.search(r"<vector\b.*?>", original, re.DOTALL)
+    color = re.search(r'android:fillColor="([^"]+)"', original)
+    box = re.search(r'android:viewportWidth="([\d.]+)"', original)
+    if not head or not color or not box or float(box.group(1)) != 24:
+        sys.exit("logo drawable: unexpected format")
+    scale = 18 / GLYPH_BOX[1]
+    shift = 3 - GLYPH_BOX[0] * scale
+    return f"""<?xml version="1.0" encoding="utf-8"?>
+{head.group(0)}
+  <group
+      android:scaleX="{scale:.6f}"
+      android:scaleY="{scale:.6f}"
+      android:translateX="{shift:.4f}"
+      android:translateY="{shift:.4f}">
+    <path
+        android:pathData="M385.43,221.32A134,134 0,1 1,290.68 126.57"
+        android:strokeColor="{color.group(1)}"
+        android:strokeWidth="46"
+        android:strokeLineCap="round"/>
+    <path
+        android:pathData="M320.75,161.25a30,30 0,1 0,60 0a30,30 0,1 0,-60 0z"
+        android:fillColor="{color.group(1)}"/>
+  </group>
+</vector>
+"""
+
+
 def orbit_logos(src):
     """Chromium logos drawn in Orbit's own screens become Orbit's mark at the same pixel size."""
     changed = []
+    for relative in LOGO_VECTORS:
+        target = src / relative
+        if not target.exists():
+            sys.exit(f"{target}: missing in the source")
+        target.write_text(logo_vector(target.read_text(encoding="utf-8")), encoding="utf-8")
+        changed.append(target)
     with tempfile.TemporaryDirectory() as work:
         glyph = pathlib.Path(work) / "glyph.svg"
         glyph.write_text(GLYPH_SVG)
