@@ -455,6 +455,12 @@ chrome.runtime.onInstalled.addListener((details) => {
   }
 });
 
+// Chromium holds an update while this worker is running, which on a busy browser lasts until the
+// next restart; reloading applies it at once.
+chrome.runtime.onUpdateAvailable.addListener(() => {
+  void flush().finally(() => chrome.runtime.reload());
+});
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Tabs once the browser has finished restoring them: the same count twice in a row. */
