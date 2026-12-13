@@ -11,6 +11,8 @@ on:
     paths:
       - tools/android/**
       - "!tools/android/smoke.sh"
+      - "!tools/android/media-check.mjs"
+      - "!tools/android/media-files.sh"
       - .github/workflows/android-stage.yml
       - .github/workflows/browser-android-arm64.yml
   workflow_dispatch:
@@ -39,8 +41,8 @@ jobs:
     with:
       stage: 1
       cpu: arm64
-      resume_run: ${{ inputs.resume_run || '45030078554' }}
-      resume_state: ${{ fromJSON(format('{0}', inputs.resume_state || 0)) || 2 }}
+      resume_run: ${{ inputs.resume_run || '' }}
+      resume_state: ${{ fromJSON(format('{0}', inputs.resume_state || 0)) }}
   stage2:
     needs: stage1
     if: needs.stage1.outputs.done != 'true'
@@ -155,14 +157,14 @@ jobs:
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE" ]; then
-            echo "::notice::No Android upload key yet; the APK and bundle stay unsigned for Play"
+            echo "::notice::No Android upload key yet; the APK and bundle stay unsigned"
             exit 0
           fi
           aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           badging=$("$aapt2" dump badging android/ChromePublic.apk)
           echo "$badging" | head -1
           version=$(echo "$badging" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
-          tools/android/sign.sh android/ChromePublic.apk android/ChromePublic.aab signed "$version"
+          tools/android/sign.sh android/ChromePublic.aab signed "$version" arm64
           echo "signed=yes" >> "$GITHUB_OUTPUT"
 
       - name: Keep the signed APK and bundle

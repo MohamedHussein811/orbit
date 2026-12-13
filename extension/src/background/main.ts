@@ -174,16 +174,28 @@ async function hideOnSite(tabId: number, url: string): Promise<void> {
 }
 
 // Pop-ups: the rule engine cannot see them, so a tab a page opens is closed when it goes to a host
-// the filter lists name as a pop-up or ad server. Shields off for the opening site lets it through.
+// the filter lists name as a pop-up or ad server, or to an address matching a list's pop-up
+// pattern. Shields off for the opening site lets it through.
 const POPUP_WATCH_MS = 15_000;
 const openedBy = new Map<number, { source: number; at: number }>();
-let popupList: Promise<{ hosts: Set<string>; scoped: Record<string, string[]> }> | null = null;
+type PopupList = { hosts: Set<string>; scoped: Record<string, string[]>; patterns: RegExp[] };
+let popupList: Promise<PopupList> | null = null;
 
-function popups(): Promise<{ hosts: Set<string>; scoped: Record<string, string[]> }> {
+function compilePatterns(patterns: Array<{ regex: string; flags: string }> = []): RegExp[] {
+  return patterns.flatMap(({ regex, flags }) => {
+    try {
+      return [new RegExp(regex, flags)];
+    } catch {
+      return [];
+    }
+  });
+}
+
+function popups(): Promise<PopupList> {
   popupList ??= fetch(chrome.runtime.getURL("rules/popups.json"))
-    .then((response) => response.json() as Promise<{ hosts: string[]; scoped: Record<string, string[]> }>)
-    .then((list) => ({ hosts: new Set(list.hosts), scoped: list.scoped }))
-    .catch(() => ({ hosts: new Set<string>(), scoped: {} }));
+    .then((response) => response.json() as Promise<{ hosts: string[]; scoped: Record<string, string[]>; patterns?: Array<{ regex: string; flags: string }> }>)
+    .then((list) => ({ hosts: new Set(list.hosts), scoped: list.scoped, patterns: compilePatterns(list.patterns) }))
+    .catch(() => ({ hosts: new Set<string>(), scoped: {}, patterns: [] }));
   return popupList;
 }
 
@@ -196,8 +208,10 @@ async function checkPopup(tabId: number, url: string): Promise<void> {
   if (!sourceHost || sourceHost === host) return;
   const off = [...(await hostsOff()), ...(await privateHostsOff())];
   if (hostSuffixes(sourceHost).some((suffix) => off.includes(suffix))) return;
-  const { hosts, scoped } = await popups();
-  const listed = hostSuffixes(host).some((suffix) => hosts.has(suffix) || (scoped[suffix] ?? []).some((site) => hostSuffixes(sourceHost).includes(site)));
+  const { hosts, scoped, patterns } = await popups();
+  const listed =
+    hostSuffixes(host).some((suffix) => hosts.has(suffix) || (scoped[suffix] ?? []).some((site) => hostSuffixes(sourceHost).includes(site))) ||
+    patterns.some((pattern) => pattern.test(url));
   if (!listed) return;
   await closePopup(tabId, opener.source, url);
 }

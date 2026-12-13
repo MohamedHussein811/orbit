@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-11T14:15:17.414Z",
+  "generated": "2026-12-11T14:42:34.841Z",
   "lists": {
     "easylist": {
       "name": "EasyList",
@@ -7,8 +7,8 @@
       "attribution": "The EasyList authors (https://easylist.to/)",
       "homepage": "https://easylist.to/",
       "url": "https://easylist.to/easylist/easylist.txt",
-      "sha256": "254312b1d4a1635049278fc71f43203744eb8d73525fbb62bc7059dd05bcfdca",
-      "bytes": 2171276
+      "sha256": "71de3eabbe507fcd979e7558088726c711ece681ecd9074018c99c81639f105e",
+      "bytes": 2171499
     },
     "easyprivacy": {
       "name": "EasyPrivacy",
@@ -16,7 +16,7 @@
       "attribution": "The EasyList authors (https://easylist.to/)",
       "homepage": "https://easylist.to/",
       "url": "https://easylist.to/easylist/easyprivacy.txt",
-      "sha256": "388715452be300bd895c2e84c597260961b93f82516f08a006f5469d71d74e8d",
+      "sha256": "9f7fd24a280db6bd1b68f5f15291b1371c5357aee93d43e57ead1307ae47e970",
       "bytes": 1529137
     },
     "listear": {
@@ -25,7 +25,7 @@
       "attribution": "The Liste AR authors, distributed with EasyList (https://easylist.to/)",
       "homepage": "https://code.google.com/p/liste-ar-adblock/",
       "url": "https://easylist-downloads.adblockplus.org/Liste_AR.txt",
-      "sha256": "98240afb53197794ac455bc4d35a923890000bb8db527d175b796b84abd3e3db",
+      "sha256": "0d3a6cc825b8d2e4a974b12ea6171e4358dd94f0bf19b6683be5954de40d0009",
       "bytes": 61639
     },
     "ublock": {
@@ -34,8 +34,8 @@
       "attribution": "The uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "url": "https://ublockorigin.github.io/uAssets/filters/filters.txt",
-      "sha256": "4130732b0cb711d29ca186b3846ba8e7b03d635fecc4514dec9540b09f4ad4d9",
-      "bytes": 2371490
+      "sha256": "8b0670aaf914f55fdb6aacc4de29fae3b68a898c38469da7318dcf121fb0e004",
+      "bytes": 2371561
     },
     "ublockBadware": {
       "name": "uBlock filters – Badware risks",
@@ -90,17 +90,26 @@
       "url": "https://malware-filter.gitlab.io/malware-filter/phishing-filter.txt",
       "sha256": "1ac335401795563086adaef9b506a3685b9103cb2a41fd3569b9e47dac649fd4",
       "bytes": 1837034
+    },
+    "orbit": {
+      "name": "Orbit filters",
+      "license": "MPL-2.0",
+      "attribution": "NovaTech",
+      "homepage": "https://github.com/MohamedHussein811/orbit/blob/main/filters/orbit.txt",
+      "file": "filters/orbit.txt",
+      "sha256": "1dec5b65105efecd67e6f5f10f72b849ca8bd9711e630810a235f03c6911f089",
+      "bytes": 810
     }
   },
   "rulesets": {
     "ads": {
-      "rules": 11392,
-      "lines": 115585,
-      "compiled": 66756,
+      "rules": 11394,
+      "lines": 115601,
+      "compiled": 66770,
       "skipped": {
         "pattern": 33,
-        "option": 4625,
-        "cosmetic": 43424,
+        "option": 4626,
+        "cosmetic": 43425,
         "badfilter": 250,
         "redirect-rule": 444,
         "regex": 53
@@ -136,7 +145,7 @@
     "unhide": 690,
     "style": 632,
     "genericSkipped": 387,
-    "skipped": 12105
+    "skipped": 12106
   },
   "hidingExceptions": {
     "generic": 1229,
@@ -150,13 +159,13 @@
     "files": 46
   },
   "popups": {
-    "hosts": 52188,
+    "hosts": 52200,
     "scoped": 37
   },
   "scriptlets": {
     "calls": 4935,
     "sites": 23392,
-    "compiled": 9898,
+    "compiled": 9899,
     "unsupported": 366,
     "generic": 0,
     "skipped": 62

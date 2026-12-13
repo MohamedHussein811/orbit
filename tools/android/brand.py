@@ -39,8 +39,9 @@ LEGAL_MESSAGES = {
         'Copyright <ph name="year">%1$d<ex>2014</ex></ph> NovaTech and The Chromium Authors. All rights reserved.',
     ),
 }
-# Orbit's own Android strings (orbit-android-settings.patch uses them): name, description, English,
-# Arabic. Added after ORBIT_MESSAGES_AFTER in ORBIT_STRINGS.
+# Orbit's own Android strings (orbit-android-settings.patch and orbit-android-updater.patch use
+# them): name, description, English, Arabic. Added after ORBIT_MESSAGES_AFTER in ORBIT_STRINGS. Each
+# English text must differ from every other message of that file, after renaming Chrome to Orbit.
 ORBIT_STRINGS = "chrome/browser/ui/android/strings/android_chrome_strings.grd"
 ORBIT_MESSAGES_AFTER = "IDS_PREFS_SECTION_ADVANCED"
 ORBIT_MESSAGES = (
@@ -67,6 +68,48 @@ ORBIT_MESSAGES = (
         "Summary of the Customize menu settings row. [CHAR_LIMIT=NONE]",
         "Choose what the menu shows",
         "اختر ما يظهر في القائمة",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_CHECKING",
+        "Settings > About: the browser is asking its release server whether a newer version exists. [CHAR_LIMIT=NONE]",
+        "Checking for updates…",
+        "جارٍ البحث عن تحديثات…",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_CHECK_FAILED",
+        "Settings > About: the browser could not reach its release server; tapping the row tries again. [CHAR_LIMIT=NONE]",
+        "Could not check for updates. Tap to try again.",
+        "تعذّر البحث عن تحديثات. انقر للمحاولة مرة أخرى.",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_AVAILABLE",
+        "Settings > About: a newer version of the browser exists; tapping the row downloads it. [CHAR_LIMIT=NONE]",
+        "A new version of Orbit is available. Tap to download it.",
+        "يتوفر إصدار جديد من Orbit. انقر لتنزيله.",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_DOWNLOADING",
+        "Settings > About and a short message: the newer version is being downloaded; the percentage follows. [CHAR_LIMIT=NONE]",
+        "Downloading the update…",
+        "جارٍ تنزيل التحديث…",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_READY",
+        "Settings > About: the newer version is downloaded and checked; tapping the row installs it. [CHAR_LIMIT=NONE]",
+        "The update is ready. Tap to install it.",
+        "التحديث جاهز. انقر لتثبيته.",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_INSTALLING",
+        "Settings > About: Android is installing the newer version. [CHAR_LIMIT=NONE]",
+        "Installing the update…",
+        "جارٍ تثبيت التحديث…",
+    ),
+    (
+        "IDS_ORBIT_UPDATE_FAILED",
+        "Settings > About: downloading or installing the newer version failed; tapping the row tries again. [CHAR_LIMIT=NONE]",
+        "Could not update Orbit. Tap to try again.",
+        "تعذّر تحديث Orbit. انقر للمحاولة مرة أخرى.",
     ),
 )
 BACKGROUND = "#0b0b0d"
@@ -97,6 +140,12 @@ PRIVATE_PNGS = {
 LOGO_PNGS = (
     ("chrome/browser/ui/android/favicon/java/res/drawable-{density}/chromelogo16.png", "glyph"),
     ("chrome/android/java/res/drawable-{density}/chrome_logo_blue.png", "mark"),
+)
+# Chromium's one-color Chrome logos: the media notification's small icon and the icon of most other
+# notifications and message banners.
+LOGO_VECTORS = (
+    "components/browser_ui/media/android/java/res/drawable/chrome_product_vd_24.xml",
+    "components/browser_ui/styles/android/java/res/drawable/ic_chrome.xml",
 )
 GLYPH_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="80 80 352 352">'
@@ -221,9 +270,45 @@ def png_size(path):
     return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
 
 
+def logo_vector(original):
+    """A one-color 24 unit logo vector redrawn as Orbit's glyph in the 18 unit box at 3, keeping
+    its size and tint."""
+    head = re.search(r"<vector\b.*?>", original, re.DOTALL)
+    color = re.search(r'android:fillColor="([^"]+)"', original)
+    box = re.search(r'android:viewportWidth="([\d.]+)"', original)
+    if not head or not color or not box or float(box.group(1)) != 24:
+        sys.exit("logo drawable: unexpected format")
+    scale = 18 / GLYPH_BOX[1]
+    shift = 3 - GLYPH_BOX[0] * scale
+    return f"""<?xml version="1.0" encoding="utf-8"?>
+{head.group(0)}
+  <group
+      android:scaleX="{scale:.6f}"
+      android:scaleY="{scale:.6f}"
+      android:translateX="{shift:.4f}"
+      android:translateY="{shift:.4f}">
+    <path
+        android:pathData="M385.43,221.32A134,134 0,1 1,290.68 126.57"
+        android:strokeColor="{color.group(1)}"
+        android:strokeWidth="46"
+        android:strokeLineCap="round"/>
+    <path
+        android:pathData="M320.75,161.25a30,30 0,1 0,60 0a30,30 0,1 0,-60 0z"
+        android:fillColor="{color.group(1)}"/>
+  </group>
+</vector>
+"""
+
+
 def orbit_logos(src):
     """Chromium logos drawn in Orbit's own screens become Orbit's mark at the same pixel size."""
     changed = []
+    for relative in LOGO_VECTORS:
+        target = src / relative
+        if not target.exists():
+            sys.exit(f"{target}: missing in the source")
+        target.write_text(logo_vector(target.read_text(encoding="utf-8")), encoding="utf-8")
+        changed.append(target)
     with tempfile.TemporaryDirectory() as work:
         glyph = pathlib.Path(work) / "glyph.svg"
         glyph.write_text(GLYPH_SVG)

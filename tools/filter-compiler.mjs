@@ -534,15 +534,26 @@ export function compileFilters(texts, { firstId = 1, firstAllowId = ALLOW_ID_BAS
 /**
  * Hosts a page may not open in a new tab: those a list blocks as popups, and its ad servers.
  * The rule engine cannot see popups, so the extension checks new tabs against this list.
- * A popup filter limited to some sites keeps those sites. Exceptions remove a host.
+ * A popup filter limited to some sites keeps those sites. Exceptions remove a host. A regular
+ * expression popup filter for every site becomes a pattern the new tab's address is tested with.
  */
 export function compilePopups(texts) {
   const everywhere = new Set();
   const scoped = new Map();
   const allowed = new Set();
+  const patterns = new Map();
   for (const text of texts) {
     for (const raw of text.split(/\r?\n/)) {
       const line = raw.trim();
+      const regex = /^\/(.+)\/\$([^$]+)$/.exec(line);
+      if (regex) {
+        const names = regex[2].split(",");
+        if (names.includes("popup") && names.every((name) => ["popup", "third-party", "3p", "match-case"].includes(name)) && isPortableRegex(regex[1])) {
+          const flags = names.includes("match-case") ? "" : "i";
+          patterns.set(`${flags}/${regex[1]}`, { regex: regex[1], flags });
+        }
+        continue;
+      }
       if (!line.startsWith("||") && !line.startsWith("@@||")) continue;
       const allow = line.startsWith("@@");
       const [patternText, optionText] = splitOptions(allow ? line.slice(2) : line);
@@ -574,7 +585,7 @@ export function compilePopups(texts) {
     scoped.delete(host);
   }
   for (const host of everywhere) scoped.delete(host);
-  return { hosts: [...everywhere].sort(), scoped: Object.fromEntries([...scoped].sort(([a], [b]) => (a < b ? -1 : 1))) };
+  return { hosts: [...everywhere].sort(), scoped: Object.fromEntries([...scoped].sort(([a], [b]) => (a < b ? -1 : 1))), patterns: [...patterns].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, pattern]) => pattern) };
 }
 
 /** Scriptlets Orbit runs (extension/src/sites/scriptlets.ts), by every name lists use for them. */

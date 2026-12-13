@@ -172,10 +172,11 @@ async function update() {
   const meta = { generated: new Date().toISOString(), lists: {}, rulesets: {} };
   const texts = {};
   for (const [id, list] of Object.entries(sources.lists)) {
-    const text = preprocess(await downloadList(list.url));
-    checkSize(id, text, list.minBytes);
+    // Orbit's own list lives in the repository; the others are downloaded.
+    const text = preprocess(list.file ? fs.readFileSync(path.join(ROOT, list.file), "utf8") : await downloadList(list.url));
+    if (!list.file) checkSize(id, text, list.minBytes);
     texts[id] = text;
-    meta.lists[id] = { name: list.name, license: list.license, attribution: list.attribution, homepage: list.homepage, url: list.url, sha256: sha256(text), bytes: text.length };
+    meta.lists[id] = { name: list.name, license: list.license, attribution: list.attribution, homepage: list.homepage, url: list.url, file: list.file, sha256: sha256(text), bytes: text.length };
     console.error(`downloaded ${id}: ${text.length} bytes`);
   }
   fs.mkdirSync(RULES_DIR, { recursive: true });

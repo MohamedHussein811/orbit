@@ -1,11 +1,12 @@
 #!/bin/bash
-# Installs the APK on the running emulator, opens a page and reads the open tabs over DevTools.
-# Usage: smoke.sh <apk>
+# Installs the APK on the running emulator, opens a page and reads the open tabs over DevTools, then
+# checks that H.264 and AAC media play (media-check.mjs).
+# Usage: smoke.sh <apk> [folder for the screen and logs]
 set -euo pipefail
 apk=$1
 page="https://example.com/"
 extension=kceipbaiojomdibnboffoieecidpfdck
-out=${RUNNER_TEMP:-.}
+out=${2:-${RUNNER_TEMP:-.}}
 
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}
 aapt2=$(ls "$sdk"/build-tools/*/aapt2 | sort -V | tail -1)
@@ -27,9 +28,13 @@ case "$abis" in
 esac
 
 ls -lh "$apk"
+# An earlier run may have installed the same app signed with another key.
+adb uninstall "$package" > /dev/null 2>&1 || true
 adb install -r -g "$apk"
 adb root > /dev/null 2>&1 || true
 adb wait-for-device
+# Chromium reads the flags file below on userdebug systems or for the debug app.
+adb shell am set-debug-app --persistent "$package"
 flags="_ --disable-fre --no-default-browser-check --no-first-run --enable-remote-debugging --remote-debugging-socket-name=chrome_devtools_remote"
 adb shell "echo '$flags' > /data/local/tmp/chrome-command-line"
 adb shell "echo '$flags' > /data/local/chrome-command-line" 2> /dev/null || true
@@ -55,6 +60,20 @@ finish() {
       cut -c1-260 | tail -200 || true
   fi
   exit "$status"
+}
+
+# H.264 and AAC through MediaCodec: an MP4 file, Media Source and HLS must play.
+media_check() {
+  command -v ffmpeg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; }
+  here=$(cd "$(dirname "$0")" && pwd)
+  bash "$here/media-files.sh" "$out/media" > /dev/null || { echo "::error::could not make the test media"; finish 1; }
+  if node "$here/media-check.mjs" 9222 "$out/media" 8765 "$package"; then
+    rm -rf "$out/media"
+    finish 0
+  fi
+  rm -rf "$out/media"
+  echo "::error::H.264 and AAC media did not play"
+  finish 1
 }
 
 # Google Play screenshots: 1080 x 1920 on the phone emulator, 2560 x 1440 on the tablet one.
@@ -117,7 +136,7 @@ for second in $(seq 5 5 300); do
       targets=$(curl -fsS http://127.0.0.1:9222/json/list 2> /dev/null || true)
       if echo "$targets" | grep -q "chrome-extension://$extension/"; then
         echo "built-in extension running after $wait more seconds"
-        finish 0
+        media_check
       fi
       sleep 5
     done

@@ -1,0 +1,13 @@
+! Title: Orbit filters
+! Rules Orbit adds to the lists in filters/sources.json, in uBlock Origin's syntax. tools/filters.mjs
+! compiles this file with them on every update.
+!
+! Click-under ad network that moves to new domains often. A page loads its script from
+! https://<domain>/1/<32-digit key>; the first tap anywhere opens https://<domain>/4/<key>?refer=...
+! in a new tab, and the script reports back with "uidm=" requests. Seen on egyybesstt.bond with
+! centurionloanservicing.org and congressonlineproject.org (2026-12-11).
+/^https?:\/\/[^\/]+\/1\/[0-9a-f]{32}$/$script,3p,match-case
+/^https?:\/\/[^\/]+\/[0-9]{1,2}\/[0-9a-f]{32}\?(?:ppk=[0-9a-f]{32}&)?uidm=/$3p,match-case
+/^https?:\/\/[^\/]+\/4\/[0-9a-f]{32}\?refer=/$popup,match-case
+||centurionloanservicing.org^$3p
+||congressonlineproject.org^$3p
