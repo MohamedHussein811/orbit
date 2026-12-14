@@ -142,7 +142,7 @@
 "royale-games.com":{"hide":[".stream-item"]},
 "scalemates.com":{"hide":[".bwx.hrspb"]},
 "sidmouthherald.co.uk":{"hide":[".advert"]},
-"simpcity.cr":{"hide":[".blockitsowereplaceit",".prm-wrapper","a[href*=\"theporndude.com\"]"]},
+"simpcity.cr":{"hide":[".blockitsowereplaceit",".prm-wrapper","a[href*=\"theporndude.com\"]","iframe[id^=\"__clb-spot_\"]"]},
 "softpanorama.org":{"hide":["table[height=\"620\"]"]},
 "softscracked.com":{"hide":["center > [class*=\"buttonPress-\"]"]},
 "sportstiger.com":{"hide":[".fullads_banner",".headerFull_ads",".midd_ads","[class^=\"customHTML-ads\"]"],"style":[["body","overflow: auto !important;"]]},

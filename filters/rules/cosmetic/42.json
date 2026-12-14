@@ -27,7 +27,7 @@
 "collider.com":{"hide":[".ad-zone-container-sidebar-default",".ad-zone-sidebar-default",".ad-zone-sidebar-first",".ad-zone-size-container-content-above-latest",".no-badge.video.display-card","[class*=\"ad-zone-container-content-character-count-repeatable\"]","[id^=\"adsninja-ad-zone-adsninja-ad-unit-footer\"]"]},
 "completesports.com":{"hide":["img[width=\"300\"]"]},
 "constative.com":{"hide":["div[class^=\"ad_placeholder_\"]","div[style]:not([class])"]},
-"copilot.microsoft.com":{"hide":[".b_ad","div[aria-live=\"polite\"][aria-atomic=\"true\"]:has(span[data-ad-part=\"title\"])","div[data-testid=\"ads-card\"]"]},
+"copilot.microsoft.com":{"hide":[".b_ad","div[data-testid=\"ads-card\"]","div[data-testid=\"lastChatMessage\"] + div[aria-live=\"polite\"][aria-atomic=\"true\"]"]},
 "crackreview.com":{"hide":["div[class^=\"code-block code-block-\"]"]},
 "cults3d.com":{"hide":["#zone-home-selected",".cultszone",".cultszone--centered",".cultszone__placeholder",".robots-nocontent",".zone",".zone-el","a.tbox-thumb[href^=\"https://jlc3dp.com/\"]","a.tbox-thumb[href^=\"https://shrsl.com/\"]","a.tbox-thumb[href^=\"https://us.store.flsun3d.com/\"]","a.tbox-thumb[href^=\"https://www.kickstarter.com/\"]","a.tbox-thumb[href^=\"https://www.sunlu.com/\"]","a[href^=\"https://urlr.me/\"]","div[data-zone-bsa]"]},
 "cutdl.xyz":{"hide":[".banner"]},

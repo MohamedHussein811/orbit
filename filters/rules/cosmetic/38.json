@@ -85,7 +85,6 @@
 "irontontribune.com":{"hide":[".one_by_one_group"]},
 "isekaitube.com":{"hide":[".code-block"]},
 "javacodegeeks.com":{"hide":["div[id^=\"adngin-\"]"]},
-"javur.com":{"hide":[".ad-h250"]},
 "jetphotos.com":{"hide":[".adv",".result--adv"]},
 "junauza.com":{"hide":[".adv-hd"]},
 "koaa.com":{"hide":["#outstream_connatix_container"]},

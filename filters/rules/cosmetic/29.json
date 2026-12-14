@@ -39,7 +39,7 @@
 "electomania.es":{"hide":[".td-pb-row.wpb_row.tdi_73.vc_row"]},
 "eschuhe.at":{"hide":[".product-item:has(.sponsored-label)",".sponsored-slider-wrapper"]},
 "esports.gg":{"hide":["#FreeStarVideoAdContainer","#FreeStarVideoAdContainer_BesOfEsportsgg","#FreeStarVideoAdContainer_VCT",".freestar-esports_between_articles",".freestar-esports_leaderboard_atf",".relative.esports-inarticle"]},
-"express.co.uk":{"hide":["#mantis-recommender-placeholder","#mantis-recommender-top-placeholder","#ovp-primis","#web-strip-banner",".superbanner",".viafoura-standalone-mpu","div[id^=\"taboola-\"]"]},
+"express.co.uk":{"hide":["#mantis-recommender-placeholder","#mantis-recommender-top-placeholder","#ovp-primis","#web-strip-banner",".superbanner",".viafoura-standalone-mpu","div[id^=\"taboola-\"]","div[style^=\"bottom: 0px; left: 0px; position: fixed; width:\"][style*=\"z-index: \"]"]},
 "filepuma.com":{"hide":[".cRight_footer",".update_software"]},
 "filmibeat.com":{"hide":["#are-slot-rightrail",".cmscontent-left-article",".cmscontent-right1",".ele-ad","[class^=\"oiad\"]","ul > li:has(> div[id^=\"taboola-mid-home-stream\"])"]},
 "fitnesstipz.com":{"hide":[".adblock_title","body > .adblock_subtitle > p"]},
