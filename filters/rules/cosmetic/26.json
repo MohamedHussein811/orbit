@@ -164,7 +164,7 @@
 "wbwn.com":{"hide":["a[href^=\"https://stjude.org/radio/\"]","a[href^=\"https://www.menards.com/main/home.html\"]"]},
 "webike.com.gr":{"show":[".ad_box:not(.text-ad)",".ad_title"]},
 "whitecourtstar.com":{"hide":[".featured-video"]},
-"work.ink":{"hide":[".no-overlay","[href^=\"https://www.buff.game/buff-download/\"]","body > div:has(> a#link)","div[id^=\"bsa-zone_\"]","ins.adsbygoogle"],"style":[[".opera-container","visibility: collapse !important;"],["img[alt=\"Buff Banner\"]","visibility: collapse !important;"]]},
+"work.ink":{"hide":[".adplus-display","[href^=\"https://www.buff.game/buff-download/\"]","[id^=\"adplus-display-\"]"]},
 "wsbtv.com":{"hide":[".arcad_feature"]},
 "www.google.com":{"hide":["div[data-snf][data-snm]:has(> div[class] > div[data-hb=\"isv\"])"]},
 "yoimaletyoufinish.com":{"hide":[".leaderboard"]},

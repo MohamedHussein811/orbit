@@ -3,7 +3,7 @@
 "360haven.com":{"hide":["#ad_global_above_footer","#notices"],"style":[["#pageWrapper","display: initial !important;"]]},
 "7mmtv.sx":{"hide":[".a-d-block",".mvspan_2_s_k_i_p_row",".player-overlay",".player_tv_pop",".set_height_250"]},
 "afasiaarchzine.com":{"hide":[".afasia_sidebar_ad_group"]},
-"aii.sh":{"hide":["#link-view > center","*:not(html, body):has(button[style*=\"border\"][style*=\"gradient\"])",".td-post-template-default.td-container, .banner-inner","[role=\"dialog\"][aria-label*=\"AdBlock\" i]","[src^=\"https://i.imgur.com/\"]","a[href][target=\"_blank\"]","body > *:has(> [role=\"alertdialog\"][aria-modal=\"true\"])","html > *:has(> [role=\"alertdialog\"][aria-modal=\"true\"])"],"style":[["body","overflow: auto !important"],["html","overflow: auto !important"]]},
+"aii.sh":{"hide":["#link-view > center",".td-post-template-default.td-container, .banner-inner",":is([role=\"dialog\"], [role=\"alertdialog\"])[aria-label*=\"AdBlock\" i]","[src^=\"https://i.imgur.com/\"]","a[href][target=\"_blank\"]","body > *:has(> [role=\"alertdialog\"])","html > *:has(> [role=\"alertdialog\"])","html > :not(head):not(body)","html iframe:not([src^=\"https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/\"][sandbox], [src^=\"https://newassets.hcaptcha.com/captcha/v\"][title])","iframe:is([aria-label=\"Notice\"], [style*=\"2147483647\"])"],"style":[["body","overflow: auto !important"],["html","overflow: auto !important"]]},
 "antimusic.com":{"hide":[".am-center",".mad",".topad",".zerg"]},
 "apexcharts.com":{"hide":["#revealDemandbaseAwarenesAnimationContainer",".featured-sponsor"]},
 "ar15.com":{"hide":[".adcol",".minis",".sponsors",".stickers","[href^=\"/forums/transfers.html\"]"]},

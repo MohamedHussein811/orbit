@@ -74,6 +74,7 @@
 "jiji.com":{"hide":[".RecommendPianoWrapper",".RecommendUnderlayer"]},
 "julieroys.com":{"hide":["[href=\"https://julieroys.com/restore\"]"]},
 "justjaredjr.com":{"hide":[".top_rail_shell"]},
+"kiiitv.com":{"hide":[".old-ad",".old-taboola",".old-universal-ad"]},
 "killerdirectory.com":{"hide":[".bannergroup"]},
 "kingcard.com.tw":{"show":["#adbox"]},
 "knowyourmeme.com":{"hide":[".incontent-leaderboard-unit-wrapper",".rectangle-unit-wrapper"]},

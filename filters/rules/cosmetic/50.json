@@ -2,7 +2,7 @@
 "111.90.159.132":{"hide":[".idmuvi-rp-widget.widget",".lna-livescore-home-tabs-widget",".slot-machine-wrapper"]},
 "acefile.co":{"hide":["#btmx",".textwidget"]},
 "adamtheautomator.com":{"show":[".adthrive"]},
-"adultcomixxx.com":{"hide":["#timer",".adsnative","[href^=\"https://join.hentaisex3d.com/\"]"],"style":[["#skip","display: block !important;"]]},
+"adultcomixxx.com":{"hide":["#timer",".adsnative"],"style":[["#skip","display: block !important;"]]},
 "aliexpress.com":{"hide":["a[class^=\"manhattan--container--\"][class*=\"main--card--\"]:has(span[style=\"background-color:rgba(0,0,0,0.20);position:absolute;top:8px;color:#fff;padding:2px 5px;background:rgba(0,0,0,0.20);border-radius:4px;right:8px\"])","a[class^=\"manhattan--container--\"][class*=\"main--card--\"]:has(span[style=\"background: rgba(0, 0, 0, 0.2); position: absolute; top: 8px; color: rgb(255, 255, 255); padding: 2px 5px; border-radius: 4px; right: 8px;\"])","div[class*=\"search-item-card-wrapper-\"]:has(span[class^=\"multi--ad-\"])","div[data-spm=\"seoads\"]"]},
 "andrewlock.net":{"hide":[".sponsor"]},
 "anonymousemail.me":{"show":["ins.adsbygoogle[data-ad-client]","ins.adsbygoogle[data-ad-slot]"]},
