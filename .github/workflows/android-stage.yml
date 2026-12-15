@@ -29,7 +29,7 @@ permissions:
   actions: read
 
 env:
-  CHROMIUM_VERSION: "157.0.8103.78"
+  CHROMIUM_VERSION: "160.0.8195.35"
   TARGETS: chrome_public_apk chrome_public_bundle
   ANDROID_CPU: ${{ inputs.cpu }}
 

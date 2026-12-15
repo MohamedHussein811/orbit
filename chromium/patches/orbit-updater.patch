@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -1610,6 +1610,8 @@
+@@ -1728,6 +1728,8 @@
      sources += [
        "chrome_browser_main_win.cc",
        "chrome_browser_main_win.h",
@@ -10,14 +10,14 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
        "font_prewarmer_tab_helper.cc",
        "fullscreen_win.cc",
        "icon_loader_win.cc",
-@@ -1629,6 +1631,7 @@
+@@ -1747,6 +1749,7 @@
      deps += [
        ":font_prewarmer_tab_helper",
        ":fullscreen",
 +      "//chrome/browser/ui/webui/help",
        "//chrome/app:chrome_exe_main_exports",
        "//chrome/app/theme:chrome_unscaled_resources_grit",
-       "//chrome/browser/install_verification:impl",
+       "//chrome/browser/device_reauth",
 diff --git a/chrome/browser/chrome_browser_main_win.cc b/chrome/browser/chrome_browser_main_win.cc
 --- a/chrome/browser/chrome_browser_main_win.cc
 +++ b/chrome/browser/chrome_browser_main_win.cc
@@ -30,7 +30,7 @@ diff --git a/chrome/browser/chrome_browser_main_win.cc b/chrome/browser/chrome_b
  // windows.h must be included before shellapi.h
  #include <windows.h>
  
-@@ -730,6 +732,7 @@
+@@ -724,6 +726,7 @@
  
  void ChromeBrowserMainPartsWin::PostMainMessageLoopRun() {
    base::ImportantFileWriterCleaner::GetInstance().Stop();
@@ -38,7 +38,7 @@ diff --git a/chrome/browser/chrome_browser_main_win.cc b/chrome/browser/chrome_b
  
    ChromeBrowserMainParts::PostMainMessageLoopRun();
  }
-@@ -783,6 +786,8 @@
+@@ -777,6 +780,8 @@
  void ChromeBrowserMainPartsWin::PostBrowserStart() {
    ChromeBrowserMainParts::PostBrowserStart();
  
@@ -46,7 +46,7 @@ diff --git a/chrome/browser/chrome_browser_main_win.cc b/chrome/browser/chrome_b
 +
    // Verify that the delay load helper hooks are in place. This cannot be tested
    // from unit tests, so rely on this failing here.
-   DCHECK(__pfnDliFailureHook2);
+   CHECK(__pfnDliFailureHook2, base::NotFatalUntil::M162);
 diff --git a/chrome/browser/orbit_updater_win.cc b/chrome/browser/orbit_updater_win.cc
 --- a/chrome/browser/orbit_updater_win.cc
 +++ b/chrome/browser/orbit_updater_win.cc
@@ -514,7 +514,7 @@ diff --git a/chrome/browser/orbit_updater_win.h b/chrome/browser/orbit_updater_w
 diff --git a/chrome/browser/ui/webui/help/BUILD.gn b/chrome/browser/ui/webui/help/BUILD.gn
 --- a/chrome/browser/ui/webui/help/BUILD.gn
 +++ b/chrome/browser/ui/webui/help/BUILD.gn
-@@ -62,7 +62,12 @@
+@@ -67,7 +67,12 @@
          "//ui/gfx",
        ]
      } else {

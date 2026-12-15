@@ -1,25 +1,26 @@
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunFlowSequencer.java b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunFlowSequencer.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunFlowSequencer.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunFlowSequencer.java
-@@ -14,9 +14,6 @@
+@@ -14,10 +14,7 @@
  
  import androidx.annotation.VisibleForTesting;
  
 -import org.chromium.base.ApiCompatibilityUtils;
+ import org.chromium.base.CallbackController;
 -import org.chromium.base.CommandLine;
 -import org.chromium.base.DeviceInfo;
  import org.chromium.base.IntentUtils;
  import org.chromium.base.Log;
  import org.chromium.base.ResettersForTesting;
-@@ -31,7 +28,6 @@
- import org.chromium.chrome.browser.LaunchIntentDispatcher;
- import org.chromium.chrome.browser.customtabs.AuthTabIntentDataProvider;
+@@ -34,7 +31,6 @@
+ import org.chromium.chrome.browser.customtabs.content.WebAppLaunchHandler;
+ import org.chromium.chrome.browser.document.ChromeLauncherActivity;
  import org.chromium.chrome.browser.flags.ChromeFeatureList;
 -import org.chromium.chrome.browser.flags.ChromeSwitches;
  import org.chromium.chrome.browser.locale.LocaleManager;
  import org.chromium.chrome.browser.partnercustomizations.PartnerBrowserCustomizations;
  import org.chromium.chrome.browser.profiles.Profile;
-@@ -242,31 +238,11 @@
+@@ -255,31 +251,11 @@
       * @return Whether the First Run Experience needs to be launched.
       */
      public static boolean checkIfFirstRunIsNecessary(boolean preferLightweightFre, boolean isCct) {

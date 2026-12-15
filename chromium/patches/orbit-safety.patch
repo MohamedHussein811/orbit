@@ -1,25 +1,25 @@
-diff --git a/chrome/browser/resources/settings/privacy_page/security/security_page.html b/chrome/browser/resources/settings/privacy_page/security/security_page.html
---- a/chrome/browser/resources/settings/privacy_page/security/security_page.html
-+++ b/chrome/browser/resources/settings/privacy_page/security/security_page.html
-@@ -124,6 +124,14 @@
-         </settings-collapse-radio-button>
-       </settings-radio-group>
-     </div>
-+    <div id="orbitSafeBrowsingSection">
-+      <h2 class="cr-title-text">$i18n{safeBrowsingSectionLabel}</h2>
-+      <cr-link-row id="orbitSafeBrowsing" external
-+          label="$i18n{orbitSafeBrowsingLabel}"
-+          sub-label="$i18n{orbitSafeBrowsingSubLabel}"
-+          @click="${this.onOrbitSafeBrowsingClick_}">
-+      </cr-link-row>
-+    </div>
-     ${this.enableHttpsFirstModeNewSettings_ ? html`
-       <div id="secureConnectionsSection">
-         <h2 class="cr-title-text">$i18n{secureConnectionsSectionTitle}</h2>
+diff --git a/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts b/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
+--- a/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
++++ b/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
+@@ -128,6 +128,14 @@
+       </settings-collapse-radio-button>
+     </settings-radio-group>
+   </div>
++  <div id="orbitSafeBrowsingSection">
++    <h2 class="cr-title-text">$i18n{safeBrowsingSectionLabel}</h2>
++    <cr-link-row id="orbitSafeBrowsing" external
++        label="$i18n{orbitSafeBrowsingLabel}"
++        sub-label="$i18n{orbitSafeBrowsingSubLabel}"
++        @click="${this.onOrbitSafeBrowsingClick_}">
++    </cr-link-row>
++  </div>
+   ${this.enableHttpsFirstModeNewSettings_ ? html`
+     <div id="secureConnectionsSection">
+       <h2 class="cr-title-text">$i18n{secureConnectionsSectionTitle}</h2>
 diff --git a/chrome/browser/resources/settings/privacy_page/security/security_page.ts b/chrome/browser/resources/settings/privacy_page/security/security_page.ts
 --- a/chrome/browser/resources/settings/privacy_page/security/security_page.ts
 +++ b/chrome/browser/resources/settings/privacy_page/security/security_page.ts
-@@ -452,6 +452,13 @@
+@@ -444,6 +444,13 @@
      return generatedPref.value !== HttpsFirstModeSetting.DISABLED;
    }
  
@@ -36,8 +36,8 @@ diff --git a/chrome/browser/resources/settings/privacy_page/security/security_pa
 diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
 --- a/chrome/browser/ui/webui/settings/settings_ui.cc
 +++ b/chrome/browser/ui/webui/settings/settings_ui.cc
-@@ -493,6 +493,25 @@
-   AddLocalizedStrings(html_source, profile, web_ui->GetWebContents());
+@@ -505,6 +505,25 @@
+   AddLocalizedStrings(html_source, profile);
    AddSecurityData(html_source);
  
 +  // Orbit's Safe Browsing row, in Orbit's two languages.

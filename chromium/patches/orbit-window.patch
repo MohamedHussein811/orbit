@@ -1,7 +1,7 @@
 diff --git a/chrome/app/vector_icons/BUILD.gn b/chrome/app/vector_icons/BUILD.gn
 --- a/chrome/app/vector_icons/BUILD.gn
 +++ b/chrome/app/vector_icons/BUILD.gn
-@@ -221,6 +221,10 @@
+@@ -224,6 +224,10 @@
      "my_location_old.icon",
      "name_window_old.icon",
      "navigate_home_chrome_refresh_old.icon",
@@ -15,7 +15,7 @@ diff --git a/chrome/app/vector_icons/BUILD.gn b/chrome/app/vector_icons/BUILD.gn
 diff --git a/chrome/browser/ui/color/material_chrome_color_mixer.cc b/chrome/browser/ui/color/material_chrome_color_mixer.cc
 --- a/chrome/browser/ui/color/material_chrome_color_mixer.cc
 +++ b/chrome/browser/ui/color/material_chrome_color_mixer.cc
-@@ -524,7 +524,8 @@
+@@ -545,7 +545,8 @@
        ui::kColorSysOnSurfaceSubtle};
  
    // Toolbar colors.
@@ -25,7 +25,7 @@ diff --git a/chrome/browser/ui/color/material_chrome_color_mixer.cc b/chrome/bro
    mixer[kColorToolbarButtonBackgroundHighlightedDefault] = {
        ui::kColorSysStateHoverOnSubtle};
    mixer[kColorToolbarButtonBorder] = {ui::kColorSysOutline};
-@@ -536,7 +537,7 @@
+@@ -557,7 +558,7 @@
        {ui::kColorSysStateDisabled}, {kColorToolbar})};
    mixer[kColorToolbarButtonIconPressed] = {kColorToolbarButtonIconHovered};
    mixer[kColorToolbarButtonText] = {ui::kColorSysOnSurfaceSecondary};
@@ -34,24 +34,12 @@ diff --git a/chrome/browser/ui/color/material_chrome_color_mixer.cc b/chrome/bro
    mixer[kColorToolbarFeaturePromoHighlight] = {ui::kColorSysPrimary};
    mixer[kColorToolbarIconContainerBorder] = {ui::kColorSysNeutralOutline};
    mixer[kColorToolbarInkDropHover] = {ui::kColorSysStateHoverOnSubtle};
-diff --git a/chrome/browser/ui/ui_features.cc b/chrome/browser/ui/ui_features.cc
---- a/chrome/browser/ui/ui_features.cc
-+++ b/chrome/browser/ui/ui_features.cc
-@@ -70,7 +70,7 @@
-                    true);
- BASE_FEATURE(kMenuSimplification, base::FEATURE_DISABLED_BY_DEFAULT);
- BASE_FEATURE(kTabGroupColorRefresh, base::FEATURE_DISABLED_BY_DEFAULT);
--BASE_FEATURE(kWebuiRefresh2026, base::FEATURE_DISABLED_BY_DEFAULT);
-+BASE_FEATURE(kWebuiRefresh2026, base::FEATURE_ENABLED_BY_DEFAULT);
- BASE_FEATURE(kAppMenuGlowUp, base::FEATURE_DISABLED_BY_DEFAULT);
- // Enables the redesigned Settings 2026 refresh features and search UX.
- BASE_FEATURE(kSettingsRefresh2026, base::FEATURE_DISABLED_BY_DEFAULT);
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -331,6 +331,25 @@
+@@ -326,6 +326,25 @@
+ #include "ui/base/theme_provider.h"
  #include "ui/base/ui_base_features.h"
- #include "ui/base/window_open_disposition.h"
  #include "ui/base/window_open_disposition_utils.h"
 +#include "chrome/app/vector_icons/vector_icons.h"
 +#include "base/strings/strcat.h"
@@ -75,7 +63,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/v
  #include "ui/color/color_id.h"
  #include "ui/compositor/debug_utils.h"
  #include "ui/compositor/layer.h"
-@@ -426,6 +445,100 @@
+@@ -424,6 +443,100 @@
  
  namespace {
  
@@ -160,7 +148,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/v
 +  add_button(kOrbitRailHistoryIcon, name(IDS_HISTORY_TITLE),
 +             command(IDC_SHOW_HISTORY));
 +  add_button(kDownloadToolbarButtonChromeRefreshOldIcon,
-+             name(IDS_OVERFLOW_MENU_ITEM_TEXT_DOWNLOADS),
++             name(IDS_TOOLTIP_DOWNLOAD_ICON),
 +             command(IDC_SHOW_DOWNLOADS));
 +  add_button(kOrbitRailNotesIcon, notes_name,
 +             side_panel(SidePanelEntryKey(SidePanelEntryId::kExtension,
@@ -176,7 +164,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/v
  // The visible height of the shadow above the tabs. Clicks in this area are
  // treated as clicks to the frame, rather than clicks to the tab.
  const int kTabShadowSize = 2;
-@@ -975,6 +1088,13 @@
+@@ -755,6 +868,13 @@
  
    side_panel_ = AddChildView(std::make_unique<SidePanel>(this));
  
@@ -190,7 +178,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/v
    // Tabstrip comes basically last because it should be before toolbar in the
    // focus order but also needs to paint on top of everything.
    horizontal_tab_strip_region_view_ =
-@@ -1156,6 +1276,8 @@
+@@ -940,6 +1060,8 @@
    vertical_tab_strip_bottom_corner_ = nullptr;
    organizer_tray_ = nullptr;
    side_panel_ = nullptr;
@@ -199,7 +187,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/v
  
  #if BUILDFLAG(IS_MAC)
    tab_overlay_view_ = nullptr;
-@@ -4830,6 +4952,40 @@
+@@ -4743,6 +4865,40 @@
  ///////////////////////////////////////////////////////////////////////////////
  // BrowserView, views::View overrides:
  
@@ -240,15 +228,15 @@ diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/v
  void BrowserView::Layout(PassKey) {
    TRACE_EVENT0("ui", "BrowserView::Layout");
    // Do not perform layout if the view is not yet initialized, in fullscreen
-@@ -4887,6 +5043,7 @@
+@@ -4805,6 +4961,7 @@
    // TODO(jamescook): Why was this in the middle of layout code?
    toolbar_->location_bar()->UpdateFocusBehavior(IsToolbarVisible());
    GetFrameView()->UpdateMinimumSize();
 +  UpdateOrbitRail();
  
-   if (omnibox::IsWebUIOmniboxInBrowserViewEnabled()) {
-     // When the WebUI Omnibox is embedded directly in the `BrowserView` (instead
-@@ -5110,6 +5267,8 @@
+   // Some of the situations when the BrowserView is laid out are:
+   // - Enter/exit immersive fullscreen mode.
+@@ -5013,6 +5170,8 @@
    layout_views.vertical_tab_strip_top_corner = vertical_tab_strip_top_corner_;
    layout_views.organizer_tray = organizer_tray_;
    layout_views.toolbar = toolbar_;
@@ -260,7 +248,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/v
 diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/views/frame/browser_view.h
 --- a/chrome/browser/ui/views/frame/browser_view.h
 +++ b/chrome/browser/ui/views/frame/browser_view.h
-@@ -720,6 +720,9 @@
+@@ -728,6 +728,9 @@
  
    // views::View:
    void Layout(PassKey) override;
@@ -270,7 +258,7 @@ diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/vi
    void OnGestureEvent(ui::GestureEvent* event) override;
    void ViewHierarchyChanged(
        const views::ViewHierarchyChangedDetails& details) override;
-@@ -1233,6 +1236,9 @@
+@@ -1243,6 +1246,9 @@
    // the kSidePanelHorizontalAlignment pref's value. Conceptually this member
    // should exist if and only if the side_panel_coordinator is created.
    raw_ptr<SidePanel> side_panel_ = nullptr;
@@ -283,9 +271,9 @@ diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/vi
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -767,6 +767,9 @@
-     "//chrome/browser:browser_public_dependencies",
-   ]
+@@ -759,6 +759,9 @@
+   sources = [ "browser_view.cc" ]
+   public_deps = [ ":browser_view_header" ]
    deps = [
 +    "//chrome/app/vector_icons",
 +    "//components/strings",
@@ -310,7 +298,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_layout.h b/chrome
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-@@ -435,8 +435,8 @@
+@@ -445,8 +445,8 @@
      BrowserLayoutParams& params) const {
    HorizontalLayout layout;
    // Start with some preliminary values.
@@ -321,7 +309,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
  
    layout.is_split_view = delegate().IsActiveTabSplit();
  
-@@ -1067,6 +1067,34 @@
+@@ -1077,6 +1077,34 @@
      }
    }
  
@@ -356,7 +344,7 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
    // Lay out the main area background.
    ProposedLayout* main_background_layout = nullptr;
    if (IsParentedTo(views().main_background_region, views().browser_view)) {
-@@ -1826,24 +1854,8 @@
+@@ -1862,24 +1890,8 @@
    CustomCornersBackground::Corners toolbar_corners;
    switch (layout_data_->tab_strip_type) {
      case TabStripType::kHorizontal: {

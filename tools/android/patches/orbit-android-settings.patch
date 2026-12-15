@@ -19,7 +19,7 @@ diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/j
          android:layout="@layout/account_management_account_row"
          android:title="@string/prefs_google_services"
          android:icon="@drawable/ic_google_services_48dp_with_bg"
-@@ -33,114 +33,126 @@
+@@ -33,107 +33,115 @@
      <org.chromium.components.browser_ui.settings.ChromeBasePreference
          android:fragment="org.chromium.chrome.browser.search_engines.settings.SearchEngineSettings"
          android:key="search_engine"
@@ -37,6 +37,7 @@ diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/j
          android:key="privacy"
 -        android:order="8"
 +        android:order="12"
+         android:summary="@string/prefs_summary_privacy"
          android:title="@string/prefs_privacy_security"/>
      <org.chromium.components.browser_ui.settings.ChromeBasePreference
          android:fragment="org.chromium.chrome.browser.safety_hub.SafetyHubFragment"
@@ -48,10 +49,6 @@ diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/j
 +        android:key="get_started_section"
 +        android:order="1"
 +        android:title="@string/orbit_settings_get_started"/>
-+    <org.chromium.components.browser_ui.settings.ChromeBasePreference
-+        android:key="on_startup"
-+        android:order="3"
-+        android:title="@string/orbit_settings_on_startup"/>
 +    <org.chromium.components.browser_ui.settings.ChromeBasePreference
 +        android:key="extensions"
 +        android:order="24"
@@ -70,34 +67,6 @@ diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/j
          android:title="@string/autofill_and_passwords_settings_title"/>
  
      <org.chromium.components.browser_ui.settings.ChromeBasePreferenceCategory
-         android:key="autofill_section"
--        android:order="12"
-+        android:order="7"
-         android:title="@string/prefs_section_autofill"/>
-     <org.chromium.chrome.browser.password_manager.settings.PasswordsPreference
-         android:key="passwords"
--        android:order="13"
-+        android:order="8"
-         android:title="@string/password_manager_settings_title"/>
-     <org.chromium.components.browser_ui.settings.ChromeBasePreference
-         android:fragment="org.chromium.chrome.browser.autofill.settings.AutofillPaymentMethodsFragment"
-         android:key="autofill_payment_methods"
--        android:order="14"
-+        android:order="9"
-         android:title="@string/autofill_payment_methods"
-         app:keywords="@string/autofill_payment_methods_keywords"/>
-     <org.chromium.components.browser_ui.settings.ChromeBasePreference
-         android:fragment="org.chromium.chrome.browser.autofill.settings.AutofillProfilesFragment"
-         android:key="autofill_addresses"
--        android:order="15"
-+        android:order="10"
-         android:title="@string/autofill_addresses_settings_title"/>
-     <org.chromium.components.browser_ui.settings.ChromeBasePreference
-         android:key="autofill_options"
--        android:order="17" />
-+        android:order="11" />
- 
-     <org.chromium.components.browser_ui.settings.ChromeBasePreferenceCategory
          android:key="advanced_section"
 -        android:order="18"
 +        android:order="20"
@@ -107,6 +76,7 @@ diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/j
          android:key="tabs"
 -        android:order="19"
 +        android:order="16"
+         android:summary="@string/prefs_summary_tabs"
          android:title="@string/tabs_settings_title"/>
      <org.chromium.components.browser_ui.settings.ChromeBasePreference
          android:fragment="org.chromium.chrome.browser.homepage.settings.HomepageSettings"
@@ -124,47 +94,63 @@ diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/j
          android:key="appearance"
 -        android:order="23"
 +        android:order="14"
+         android:summary="@string/prefs_summary_appearance"
          android:title="@string/appearance_settings" />
      <org.chromium.components.browser_ui.settings.ChromeBasePreference
-         android:fragment="org.chromium.chrome.browser.glic.GlicSettings"
+         android:fragment="org.chromium.chrome.browser.settings.startup.OnStartupSettingsFragment"
+         android:key="on_startup"
+-        android:order="24"
++        android:order="3"
+         android:title="@string/on_startup_title" />
+     <org.chromium.components.browser_ui.settings.ChromeBasePreference
+         android:fragment=
+             "org.chromium.chrome.browser.glic.settings.GlicSettings"
          android:key="glic"
 -        android:order="25"
 +        android:order="44"
          android:title="@string/glic_setting_label"/>
      <org.chromium.components.browser_ui.settings.ChromeBasePreference
+         android:fragment="org.chromium.chrome.browser.ttc.settings.TtcSettings"
+         android:key="ttc"
+-        android:order="26"
++        android:order="27"
+         android:title="@string/ttc_settings_title"/>
+     <org.chromium.components.browser_ui.settings.ChromeBasePreference
          android:fragment="org.chromium.components.browser_ui.accessibility.AccessibilitySettings"
          android:key="accessibility"
--        android:order="26"
+-        android:order="27"
 +        android:order="23"
+         android:summary="@string/prefs_summary_accessibility"
          android:title="@string/prefs_accessibility"/>
      <org.chromium.components.browser_ui.settings.ChromeBasePreference
          android:fragment="org.chromium.components.browser_ui.site_settings.SiteSettings"
          android:key="content_settings"
--        android:order="27"
+-        android:order="28"
 +        android:order="13"
          android:title="@string/prefs_site_settings"/>
      <org.chromium.components.browser_ui.settings.ChromeBasePreference
          android:fragment="org.chromium.chrome.browser.language.settings.LanguageSettings"
          android:key="languages"
--        android:order="28"
+-        android:order="29"
 +        android:order="21"
+         android:summary="@string/prefs_summary_languages"
          android:title="@string/language_settings"/>
      <org.chromium.components.browser_ui.settings.ChromeBasePreference
          android:fragment="org.chromium.chrome.browser.download.settings.DownloadSettings"
          android:key="downloads"
--        android:order="29"
+-        android:order="30"
 +        android:order="22"
          android:title="@string/menu_downloads"/>
      <org.chromium.components.browser_ui.settings.ChromeBasePreference
          android:fragment="org.chromium.chrome.browser.tracing.settings.DeveloperSettings"
          android:key="developer"
--        android:order="30"
+-        android:order="31"
 +        android:order="25"
          android:title="Developer options"/>
      <org.chromium.components.browser_ui.settings.ChromeBasePreference
          android:fragment="org.chromium.chrome.browser.about_settings.AboutChromeSettings"
          android:key="about_chrome"
--        android:order="31"
+-        android:order="32"
 +        android:order="26"
          android:title="@string/prefs_about_chrome"/>
  
@@ -172,7 +158,7 @@ diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/j
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
-@@ -44,6 +44,7 @@
+@@ -48,6 +48,7 @@
  import org.chromium.components.feature_engagement.EventConstants;
  import org.chromium.components.prefs.PrefChangeRegistrar;
  import org.chromium.components.prefs.PrefChangeRegistrar.PrefObserver;
@@ -180,7 +166,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/appearance/sett
  
  /** Fragment to manage appearance settings. */
  @NullMarked
-@@ -428,6 +429,11 @@
+@@ -577,6 +578,11 @@
  
      public static void shouldShowToolbarShortcutPrefAsync(
              Context context, Profile profile, Callback<Boolean> callback) {
@@ -195,8 +181,8 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/appearance/sett
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
-@@ -14,7 +14,9 @@
- import android.content.res.Configuration;
+@@ -16,7 +16,9 @@
+ import android.graphics.drawable.Drawable;
  import android.os.Bundle;
  import android.os.Handler;
 +import android.net.Uri;
@@ -205,7 +191,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSe
  import android.provider.Settings;
  import android.view.View;
  
-@@ -25,6 +27,7 @@
+@@ -30,6 +32,7 @@
  import org.chromium.base.CallbackController;
  import org.chromium.base.ContextUtils;
  import org.chromium.base.DeviceInfo;
@@ -213,19 +199,18 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSe
  import org.chromium.base.ResettersForTesting;
  import org.chromium.base.supplier.MonotonicObservableSupplier;
  import org.chromium.base.supplier.ObservableSuppliers;
-@@ -43,6 +46,7 @@
- import org.chromium.chrome.browser.autofill.settings.options.AutofillOptionsMediator;
- import org.chromium.chrome.browser.autofill.settings.options.AutofillOptionsReferrer;
+@@ -45,6 +48,7 @@
+ import org.chromium.chrome.browser.appearance.settings.AppearanceSettingsFragment;
+ import org.chromium.chrome.browser.autofill.settings.SettingsNavigationHelper;
  import org.chromium.chrome.browser.device_lock.DeviceLockActivityLauncherImpl;
 +import org.chromium.chrome.browser.document.ChromeLauncherActivity;
  import org.chromium.chrome.browser.feature_engagement.TrackerFactory;
  import org.chromium.chrome.browser.flags.ChromeFeatureList;
  import org.chromium.chrome.browser.glic.GlicEnabling;
-@@ -134,6 +138,19 @@
+@@ -139,6 +143,19 @@
      public static final String PREF_APPEARANCE = "appearance";
      public static final String PREF_DEFAULT_BROWSER = "default_browser";
      public static final String PREF_GLIC = "glic";
-+    public static final String PREF_ON_STARTUP = "on_startup";
 +    public static final String PREF_EXTENSIONS = "extensions";
 +    private static final String ORBIT_STARTUP_URL = "chrome://newtab/#customize=startup";
 +    private static final String ORBIT_EXTENSIONS_URL = "chrome://extensions/";
@@ -237,13 +222,14 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSe
 +        PREF_GOOGLE_SERVICES,
 +        PREF_SAFETY_HUB,
 +        PREF_GLIC,
++        PREF_TTC,
 +    };
- 
-     // Tag for Fragment backstack entry loading the search results into the display fragment.
-     // Popping the entry means we are transitioning from result -> search state.
-@@ -485,10 +502,29 @@
-                                 return false;
-                             });
+     public static final String PREF_TTC = "ttc";
+     public static final String PREF_ON_STARTUP = "on_startup";
+     static final String PREF_ACCESSIBILITY = "accessibility";
+@@ -536,9 +553,28 @@
+                         return false;
+                     });
          }
 +
 +        findPreference(PREF_ON_STARTUP)
@@ -253,8 +239,9 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSe
 +                .setOnPreferenceClickListener(
 +                        preference -> openOrbitPage(getContext(), ORBIT_EXTENSIONS_URL));
 +        for (String key : ORBIT_HIDDEN_PREFS) removePreferenceIfPresent(key);
-+    }
-+
+         maybeAddSearchHeaderPreference();
+     }
+ 
 +    /** Opens an Orbit page in a new tab of the browser. */
 +    private static boolean openOrbitPage(Context context, String url) {
 +        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
@@ -264,23 +251,27 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSe
 +        IntentUtils.addTrustedIntentExtras(intent);
 +        context.startActivity(intent);
 +        return true;
-     }
++    }
++
+     protected void maybeAddSearchHeaderPreference() {
+         if (!ChromeFeatureList.sSettingsSearchCollapsibleSearchBox.isEnabled()) return;
  
-     private static boolean shouldShowSafetyHubPref() {
+@@ -560,7 +596,7 @@
+ 
+     /** Returns whether safety check is shown, on the top level or in privacy and security. */
+     public static boolean shouldShowSafetyHubPref() {
 -        return !DeviceInfo.isAutomotive();
 +        return false;
      }
  
      /**
-@@ -602,17 +638,8 @@
+@@ -739,15 +775,8 @@
              return;
          }
  
--        if (ChromeFeatureList.isEnabled(ChromeFeatureList.DEFAULT_BROWSER_PROMO_ANDROID2)) {
--            SettingsPromoCardPreference promoCardPreference =
--                    (SettingsPromoCardPreference) addPreferenceIfAbsent(PREF_SETTINGS_PROMO_CARD);
--            promoCardPreference.updatePreferences();
--        }
+-        SettingsPromoCardPreference promoCardPreference =
+-                (SettingsPromoCardPreference) addPreferenceIfAbsent(PREF_SETTINGS_PROMO_CARD);
+-        promoCardPreference.updatePreferences();
 -
 -        if (shouldShowSignInPref(getProfile())) {
 -            addPreferenceIfAbsent(PREF_SIGN_IN);
@@ -292,7 +283,18 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSe
  
          updateSearchEnginePreference();
          updateAutofillPreferences();
-@@ -656,7 +683,7 @@
+@@ -777,10 +806,6 @@
+     // Evaluates the "New" label once per onStart()-to-onStop() visibility cycle via Feature
+     // Engagement.
+     private void updateOnStartupPreference() {
+-        if (!MultiWindowUtils.isOnStartupSettingsUiDesktopEnabled()) {
+-            removePreferenceIfPresent(PREF_ON_STARTUP);
+-            return;
+-        }
+         Preference onStartupPref = addPreferenceIfAbsent(PREF_ON_STARTUP);
+         Context context = getContext();
+         String title = context.getString(R.string.on_startup_title);
+@@ -845,7 +870,7 @@
      }
  
      private static boolean shouldShowDefaultBrowserSetting() {
@@ -301,7 +303,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSe
      }
  
      private static boolean shouldShowDeveloperSettings() {
-@@ -820,6 +847,12 @@
+@@ -944,13 +969,19 @@
              assumeNonNull(activity);
              showDefaultBrowserSettings(activity);
              return false;
@@ -314,7 +316,6 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSe
          }
          // TODO(crbug.com/469676538): Handle the rest of preferences.
          return false;
-@@ -836,7 +869,7 @@
      }
  
      private static boolean shouldShowGlicPreference(Profile profile) {
@@ -323,16 +324,16 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSe
      }
  
      private void updateGlicPreference() {
-@@ -1024,6 +1057,8 @@
+@@ -1145,6 +1176,8 @@
                  public void updateDynamicPreferences(
                          Context context, SettingsIndexData indexData, Profile profile) {
                      indexData.removeEntry(getUniqueId(PREF_SETTINGS_PROMO_CARD));
 +                    indexData.removeEntry(getUniqueId(PREF_ACCOUNT_AND_GOOGLE_SERVICES_SECTION));
 +                    indexData.removeEntry(getUniqueId(PREF_GOOGLE_SERVICES));
-                     if (!shouldShowAddressBarPref(context)) {
-                         indexData.removeEntry(getUniqueId(PREF_ADDRESS_BAR));
-                     }
-@@ -1034,15 +1069,7 @@
+                     if (ChromeFeatureList.isEnabled(ChromeFeatureList.SETTINGS_IA_REORGANIZATION)) {
+                         SettingsIaArmHelper.updateSearchIndex(context, indexData, this);
+                     } else {
+@@ -1160,15 +1193,7 @@
                      if (!shouldShowSafetyHubPref()) {
                          indexData.removeEntry(getUniqueId(PREF_SAFETY_HUB));
                      }

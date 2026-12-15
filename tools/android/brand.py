@@ -131,7 +131,6 @@ PRIVATE_VECTORS = (
 )
 PRIVATE_PNGS = {
     "incognito_splash": ("#ffffff", None),
-    "location_bar_incognito_badge": ("#ffffff", "#24252c"),
     "shortcut_incognito": ("#9eacff", "#131418"),
 }
 # Chromium logos in the app's screens: the icon of new tab pages in the tab switcher and the blue

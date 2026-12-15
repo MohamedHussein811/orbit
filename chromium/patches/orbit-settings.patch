@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/resources/settings/a11y_page/live_caption.html.ts b/chrome/browser/resources/settings/a11y_page/live_caption.html.ts
 --- a/chrome/browser/resources/settings/a11y_page/live_caption.html.ts
 +++ b/chrome/browser/resources/settings/a11y_page/live_caption.html.ts
-@@ -78,7 +78,7 @@
+@@ -131,7 +131,7 @@
      </settings-toggle-button>
    </cr-collapse>
    ${this.enableLiveTranslate_ ? html`
@@ -9,23 +9,11 @@ diff --git a/chrome/browser/resources/settings/a11y_page/live_caption.html.ts b/
 +    <settings-live-translate hidden></settings-live-translate>
    ` : ''}
  ` : ''}
- ${this.showAddLanguagesDialog_ ? html`
-diff --git a/chrome/browser/resources/settings/about_page/about_page.html.ts b/chrome/browser/resources/settings/about_page/about_page.html.ts
---- a/chrome/browser/resources/settings/about_page/about_page.html.ts
-+++ b/chrome/browser/resources/settings/about_page/about_page.html.ts
-@@ -89,7 +89,7 @@
-     </div>
-   ` : ''}
- </if>
--  <cr-link-row class="hr" id="help" @click="${this.onHelpClick_}"
-+  <cr-link-row class="hr" id="help" hidden @click="${this.onHelpClick_}"
-       label="$i18n{aboutGetHelpUsingChrome}" external></cr-link-row>
- <if expr="_google_chrome">
-   <cr-link-row class="hr" id="reportIssue" @click="${this.onReportIssueClick_}"
+ 
 diff --git a/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts b/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts
 --- a/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts
 +++ b/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts
-@@ -68,17 +68,17 @@
+@@ -79,17 +79,17 @@
    <collapsible-autofill-settings-card></collapsible-autofill-settings-card>
  </settings-section>
  
@@ -49,19 +37,19 @@ diff --git a/chrome/browser/resources/settings/autofill_page/autofill_page.html.
 diff --git a/chrome/browser/resources/settings/autofill_page/payments/payments_page.html.ts b/chrome/browser/resources/settings/autofill_page/payments/payments_page.html.ts
 --- a/chrome/browser/resources/settings/autofill_page/payments/payments_page.html.ts
 +++ b/chrome/browser/resources/settings/autofill_page/payments/payments_page.html.ts
-@@ -98,7 +98,7 @@
-         this.onCanMakePaymentSettingsBooleanControlChange_}">
- </settings-toggle-button>
+@@ -99,7 +99,7 @@
+             this.onCanMakePaymentSettingsBooleanControlChange_}">
+     </settings-toggle-button>
  
--<div id="manageLink" class="cr-row">
-+<div id="manageLink" class="cr-row" hidden>
-   <!-- This span lays out the link correctly, relative to the text. -->
-   <div class="cr-padded-text">$i18nRaw{manageCreditCardsLabel}</div>
- </div>
+-    <div id="manageLink" class="cr-row section-row-sublabel">
++    <div id="manageLink" class="cr-row section-row-sublabel" hidden>
+       <!-- This span lays out the link correctly, relative to the text. -->
+       <div class="cr-padded-text">$i18nRaw{manageCreditCardsLabel}</div>
+     </div>
 diff --git a/chrome/browser/resources/settings/default_browser_page/default_browser_browser_proxy.ts b/chrome/browser/resources/settings/default_browser_page/default_browser_browser_proxy.ts
 --- a/chrome/browser/resources/settings/default_browser_page/default_browser_browser_proxy.ts
 +++ b/chrome/browser/resources/settings/default_browser_page/default_browser_browser_proxy.ts
-@@ -37,6 +37,10 @@
+@@ -34,6 +34,10 @@
     * pin: If true, will also try to pin Chrome to the taskbar.
     */
    setAsDefaultBrowser(pin: boolean): void;
@@ -72,7 +60,7 @@ diff --git a/chrome/browser/resources/settings/default_browser_page/default_brow
  }
  export class DefaultBrowserBrowserProxyImpl implements
      DefaultBrowserBrowserProxy {
-@@ -52,6 +56,10 @@
+@@ -45,6 +49,10 @@
      chrome.send('setAsDefaultBrowser', [pin]);
    }
  
@@ -86,7 +74,7 @@ diff --git a/chrome/browser/resources/settings/default_browser_page/default_brow
 diff --git a/chrome/browser/resources/settings/default_browser_page/default_browser_page.html.ts b/chrome/browser/resources/settings/default_browser_page/default_browser_page.html.ts
 --- a/chrome/browser/resources/settings/default_browser_page/default_browser_page.html.ts
 +++ b/chrome/browser/resources/settings/default_browser_page/default_browser_page.html.ts
-@@ -53,6 +53,15 @@
+@@ -39,6 +39,15 @@
        </div>
      </div>
    `}
@@ -101,11 +89,11 @@ diff --git a/chrome/browser/resources/settings/default_browser_page/default_brow
 +  ` : ''}
  </settings-section>
  <!--_html_template_end_-->`;
-   // clang-format on
+ }
 diff --git a/chrome/browser/resources/settings/default_browser_page/default_browser_page.ts b/chrome/browser/resources/settings/default_browser_page/default_browser_page.ts
 --- a/chrome/browser/resources/settings/default_browser_page/default_browser_page.ts
 +++ b/chrome/browser/resources/settings/default_browser_page/default_browser_page.ts
-@@ -138,6 +138,10 @@
+@@ -100,6 +100,10 @@
      this.browserProxy_.setAsDefaultBrowser(this.canPin_);
    }
  
@@ -125,13 +113,13 @@ diff --git a/chrome/browser/resources/settings/languages_page/translate_page.htm
    return html`<!--_html_template_start_-->
 -<settings-section page-title="$i18n{translatePageTitle}">
 +<settings-section page-title="$i18n{translatePageTitle}" hidden>
- <settings-toggle-button id="offerTranslateOtherLanguages"
-     pref-key="translate.enabled"
-     label="$i18n{offerToEnableTranslate}"
+   <settings-toggle-button id="offerTranslateOtherLanguages"
+       pref-key="translate.enabled" label="$i18n{offerToEnableTranslate}"
+       sub-label="$i18n{offerToEnableTranslateSublabel}"
 diff --git a/chrome/browser/resources/settings/on_startup_page/on_startup_page.ts b/chrome/browser/resources/settings/on_startup_page/on_startup_page.ts
 --- a/chrome/browser/resources/settings/on_startup_page/on_startup_page.ts
 +++ b/chrome/browser/resources/settings/on_startup_page/on_startup_page.ts
-@@ -86,7 +86,10 @@
+@@ -81,7 +81,10 @@
  
      const updateNtpExtension = (ntpExtension: NtpExtension|null) => {
        // Note that |ntpExtension| is empty if there is no NTP extension.
@@ -146,7 +134,7 @@ diff --git a/chrome/browser/resources/settings/on_startup_page/on_startup_page.t
 diff --git a/chrome/browser/resources/settings/page_visibility.ts b/chrome/browser/resources/settings/page_visibility.ts
 --- a/chrome/browser/resources/settings/page_visibility.ts
 +++ b/chrome/browser/resources/settings/page_visibility.ts
-@@ -43,9 +43,33 @@
+@@ -45,9 +45,33 @@
  }
  
  function createPageVisibility(): PageVisibility|undefined {
@@ -179,39 +167,38 @@ diff --git a/chrome/browser/resources/settings/page_visibility.ts b/chrome/brows
 +  // </if>
  
    // <if expr="not is_chromeos">
-   const pageVisibility = {
+   const pageVisibility: PageVisibility = {
 diff --git a/chrome/browser/resources/settings/people_page/people_page.html.ts b/chrome/browser/resources/settings/people_page/people_page.html.ts
 --- a/chrome/browser/resources/settings/people_page/people_page.html.ts
 +++ b/chrome/browser/resources/settings/people_page/people_page.html.ts
-@@ -95,14 +95,14 @@
-             .subLabel="${this.getSyncAndNonPersonalizedServicesSubtext_()}"
-             @click="${this.onSyncClick_}"
-             role-description="$i18n{subpageArrowRoleDescription}"
--            ?hidden="${this.shouldHideSyncSetupLinkRow_()}">
-+            hidden>
-         </cr-link-row>
+@@ -87,13 +87,13 @@
+         .subLabel="${this.getSyncAndNonPersonalizedServicesSubtext_()}"
+         @click="${this.onSyncClick_}"
+         role-description="$i18n{subpageArrowRoleDescription}"
+-        ?hidden="${!this.isSyncing_()}">
++        hidden>
+     </cr-link-row>
  
-         <cr-link-row id="google-services"
-             label="$i18n{googleServicesPageTitle}"
-             @click="${this.onGoogleServicesClick_}"
-             role-description="$i18n{subpageArrowRoleDescription}"
--            ?hidden="${!this.shouldHideSyncSetupLinkRow_()}">
-+            hidden>
-         </cr-link-row>
- 
- <if expr="not is_chromeos">
-@@ -138,6 +138,11 @@
-     </settings-section>
+     <cr-link-row id="google-services" label="$i18n{googleServicesPageTitle}"
+         @click="${this.onGoogleServicesClick_}"
+         role-description="$i18n{subpageArrowRoleDescription}"
+-        ?hidden="${this.isSyncing_()}">
++        hidden>
+     </cr-link-row>
  
  <if expr="not is_chromeos">
-+    <settings-default-browser-page></settings-default-browser-page>
+@@ -126,6 +126,11 @@
+ </settings-section>
+ 
+ <if expr="not is_chromeos">
++<settings-default-browser-page></settings-default-browser-page>
 +</if>
-+    <settings-on-startup-page></settings-on-startup-page>
++<settings-on-startup-page></settings-on-startup-page>
 +
 +<if expr="not is_chromeos">
-     ${this.showSignoutDialog_ ? html`
-       <settings-signout-dialog .syncStatus="${this.syncStatus}"
-           @close="${this.onDisconnectDialogClose_}">
+ ${this.showSignoutDialog_ ? html`
+   <settings-signout-dialog .syncStatus="${this.syncStatus}"
+       @close="${this.onDisconnectDialogClose_}">
 diff --git a/chrome/browser/resources/settings/people_page/people_page.ts b/chrome/browser/resources/settings/people_page/people_page.ts
 --- a/chrome/browser/resources/settings/people_page/people_page.ts
 +++ b/chrome/browser/resources/settings/people_page/people_page.ts
@@ -230,7 +217,7 @@ diff --git a/chrome/browser/resources/settings/people_page/people_page.ts b/chro
 diff --git a/chrome/browser/resources/settings/people_page/people_page_index.ts b/chrome/browser/resources/settings/people_page/people_page_index.ts
 --- a/chrome/browser/resources/settings/people_page/people_page_index.ts
 +++ b/chrome/browser/resources/settings/people_page/people_page_index.ts
-@@ -62,6 +62,8 @@
+@@ -60,6 +60,8 @@
      queueMicrotask(() => {
        switch (newRoute) {
          case routes.PEOPLE:
@@ -239,101 +226,101 @@ diff --git a/chrome/browser/resources/settings/people_page/people_page_index.ts 
            this.$.viewManager.switchView(
                'parent', 'no-animation', 'no-animation');
            break;
-diff --git a/chrome/browser/resources/settings/privacy_page/security/security_page.html b/chrome/browser/resources/settings/privacy_page/security/security_page.html
---- a/chrome/browser/resources/settings/privacy_page/security/security_page.html
-+++ b/chrome/browser/resources/settings/privacy_page/security/security_page.html
-@@ -6,7 +6,7 @@
-   <settings-subpage page-title="$i18n{securityPageTitle}"
-       learn-more-url="$i18n{safeBrowsingHelpCenterURL}"
-       route-path="${this.routePath}">
--    <div id="safeBrowsingSection">
-+    <div id="safeBrowsingSection" hidden>
-       <h2 class="cr-title-text">$i18n{safeBrowsingSectionLabel}</h2>
-       <settings-radio-group id="safeBrowsingRadioGroup" no-set-pref
-           pref-key="generated.safe_browsing"
-@@ -162,7 +162,7 @@
-     <div class="cr-row first">
-       <h2 class="cr-title-text">$i18n{advancedPageTitle}</h2>
-     </div>
--    <settings-toggle-button id="passwordsLeakToggle"
-+    <settings-toggle-button id="passwordsLeakToggle" hidden
-         label="$i18n{passwordsLeakDetectionLabel}"
-         pref-key="generated.password_leak_detection"
-         sub-label="${this.getPasswordsLeakToggleSubLabel_()}">
-@@ -213,7 +213,7 @@
-         @click="${this.onManageCertificatesClick_}" external>
-     </cr-link-row>
+diff --git a/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts b/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
+--- a/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
++++ b/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
+@@ -13,7 +13,7 @@
+ <settings-subpage page-title="$i18n{securityPageTitle}"
+     learn-more-url="$i18n{safeBrowsingHelpCenterURL}"
+     route-path="${this.routePath}">
+-  <div id="safeBrowsingSection">
++  <div id="safeBrowsingSection" hidden>
+     <h2 class="cr-title-text">$i18n{safeBrowsingSectionLabel}</h2>
+     <settings-radio-group id="safeBrowsingRadioGroup" no-set-pref
+         pref-key="generated.safe_browsing"
+@@ -166,7 +166,7 @@
+   <div class="cr-row first">
+     <h2 class="cr-title-text">$i18n{advancedPageTitle}</h2>
+   </div>
+-  <settings-toggle-button id="passwordsLeakToggle"
++  <settings-toggle-button id="passwordsLeakToggle" hidden
+       label="$i18n{passwordsLeakDetectionLabel}"
+       pref-key="generated.password_leak_detection"
+       sub-label="${this.getPasswordsLeakToggleSubLabel_()}">
+@@ -220,7 +220,7 @@
+       @click="${this.onManageCertificatesClick_}" external>
+   </cr-link-row>
  
--    <cr-link-row id="advancedProtectionProgramLink" class="hr"
-+    <cr-link-row id="advancedProtectionProgramLink" class="hr" hidden
-         label="$i18n{advancedProtectionProgramTitle}"
-         sub-label="$i18n{advancedProtectionProgramDesc}"
-         @click="${this.onAdvancedProtectionProgramLinkClick_}"
+-  <cr-link-row id="advancedProtectionProgramLink" class="hr"
++  <cr-link-row id="advancedProtectionProgramLink" class="hr" hidden
+       label="$i18n{advancedProtectionProgramTitle}"
+       sub-label="$i18n{advancedProtectionProgramDesc}"
+       @click="${this.onAdvancedProtectionProgramLinkClick_}" external>
 diff --git a/chrome/browser/resources/settings/route.ts b/chrome/browser/resources/settings/route.ts
 --- a/chrome/browser/resources/settings/route.ts
 +++ b/chrome/browser/resources/settings/route.ts
-@@ -248,14 +248,14 @@
+@@ -359,14 +359,14 @@
    // <if expr="not is_chromeos">
-   if (visibility.defaultBrowser !== false) {
+   if (!isSettingsRefresh2026Enabled && visibility.defaultBrowser !== false) {
      r.DEFAULT_BROWSER = r.BASIC.createSection(
 -        '/defaultBrowser', 'defaultBrowser',
 +        '/defaultBrowser', 'people',
-         loadTimeData.getString('defaultBrowser'));
+         loadTimeData.getString('defaultBrowser'), 'settings:web-asset');
    }
    // </if>
  
-   if (visibility.onStartup !== false) {
+   if (!isSettingsRefresh2026Enabled && visibility.onStartup !== false) {
      r.ON_STARTUP = r.BASIC.createSection(
--        '/onStartup', 'onStartup', loadTimeData.getString('onStartup'));
-+        '/onStartup', 'people', loadTimeData.getString('onStartup'));
+-        '/onStartup', 'onStartup', loadTimeData.getString('onStartup'),
++        '/onStartup', 'people', loadTimeData.getString('onStartup'),
+         'settings:power-settings-new');
    }
  
-   // Advanced Routes
-diff --git a/chrome/browser/resources/settings/settings_main/settings_main.html b/chrome/browser/resources/settings/settings_main/settings_main.html
---- a/chrome/browser/resources/settings/settings_main/settings_main.html
-+++ b/chrome/browser/resources/settings/settings_main/settings_main.html
-@@ -52,8 +52,8 @@
-     show-all$="[[shouldShowAll_(inSearchMode_, lastRoute_)]]">
-   <template is="dom-if" if="[[showPage_(pageVisibility_.people)]]">
+diff --git a/chrome/browser/resources/settings/settings_main/settings_main.html.ts b/chrome/browser/resources/settings/settings_main/settings_main.html.ts
+--- a/chrome/browser/resources/settings/settings_main/settings_main.html.ts
++++ b/chrome/browser/resources/settings/settings_main/settings_main.html.ts
+@@ -37,7 +37,7 @@
+           this.showPage_(this.pageVisibility_?.people) ?
+       html`
      <div slot="view" id="people">
--      <template is="dom-if" if="[[renderPlugin_(
--          routes_.PEOPLE, lastRoute_, inSearchMode_)]]">
-+      <template is="dom-if" if="[[renderGetStarted_(
-+          lastRoute_, inSearchMode_)]]">
-         <settings-people-page-index in-search-mode="[[inSearchMode_]]">
+-      ${this.renderPlugin_(this.routes_.PEOPLE) ? html`
++      ${this.renderGetStarted_() ? html`
+         <settings-people-page-index ?in-search-mode="${this.inSearchMode_}">
          </settings-people-page-index>
-       </template>
-@@ -119,26 +119,6 @@
-     </template>
+       ` : ''}
+@@ -97,28 +97,6 @@
+     ` : ''}
    </div>
  
 -<if expr="not is_chromeos">
--  <template is="dom-if" if="[[showPage_(pageVisibility_.defaultBrowser)]]">
+-  ${!this.settingsRefresh2026Enabled_ &&
+-          this.showPage_(this.pageVisibility_?.defaultBrowser) ?
+-      html`
 -    <div slot="view" id="defaultBrowser">
--      <template is="dom-if" if="[[renderPlugin_(
--          routes_.DEFAULT_BROWSER, lastRoute_, inSearchMode_)]]">
+-      ${this.renderPlugin_(this.routes_.DEFAULT_BROWSER) ? html`
 -        <settings-default-browser-page></settings-default-browser-page>
--      </template>
+-      ` : ''}
 -    </div>
--  </template>
+-  ` : ''}
 -</if>
 -
--  <template is="dom-if" if="[[showPage_(pageVisibility_.onStartup)]]">
+-  ${!this.settingsRefresh2026Enabled_ &&
+-          this.showPage_(this.pageVisibility_?.onStartup) ?
+-      html`
 -    <div slot="view" id="onStartup">
--      <template is="dom-if" if="[[renderPlugin_(
--          routes_.ON_STARTUP, lastRoute_, inSearchMode_)]]" update-when-false>
+-      ${this.renderPlugin_(this.routes_.ON_STARTUP) ? html`
 -        <settings-on-startup-page></settings-on-startup-page>
--      </template>
+-      ` : ''}
 -    </div>
--  </template>
+-  ` : ''}
 -
-   <template is="dom-if" if="[[showPage_(pageVisibility_.languages)]]">
+   ${this.showPage_(this.pageVisibility_?.languages) ? html`
      <div slot="view" id="languages">
-       <template is="dom-if" if="[[renderPlugin_(
+       ${this.renderPlugin_(this.routes_.LANGUAGES) ? html`
 diff --git a/chrome/browser/resources/settings/settings_main/settings_main.ts b/chrome/browser/resources/settings/settings_main/settings_main.ts
 --- a/chrome/browser/resources/settings/settings_main/settings_main.ts
 +++ b/chrome/browser/resources/settings/settings_main/settings_main.ts
-@@ -192,6 +192,18 @@
+@@ -191,6 +191,22 @@
      assert(sectionElement);
      await this.$.switcher.switchView(
          sectionElement.id, 'no-animation', 'no-animation');
@@ -342,60 +329,64 @@ diff --git a/chrome/browser/resources/settings/settings_main/settings_main.ts b/
 +        effectiveRoute === routes.DEFAULT_BROWSER ?
 +        'settings-default-browser-page' :
 +        null;
-+    if (card) {
-+      await this.beforeNextRenderPromise_();
-+      const peoplePage =
++    for (let frame = 0; card && frame < 10; frame++) {
++      await new Promise(resolve => requestAnimationFrame(resolve));
++      const target =
 +          sectionElement.querySelector('settings-people-page-index')
-+              ?.shadowRoot?.querySelector('settings-people-page');
-+      peoplePage?.shadowRoot?.querySelector(card)?.scrollIntoView();
++              ?.shadowRoot?.querySelector('settings-people-page')
++              ?.shadowRoot?.querySelector(card);
++      if (target) {
++        target.scrollIntoView();
++        break;
++      }
 +    }
      this.pendingViewSwitching_.resolve();
    }
  
-@@ -307,6 +319,13 @@
-         (!!this.lastRoute_ && route.contains(this.lastRoute_));
+@@ -299,6 +315,13 @@
+     return this.hasSearched_ || this.renderedRoutes_.has(route);
    }
  
 +  // Get Started shows the people page with the default browser and startup
 +  // cards.
-+  private renderGetStarted_(): boolean {
++  protected renderGetStarted_(): boolean {
 +    return [routes.PEOPLE, routes.DEFAULT_BROWSER, routes.ON_STARTUP].some(
 +        route => !!route && this.renderPlugin_(route));
 +  }
 +
-   private showPage_(visibility?: boolean): boolean {
-     return visibility !== false;
-   }
-diff --git a/chrome/browser/resources/settings/settings_menu/settings_menu.html b/chrome/browser/resources/settings/settings_menu/settings_menu.html
---- a/chrome/browser/resources/settings/settings_menu/settings_menu.html
-+++ b/chrome/browser/resources/settings/settings_menu/settings_menu.html
-@@ -56,22 +56,6 @@
-           <span class="menu-label">$i18n{searchPageTitle}</span>
-           <cr-ripple></cr-ripple>
-         </a>
+   protected showPage_(
+       visibility?: boolean|AppearancePageVisibility|
+       PrivacyPageVisibility): boolean {
+diff --git a/chrome/browser/resources/settings/settings_menu/settings_menu.html.ts b/chrome/browser/resources/settings/settings_menu/settings_menu.html.ts
+--- a/chrome/browser/resources/settings/settings_menu/settings_menu.html.ts
++++ b/chrome/browser/resources/settings/settings_menu/settings_menu.html.ts
+@@ -76,22 +76,6 @@
+         <span class="menu-label">$i18n{searchPageTitle}</span>
+         <cr-ripple></cr-ripple>
+       </a>
 -<if expr="not is_chromeos">
--        <a role="menuitem" id="defaultBrowser" class="cr-nav-menu-item"
--          href="/defaultBrowser"
--          ?hidden="${this.shouldHideMenuItem_(this.pageVisibility_?.defaultBrowser)}">
--          <cr-icon icon="settings:web-asset"></cr-icon>
--          <span class="menu-label">$i18n{defaultBrowser}</span>
--          <cr-ripple></cr-ripple>
--        </a>
+-      <a role="menuitem" id="defaultBrowser" class="cr-nav-menu-item menu-item"
+-          href="/defaultBrowser" ?hidden="${
+-              this.shouldHideMenuItem_(this.pageVisibility_?.defaultBrowser)}">
+-        <cr-icon icon="${this.getRouteIcon_(routes.DEFAULT_BROWSER)}"></cr-icon>
+-        <span class="menu-label">$i18n{defaultBrowser}</span>
+-        <cr-ripple></cr-ripple>
+-      </a>
 -</if>
--        <a role="menuitem" id="onStartup" href="/onStartup"
--            class="cr-nav-menu-item"
--            ?hidden="${this.shouldHideMenuItem_(this.pageVisibility_?.onStartup)}">
--          <cr-icon icon="settings:power-settings-new"></cr-icon>
--          <span class="menu-label">$i18n{onStartup}</span>
--          <cr-ripple></cr-ripple>
--        </a>
-         <div class="menu-separator"></div>
-         <a role="menuitem" id="languages" href="/languages"
-             class="cr-nav-menu-item"
+-      <a role="menuitem" id="onStartup" href="/onStartup"
+-          class="cr-nav-menu-item menu-item" ?hidden="${
+-              this.shouldHideMenuItem_(this.pageVisibility_?.onStartup)}">
+-        <cr-icon icon="${this.getRouteIcon_(routes.ON_STARTUP)}"></cr-icon>
+-        <span class="menu-label">$i18n{onStartup}</span>
+-        <cr-ripple></cr-ripple>
+-      </a>
+       <div class="menu-separator"></div>
+     ` : ''}
+     <a role="menuitem" id="languages" href="/languages"
 diff --git a/chrome/browser/resources/settings/settings_menu/settings_menu.ts b/chrome/browser/resources/settings/settings_menu/settings_menu.ts
 --- a/chrome/browser/resources/settings/settings_menu/settings_menu.ts
 +++ b/chrome/browser/resources/settings/settings_menu/settings_menu.ts
-@@ -105,6 +105,12 @@
+@@ -130,6 +130,12 @@
    }
  
    override currentRouteChanged(newRoute: Route) {
@@ -411,7 +402,7 @@ diff --git a/chrome/browser/resources/settings/settings_menu/settings_menu.ts b/
 diff --git a/chrome/browser/ui/webui/settings/settings_default_browser_handler.cc b/chrome/browser/ui/webui/settings/settings_default_browser_handler.cc
 --- a/chrome/browser/ui/webui/settings/settings_default_browser_handler.cc
 +++ b/chrome/browser/ui/webui/settings/settings_default_browser_handler.cc
-@@ -68,6 +68,10 @@
+@@ -62,6 +62,10 @@
        "setAsDefaultBrowser",
        base::BindRepeating(&DefaultBrowserHandler::SetAsDefaultBrowser,
                            base::Unretained(this)));
@@ -422,7 +413,7 @@ diff --git a/chrome/browser/ui/webui/settings/settings_default_browser_handler.c
  }
  
  void DefaultBrowserHandler::OnJavascriptAllowed() {
-@@ -149,6 +153,24 @@
+@@ -133,6 +137,24 @@
        DefaultBrowserPromptManager::CloseReason::kAccept);
  }
  
@@ -447,7 +438,7 @@ diff --git a/chrome/browser/ui/webui/settings/settings_default_browser_handler.c
  void DefaultBrowserHandler::OnDefaultBrowserSettingChange() {
    default_browser::DefaultBrowserManager::From(g_browser_process)
        ->GetDefaultBrowserState(
-@@ -176,17 +198,17 @@
+@@ -160,17 +182,17 @@
      // default browser.
      chrome::startup::default_prompt::ResetPromptPrefs(
          Profile::FromWebUI(web_ui()));
@@ -485,7 +476,7 @@ diff --git a/chrome/browser/ui/webui/settings/settings_default_browser_handler.h
  #include "chrome/browser/shell_integration.h"
  #include "chrome/browser/ui/webui/settings/settings_page_ui_handler.h"
  #include "components/prefs/pref_change_registrar.h"
-@@ -53,6 +54,14 @@
+@@ -48,6 +49,14 @@
    // taskbar (currently Windows-only).
    void SetAsDefaultBrowser(const base::ListValue& args);
  
@@ -503,7 +494,7 @@ diff --git a/chrome/browser/ui/webui/settings/settings_default_browser_handler.h
 diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
 --- a/chrome/browser/ui/webui/settings/settings_ui.cc
 +++ b/chrome/browser/ui/webui/settings/settings_ui.cc
-@@ -374,10 +374,24 @@
+@@ -395,10 +395,24 @@
    html_source->AddBoolean("isOSSettings", false);
  #endif  // BUILDFLAG(IS_CHROMEOS)
  
@@ -532,22 +523,22 @@ diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui
  
    html_source->AddBoolean("enableHandTrackingContentSetting",
  #if BUILDFLAG(ENABLE_VR)
-@@ -679,9 +693,7 @@
+@@ -762,9 +776,7 @@
    // Within the AI subpage are separate sections for Glic, for GEIC, and for all
    // other AI features. The visibility of these is separately controlled, but
    // we want to show the subpage if any of them are enabled.
--  html_source->AddBoolean("showAiPage",
--                          show_glic_section || show_ai_features_section ||
--                              enable_ai_mode_search || show_geic_section);
+-  html_source->AddBoolean("showAiPage", !ai_settings_section.empty() ||
+-                                            show_ai_features_section ||
+-                                            enable_ai_mode_search);
 +  html_source->AddBoolean("showAiPage", false);
    html_source->AddBoolean("showAiPageAiFeatureSection",
                            show_ai_features_section);
  
-@@ -947,9 +959,6 @@
+@@ -1035,9 +1047,6 @@
    base::DictValue update;
-   update.Set("showGlicSettings", show_glic);
+   update.Set("aiSettingsSection", ai_settings_section);
    update.Set("glicDisallowedByAdmin", enablement.DisallowedByAdmin());
--  if (show_glic) {
+-  if (!ai_settings_section.empty()) {
 -    update.Set("showAiPage", true);
 -  }
  
