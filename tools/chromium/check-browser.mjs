@@ -145,7 +145,7 @@ try {
   }
   expect("new tab page", newTab, `${prefix}newtab/newtab.html`);
   const rulesets = await tab.eval("chrome.declarativeNetRequest.getEnabledRulesets().then((ids) => ids.sort())");
-  expect("Shields rule lists", rulesets, ["ads", "threats", "trackers"]);
+  expect("Shields rule lists", rulesets, ["ads", "params", "threats", "trackers"]);
   let scriptlets = 0;
   for (let i = 0; i < 10 && scriptlets < 30; i++) {
     if (i) await sleep(2000);

@@ -29,7 +29,7 @@
 "cellmapper.net":{"hide":["#ads","#modal_av_details"]},
 "chaussures.fr":{"hide":[".product-item:has(.sponsored-label)",".sponsored-slider-wrapper"]},
 "cinehd.app":{"hide":[".dark\\:bg-black.pt-20.bg-white.w-full.z-10.relative > .lg\\:px-8.md\\:px-6.px-4.max-w-\\[1440px\\]:has(.native-ads-slot)"]},
-"clksz.com":{"hide":["*:not(html, body):has(button[style*=\"border\"][style*=\"gradient\"])",".td-post-template-default.td-container, .banner-inner","[role=\"dialog\"][aria-label*=\"AdBlock\" i]","a[href][target=\"_blank\"]","body > *:has(> [role=\"alertdialog\"][aria-modal=\"true\"])","html > *:has(> [role=\"alertdialog\"][aria-modal=\"true\"])"],"style":[["body","overflow: auto !important"],["html","overflow: auto !important"]]},
+"clksz.com":{"hide":[".td-post-template-default.td-container, .banner-inner",":is([role=\"dialog\"], [role=\"alertdialog\"])[aria-label*=\"AdBlock\" i]","a[href][target=\"_blank\"]","body > *:has(> [role=\"alertdialog\"])","body > :not(iframe)[style*=\"z-index: calc(\"]","html > *:has(> [role=\"alertdialog\"])","html > :not(head):not(body)","html iframe:not([src^=\"https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/\"][sandbox], [src^=\"https://newassets.hcaptcha.com/captcha/v\"][title])","iframe:is([aria-label=\"Notice\"], [style*=\"2147483647\"])"],"style":[["body","overflow: auto !important"],["html","overflow: auto !important"]]},
 "coinedition.com":{"hide":["#ce-custom-ads","#ce-custom-ads-footer-sticky",".tdi_59",".tdi_95",".tdm-inline-image-wrap"]},
 "communitypress.ca":{"hide":[".featured-video"]},
 "cpubenchmark.net":{"hide":[".banner-block"]},

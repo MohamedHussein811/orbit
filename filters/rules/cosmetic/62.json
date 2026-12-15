@@ -6,7 +6,7 @@
 "aimagazine.com":{"hide":[".Advert_Advert__3TIcp",".ArticleShare_ArticleShare__2O9DY"]},
 "alphacoders.com":{"hide":[".in-thumb-ad-mobile-desktop",".item:has(.in-thumb-ad-mobile-desktop)"]},
 "androidcommunity.com":{"hide":[".td-header-rec-wrap"]},
-"apkcombo.com":{"hide":[".calc-container",".diseanmevrtt","[style=\"margin-bottom: 10px; max-height: 260px; min-height: 260px; overflow: hidden\"]","div[class*=-ad]"]},
+"apkcombo.com":{"hide":[".ak-ad",".calc-container",".diseanmevrtt","[style=\"margin-bottom: 10px; max-height: 260px; min-height: 260px; overflow: hidden\"]"]},
 "askdifference.com":{"hide":["div[style=\"color: #aaa\"]","div[style=\"min-height:280px;\"]"]},
 "audioholics.com":{"show":[".side-ad"]},
 "awesomeopensource.com":{"hide":[".adsense_uas"]},

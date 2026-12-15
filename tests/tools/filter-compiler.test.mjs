@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALLOW_ID_BASE, compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compilePopups, compileScriptlets, cosmeticShard, isPortableRegex, parseFilter, scriptletArgs } from "../../tools/filter-compiler.mjs";
+import { ALLOW_ID_BASE, compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compileParams, compilePopups, compileScriptlets, cosmeticShard, isPortableRegex, parseFilter, scriptletArgs } from "../../tools/filter-compiler.mjs";
 import { preprocess } from "../../tools/filters.mjs";
 
 const one = (line) => {
@@ -326,4 +326,69 @@ test(":style() restyles on its sites, :remove() hides, unsafe styles are refused
   assert.deepEqual(entry.hide, [".wall"]);
   assert.equal(stats.style, 1);
   assert.equal(stats.skipped, 2);
+});
+
+const param = (line) => {
+  const { rules } = compileParams([line]);
+  assert.equal(rules.length, 1, line);
+  return rules[0];
+};
+
+test("a filter of options only keeps its options", () => {
+  assert.equal(parseFilter("$third-party,xmlhttprequest,domain=a.example").pattern, "");
+  const rule = one("$third-party,xmlhttprequest,domain=a.example");
+  assert.equal(rule.condition.urlFilter, undefined);
+  assert.deepEqual(rule.condition.initiatorDomains, ["a.example"]);
+  assert.deepEqual(rule.condition.resourceTypes, ["xmlhttprequest"]);
+  assert.deepEqual(compileFilters(["$doc,ipaddress=1.2.3.4"]).stats.skipped, { option: 1 });
+  assert.deepEqual(compileFilters(["$script"]).stats.skipped, { "too-broad": 1 });
+});
+
+test("removeparam filters leave the block rules to the parameter rules", () => {
+  const { rules, stats } = compileFilters(["$removeparam=gclid", "||a.example^$removeparam=ref"]);
+  assert.deepEqual(rules, []);
+  assert.equal(stats.skipped.removeparam, 2);
+});
+
+test("a named parameter is removed from addresses that carry it", () => {
+  const rule = param("$removeparam=gclid");
+  assert.deepEqual(rule.action, { type: "redirect", redirect: { transform: { queryTransform: { removeParams: ["gclid"] } } } });
+  assert.equal(rule.condition.urlFilter, "^gclid=");
+  assert.deepEqual(rule.condition.resourceTypes, ["image", "main_frame", "sub_frame", "xmlhttprequest"]);
+  assert.ok(rule.priority < one("||tracker.example^").priority);
+  assert.deepEqual(param("$doc,removeparam=fbclid").condition.resourceTypes, ["main_frame"]);
+  assert.equal(param("$queryprune=old").condition.urlFilter, "^old=");
+});
+
+test("a site's parameter filter is limited to the site and to addresses with the parameter", () => {
+  assert.equal(param("||a.example^$removeparam=ref").condition.urlFilter, "||a.example^*^ref=");
+  assert.equal(param("||a.example/?ref=$removeparam=ref").condition.urlFilter, "||a.example/?ref=");
+});
+
+test("removeparam without a name clears the query of the site's addresses", () => {
+  const rule = param("||a.example^$removeparam");
+  assert.deepEqual(rule.action.redirect, { transform: { query: "" } });
+  assert.equal(rule.condition.urlFilter, "||a.example^");
+  assert.deepEqual(param("$removeparam,domain=a.example").condition.initiatorDomains, ["a.example"]);
+  assert.deepEqual(compileParams(["$removeparam"]).rules, []);
+});
+
+test("parameter filters with no exact equivalent are dropped", () => {
+  assert.deepEqual(compileParams(["$removeparam=/^utm_/", "$removeparam=~keep", "||a.example^$removeparam=/x/"]).rules, []);
+});
+
+test("a parameter exception is an allow rule that outranks only parameter rules", () => {
+  const rule = param("@@||archive.example^$removeparam");
+  assert.deepEqual(rule.action, { type: "allow" });
+  assert.ok(rule.id >= ALLOW_ID_BASE);
+  assert.equal(rule.priority, param("$removeparam=gclid").priority);
+  assert.ok(rule.priority < one("||tracker.example^").priority);
+});
+
+test("badfilter turns a parameter filter off", () => {
+  assert.deepEqual(compileParams(["$removeparam=gclid", "$removeparam=gclid,badfilter"]).rules, []);
+});
+
+test("an options-only hiding exception names its sites", () => {
+  assert.deepEqual(compileHidingExceptions(["@@$generichide,domain=a.example|b.example"]).generic, ["a.example", "b.example"]);
 });

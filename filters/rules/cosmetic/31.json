@@ -140,7 +140,6 @@
 "sofascore.com":{"hide":[".ad-unit-container",".adUnitBox","[href*=\"bit.ly/\"]"]},
 "sourceb.in":{"hide":[".carbon"]},
 "star-history.com":{"hide":[".fixed.right-0"]},
-"sulpanaro.net":{"show":["div[class^=\"sulpa-\"]"]},
 "supjav.com":{"hide":[".simpleToast"]},
 "t8t3.com":{"hide":["img[width=\"140\"][height=\"60\"]","img[width=\"150\"][height=\"60\"]"]},
 "tapahtumat.lapinkansa.fi":{"show":[".ad-popup"]},

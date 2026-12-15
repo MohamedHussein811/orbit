@@ -1,6 +1,5 @@
 {
 "10minutemail.com":{"hide":["#banner_ad","[href=\"https://www.remove-metadata.com\"]"]},
-"7tv045.com":{"hide":[".a-d-block",".set_height_250"]},
 "9to5mac.com":{"hide":[".ad-container",".ad-disclaimer-container, .inlinead, .ad-container",".single-custom-post-ad"]},
 "accuweather.com":{"hide":["#top",".feature-tag"],"show":[".cnx-player-wrapper"]},
 "allani.pl":{"style":[["html:not(#id), html:not(#id) > body:not(#id)","overflow: visible !important;"]]},
@@ -83,7 +82,7 @@
 "namesecure.com":{"show":[".adHolder"]},
 "netembed.xyz":{"hide":["div[style^=\"position: fixed; top: 0px; left: 0px; width: 100%; height: 100%; z-index: 2147483647; opacity: 0; pointer-events: auto; background: transparent;\"]"]},
 "news.bloomberglaw.com":{"hide":[".HeaderAdSpot_height_1B2M2"]},
-"nordstrom.com":{"hide":["#revjet_container","#sponsored-carousel-sponsored-carousel",".revjet_container","iframe[data-revjet-options]"]},
+"nordstrom.com":{"hide":["#product-recommendations-shelf-pdp-carousel","#revjet_container","#sponsored-carousel-sponsored-carousel",".revjet_container","iframe[data-revjet-options]"]},
 "nude.hu":{"hide":["a[href*=\"/click/\"]"]},
 "o2tvseries.com":{"hide":[".gsc-promotion","[href*=\"starmeetonline.com/\"]","[href^=\"https://oabaubsutha.com/\"]"]},
 "oasport.it":{"show":[".adv","[id^=\"div-gpt-ad\"]:not([style^=\"width: 1px; height: 1px; position: absolute; left: -10000px; top: -\"])","div[id^=\"div-gpt-\"]:not([style^=\"width: 1px; height: 1px; position: absolute; left: -10000px; top: -\"])"]},

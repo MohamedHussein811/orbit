@@ -96,6 +96,7 @@
 "lapa.ninja":{"hide":[".col-sm-1"]},
 "lastampa.it":{"style":[["gdwc-recommendations.is-hidden","display: block !important;"]]},
 "leak.sx":{"hide":[".tw_float_ads_main_Wrap_Both"]},
+"liquipedia.net":{"hide":[".content-ad",".fo-nttax-infobox-adbox"]},
 "lowfuelmotorsport.com":{"hide":[".ads-stats",".mat-card[style] a[target=\"_blank\"][href] > img",".skyscraper-left",".skyscraper-right",".topbanner-center",".vm-placement",":is(elastic-toolbar-navigation, mat-card-content) div[style] > a[target=\"_blank\"][href] > img","elastic-ad-service"]},
 "m.timesofindia.com":{"hide":[".adsinview",".asAffiliate"]},
 "macys.com":{"hide":["#sponsored-items-container",".media-component-siteMonetization",".plp-page-row:has(.monetization-brand-label)",".siteMonetization",".sortable-grid-sponsored-items",".sortablegrid-product.featured-item","[data-load-beacon*=\"criteo.com/rm\"]","li.productThumbnailItem:has(.sponsored-items-label)"],"show":[".adText"]},

@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compilePopups, compileScriptlets, cosmeticShard, REDIRECT_RESOURCES } from "./filter-compiler.mjs";
+import { compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compileParams, compilePopups, compileScriptlets, cosmeticShard, REDIRECT_RESOURCES } from "./filter-compiler.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCES = path.join(ROOT, "filters", "sources.json");
@@ -183,7 +183,8 @@ async function update() {
   const redirect = `chrome-extension://${extensionId()}/blocked/blocked.html`;
   for (const [name, ruleset] of Object.entries(sources.rulesets)) {
     const inputs = ruleset.lists.map((id) => texts[id]);
-    const { rules, stats } = ruleset.format === "hosts" ? compileHosts(inputs, { redirect }) : compileFilters(inputs);
+    const compile = { hosts: (texts) => compileHosts(texts, { redirect }), params: compileParams, filters: compileFilters }[ruleset.format];
+    const { rules, stats } = compile(inputs);
     fs.writeFileSync(path.join(RULES_DIR, `${name}.json`), ruleFile(rules));
     meta.rulesets[name] = { rules: rules.length, ...stats };
     console.error(`compiled ${name}: ${rules.length} rules`, JSON.stringify(stats));

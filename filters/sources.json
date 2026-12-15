@@ -116,6 +116,20 @@
         "ublockPrivacy"
       ]
     },
+    "params": {
+      "format": "params",
+      "lists": [
+        "easylist",
+        "easyprivacy",
+        "listear",
+        "ublock",
+        "ublockBadware",
+        "ublockPrivacy",
+        "ublockQuickFixes",
+        "ublockUnbreak",
+        "orbit"
+      ]
+    },
     "threats": {
       "format": "hosts",
       "lists": [

@@ -51,6 +51,7 @@
     "rule_resources": [
       { "id": "ads", "enabled": true, "path": "rules/ads.json" },
       { "id": "trackers", "enabled": true, "path": "rules/trackers.json" },
+      { "id": "params", "enabled": true, "path": "rules/params.json" },
       { "id": "threats", "enabled": true, "path": "rules/threats.json" }
     ]
   },

@@ -7,8 +7,9 @@ export const ALLOW_ID_BASE = 1_000_000;
 const DOMAIN_CHUNK = 4000;
 
 // A redirect beats a plain block of the same request, and loses to an exception (same priority,
-// where the rule engine lets allow win).
-const PRIORITY = { block: 1, redirect: 2, allow: 2, important: 3 };
+// where the rule engine lets allow win). Removing tracking parameters comes last: a blocked
+// request needs no rewrite, and its exceptions are allow rules that outrank nothing else.
+const PRIORITY = { params: 1, block: 2, redirect: 3, allow: 3, important: 4 };
 
 /**
  * Harmless stand-ins for blocked files, from uBlock Origin's resource library (GPL-3.0, vendored in
@@ -176,6 +177,10 @@ function parseOptions(text) {
       const file = RESOURCE_BY_NAME.get(value.replace(/:-?\d+$/, ""));
       if (!file) return null;
       parsed.redirect = file;
+    } else if ((name === "removeparam" || name === "queryprune") && !negated) {
+      // Rules remove parameters by name. Regular expressions and "keep only" (~name) have no equivalent.
+      if (value.startsWith("~") || /^\/.+\/$/.test(value)) return null;
+      parsed.removeparam = value === "|" ? "" : value;
     } else if (name === "popup") {
       // Popups have no equivalent. A filter for popups alone is dropped below, with no types left.
       parsed.hadPopup = true;
@@ -191,7 +196,7 @@ function parseOptions(text) {
 
 function splitOptions(line) {
   const at = line.lastIndexOf("$");
-  if (at <= 0) return [line, ""];
+  if (at < 0) return [line, ""];
   const candidate = line.slice(at + 1);
   if (candidate && OPTIONS_SHAPE.test(candidate)) return [line.slice(0, at), candidate];
   return [line, ""];
@@ -231,7 +236,8 @@ export function parseFilter(raw) {
 
   const hasScope = options.initiatorDomains.length > 0;
   const bare = pattern.replace(/^\|\|?/, "").replace(/[\^|]+$/, "");
-  if (bare.length < 3 && !hasScope) return { skipped: "too-broad" };
+  // A named parameter narrows a removeparam filter to addresses that carry it.
+  if (bare.length < 3 && !hasScope && !options.removeparam) return { skipped: "too-broad" };
 
   const hostOnly = /^\|\|([a-z0-9.-]+\.[a-z0-9-]+)\^$/i.exec(pattern);
   return { allow, pattern, host: hostOnly ? hostOnly[1].toLowerCase() : null, options };
@@ -478,6 +484,7 @@ export function compileFilters(texts, { firstId = 1, firstAllowId = ALLOW_ID_BAS
       const parsed = parseFilter(line);
       if (!parsed) continue;
       stats.lines++;
+      if (!parsed.skipped && parsed.options.removeparam !== undefined) parsed.skipped = "removeparam";
       if (!parsed.skipped && (parsed.options.badfilter || disabled.has(line.trim()))) parsed.skipped = "badfilter";
       if (parsed.skipped) {
         stats.skipped[parsed.skipped] = (stats.skipped[parsed.skipped] ?? 0) + 1;
@@ -528,6 +535,59 @@ export function compileFilters(texts, { firstId = 1, firstAllowId = ALLOW_ID_BAS
     }
   }
   for (const entry of single.values()) add(entry);
+  return { rules, stats };
+}
+
+/** Request types a removeparam filter applies to when it names none, as in uBlock Origin's own rules. */
+const PARAM_TYPES = ["image", "main_frame", "sub_frame", "xmlhttprequest"];
+
+/**
+ * Compiles `$removeparam` filters into rules that take tracking parameters (gclid, fbclid, utm_*)
+ * out of addresses before the request is sent. A filter without a name clears the whole query.
+ * Exceptions (`@@...$removeparam`) become allow rules of the same lowest priority, so they keep
+ * parameters in place without allowing anything a block rule stops. Any other exception that
+ * matches the request also keeps its parameters.
+ */
+export function compileParams(texts, { firstId = 1, firstAllowId = ALLOW_ID_BASE } = {}) {
+  const stats = { lines: 0, compiled: 0, skipped: {} };
+  const disabled = new Set();
+  for (const text of texts) {
+    for (const line of text.split(/\r?\n/)) {
+      if (parseFilter(line)?.options?.badfilter) disabled.add(badfilterKey(line));
+    }
+  }
+  const unique = new Map();
+  for (const text of texts) {
+    for (const line of text.split(/\r?\n/)) {
+      const parsed = parseFilter(line);
+      if (!parsed || parsed.skipped || parsed.options.removeparam === undefined) continue;
+      stats.lines++;
+      if (parsed.options.badfilter || disabled.has(line.trim())) {
+        stats.skipped.badfilter = (stats.skipped.badfilter ?? 0) + 1;
+        continue;
+      }
+      const name = parsed.options.removeparam;
+      const condition = conditionFor(parsed);
+      if (!condition.resourceTypes && !condition.excludedResourceTypes) condition.resourceTypes = [...PARAM_TYPES];
+      if (parsed.regex) condition.regexFilter = parsed.regex;
+      else if (parsed.pattern) {
+        const named = name && parsed.pattern.startsWith("||") && !parsed.pattern.toLowerCase().includes(name.toLowerCase());
+        condition.urlFilter = named ? `${parsed.pattern}*^${name}=` : parsed.pattern;
+      } else if (name) condition.urlFilter = `^${name}=`;
+      if (parsed.options.caseSensitive) condition.isUrlFilterCaseSensitive = true;
+      const action = parsed.allow
+        ? { type: "allow" }
+        : { type: "redirect", redirect: { transform: name ? { queryTransform: { removeParams: [name] } } : { query: "" } } };
+      unique.set(JSON.stringify([action, condition]), { action, condition });
+      stats.compiled++;
+    }
+  }
+  const rules = [...unique.values()].map(({ action, condition }) => ({
+    id: action.type === "allow" ? firstAllowId++ : firstId++,
+    priority: PRIORITY.params,
+    action,
+    condition,
+  }));
   return { rules, stats };
 }
 
