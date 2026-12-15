@@ -42,7 +42,7 @@ permissions:
   actions: read
 
 env:
-  LAST_APK_RUN: "44364947655"
+  LAST_APK_RUN: "49008993325"
 
 jobs:
   emulator:
