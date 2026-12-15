@@ -27,7 +27,7 @@ fd.PLATFORMS["android"] = fd.PLATFORMS["linux"]
 linux_name = fd.platform_name
 fd.platform_name = lambda text, host: linux_name(text.replace("${{os}}", "linux"), host)
 
-SKIP = re.compile(fd.SKIP.pattern + r"|cts_archive|orderfiles")
+SKIP = re.compile(fd.SKIP.pattern + r"|cts_archive|orderfiles|pinlist")
 PRUNED = ["android_webview", "chrome/android", "chrome/browser/ui/android", "third_party/android_platform"]
 
 
