@@ -154,3 +154,15 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabWebConte
                      mTab.isIncognito());
          }
      }
+diff --git a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarMediator.java b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarMediator.java
+--- a/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarMediator.java
++++ b/chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarMediator.java
+@@ -481,6 +481,8 @@
+     @Override
+     public @Nullable String getReplacementCutCopyText(String currentText, TextSelection selection) {
+         if (mUrlBarData.url == null) return null;
++        CharSequence shownText = mUrlBarData.getEditingOrDisplayText();
++        if (shownText != null && shownText.toString().startsWith("orbit://")) return null;
+ 
+         // Replace the cut/copy text only applies if the user selected from the beginning of the
+         // display text.

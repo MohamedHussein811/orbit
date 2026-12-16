@@ -1,3 +1,17 @@
+diff --git a/chrome/browser/ui/omnibox/omnibox_edit_model.cc b/chrome/browser/ui/omnibox/omnibox_edit_model.cc
+--- a/chrome/browser/ui/omnibox/omnibox_edit_model.cc
++++ b/chrome/browser/ui/omnibox/omnibox_edit_model.cc
+@@ -525,6 +525,10 @@
+       controller_->client()->GetPageClassification(/*is_prefetch=*/false),
+       controller_->client()->GetContextualTasksInnerFrameURL(), url_from_text,
+       write_url);
++  if (*write_url && base::StartsWith(url_for_editing_, u"orbit://") &&
++      *url_from_text == controller_->client()->GetNavigationEntryURL()) {
++    *text = url_for_editing_;
++  }
+ }
+ 
+ bool OmniboxEditModel::ShouldShowCurrentPageIcon() const {
 diff --git a/chrome/browser/ui/views/tabs/hovercard/hover_card_anchor_target.cc b/chrome/browser/ui/views/tabs/hovercard/hover_card_anchor_target.cc
 --- a/chrome/browser/ui/views/tabs/hovercard/hover_card_anchor_target.cc
 +++ b/chrome/browser/ui/views/tabs/hovercard/hover_card_anchor_target.cc

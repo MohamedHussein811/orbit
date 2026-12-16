@@ -1,3 +1,20 @@
+diff --git a/components/error_page/common/localized_error.cc b/components/error_page/common/localized_error.cc
+--- a/components/error_page/common/localized_error.cc
++++ b/components/error_page/common/localized_error.cc
+@@ -1073,7 +1073,12 @@
+   if (failed_url.SchemeIsHTTPOrHTTPS()) {
+     result.strings.Set("title", host_name);
+   } else {
+-    result.strings.Set("title", failed_url_string);
++    std::u16string title = failed_url_string;
++    const size_t scheme_at = title.find(u"chrome://");
++    if (failed_url.SchemeIs("chrome") && scheme_at <= 1) {
++      title.replace(scheme_at, 6, u"orbit");
++    }
++    result.strings.Set("title", title);
+   }
+ 
+   result.strings.Set("iconClass",
 diff --git a/components/neterror/resources/dino_game/game_over_panel.ts b/components/neterror/resources/dino_game/game_over_panel.ts
 --- a/components/neterror/resources/dino_game/game_over_panel.ts
 +++ b/components/neterror/resources/dino_game/game_over_panel.ts
@@ -19,6 +36,18 @@ diff --git a/components/neterror/resources/dino_game/game_over_panel.ts b/compon
      this.flashTimer = 0;
      this.flashCounter = 0;
      this.originalText = true;
+diff --git a/components/neterror/resources/dino_game/offline.ts b/components/neterror/resources/dino_game/offline.ts
+--- a/components/neterror/resources/dino_game/offline.ts
++++ b/components/neterror/resources/dino_game/offline.ts
+@@ -136,7 +136,7 @@
+ 
+ let runnerInstance: Runner|null = null;
+ 
+-const ARCADE_MODE_URL: string = 'chrome://dino/';
++const ARCADE_MODE_URL: string = 'orbit://dino/';
+ 
+ const RESOURCE_POSTFIX: string = 'offline-resources-';
+ 
 diff --git a/components/neterror/resources/neterror.css b/components/neterror/resources/neterror.css
 --- a/components/neterror/resources/neterror.css
 +++ b/components/neterror/resources/neterror.css
