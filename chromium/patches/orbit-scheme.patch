@@ -1,3 +1,16 @@
+diff --git a/chrome/browser/ui/incognito_allowed_url.cc b/chrome/browser/ui/incognito_allowed_url.cc
+--- a/chrome/browser/ui/incognito_allowed_url.cc
++++ b/chrome/browser/ui/incognito_allowed_url.cc
+@@ -23,6 +23,9 @@
+ bool IsHostAllowedInIncognito(const GURL& url) {
+   std::string_view scheme = url.scheme();
+   std::string_view host = url.host();
++  if (scheme == "chrome-extension") {
++    return host != "kceipbaiojomdibnboffoieecidpfdck";
++  }
+   if (scheme != content::kChromeUIScheme) {
+     return true;
+   }
 diff --git a/chrome/browser/ui/omnibox/omnibox_edit_model.cc b/chrome/browser/ui/omnibox/omnibox_edit_model.cc
 --- a/chrome/browser/ui/omnibox/omnibox_edit_model.cc
 +++ b/chrome/browser/ui/omnibox/omnibox_edit_model.cc
