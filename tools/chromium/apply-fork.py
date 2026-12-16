@@ -21,6 +21,7 @@ NAME = re.compile(r"Chromium(?!OS| OS| Authors|<ph name=\"END_LINK_CHROMIUM\")")
 STRING_FILES = [
     "chrome/app/chromium_strings.grd",
     "components/components_chromium_strings.grd",
+    "components/privacy_sandbox_strings.grd",
 ]
 XTB = re.compile(r'<file path="([^"]+\.xtb)"')
 TRANSLATION_ID = re.compile(r'<translation id="(\d+)"')
@@ -64,6 +65,7 @@ INCOGNITO_STRING_FILES = [
     "components/components_strings.grd",
     "chrome/app/chromium_strings.grd",
     "ui/strings/ui_strings.grd",
+    "components/privacy_sandbox_strings.grd",
 ]
 MESSAGE_BODY = re.compile(r"(<message\b[^>]*>)(.*?)(</message>)", re.DOTALL)
 MARKUP = re.compile(r"(<ph\b.*?</ph>|<[^>]+>)", re.DOTALL)
