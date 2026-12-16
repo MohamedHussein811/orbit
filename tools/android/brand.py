@@ -52,12 +52,6 @@ ORBIT_MESSAGES = (
         "البدء",
     ),
     (
-        "IDS_ORBIT_SETTINGS_ON_STARTUP",
-        "Settings row that opens the choice of pages the browser opens when it starts. [CHAR_LIMIT=32]",
-        "On startup",
-        "عند بدء التشغيل",
-    ),
-    (
         "IDS_ORBIT_SETTINGS_CUSTOMIZE_MENU",
         "Settings row and page title: switches for which rows the browser's menu shows. [CHAR_LIMIT=32]",
         "Customize menu",

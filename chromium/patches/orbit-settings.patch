@@ -78,7 +78,7 @@ diff --git a/chrome/browser/resources/settings/default_browser_page/default_brow
        </div>
      </div>
    `}
-+  ${this.isDefault_ && this.canPin_ ? html`
++  ${this.showPinToTaskbar_() ? html`
 +    <div class="cr-row" id="pinToTaskbar">
 +      <div class="flex cr-padded-text">$i18n{orbitPinToTaskbar}</div>
 +      <div class="separator"></div>
@@ -93,12 +93,16 @@ diff --git a/chrome/browser/resources/settings/default_browser_page/default_brow
 diff --git a/chrome/browser/resources/settings/default_browser_page/default_browser_page.ts b/chrome/browser/resources/settings/default_browser_page/default_browser_page.ts
 --- a/chrome/browser/resources/settings/default_browser_page/default_browser_page.ts
 +++ b/chrome/browser/resources/settings/default_browser_page/default_browser_page.ts
-@@ -100,6 +100,10 @@
+@@ -100,6 +100,14 @@
      this.browserProxy_.setAsDefaultBrowser(this.canPin_);
    }
  
 +  protected onPinToTaskbarClick_() {
 +    this.browserProxy_.pinToTaskbar();
++  }
++
++  protected showPinToTaskbar_(): boolean {
++    return this.isDefault_ && this.canPin_;
 +  }
 +
    // SettingsPlugin implementation
