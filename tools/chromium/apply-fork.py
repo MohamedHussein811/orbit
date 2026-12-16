@@ -49,6 +49,13 @@ YOU_AND_GOOGLE = re.compile(r"(>\s*)You and Google(\s*</message>)")
 DEFAULT_MENU_ITEM = re.compile(
     r'(<message name="IDS_SET_BROWSER_AS_DEFAULT_MENU_ITEM"[^>]*>\s*)Set Orbit as your default browser(\s*</message>)'
 )
+# The build-type label on Settings > About ("Developer Build" for every non-official build). The
+# placeholder stays, empty, so the string keeps its five arguments.
+VERSION_CHANNEL = re.compile(
+    r'(<message name="IDS_SETTINGS_ABOUT_PAGE_BROWSER_VERSION"[^>]*>.*?</ph>)  \((<ph name="PRODUCT_CHANNEL">.*?</ph>)\) ',
+    re.DOTALL,
+)
+VERSION_CHANNEL_TRANSLATED = re.compile(r'\s*[(（]\s*(<ph name="PRODUCT_CHANNEL" />)\s*[)）],?\s*')
 ARABIC = re.compile("[؀-ۿ]")
 GET_STARTED_AR = "البدء"
 # Orbit says private, not Incognito. Grds with Incognito in user-visible messages.
@@ -400,9 +407,32 @@ def default_menu_item(src):
     )
 
 
+def about_version_label(src):
+    """Settings > About shows the version without Chromium's build-type label. version_ui.cc passes
+    an empty label (orbit-settings.patch)."""
+    sys.path.insert(0, str(src / "tools" / "grit"))
+    found = []
+
+    def english(text):
+        result, count = VERSION_CHANNEL.subn(r"\1 \2", text)
+        found.append(count)
+        return result
+
+    def translation(text):
+        result, count = VERSION_CHANNEL_TRANSLATED.subn(r" \1", text)
+        if count != 1:
+            sys.exit(f"IDS_SETTINGS_ABOUT_PAGE_BROWSER_VERSION translation not recognized: {text}")
+        return result
+
+    changed = rename_messages(src, "chrome/app/generated_resources.grd", english, translation)
+    if sum(found) != 1:
+        sys.exit(f"IDS_SETTINGS_ABOUT_PAGE_BROWSER_VERSION found {sum(found)} times")
+    return changed
+
+
 def main():
     src = pathlib.Path(sys.argv[1]).resolve()
-    changed = copy_overlay(src) + orbit_version(src) + apply_patches(src) + brand_strings(src) + about_version_names(src) + default_menu_item(src) + rename_chrome(src)
+    changed = copy_overlay(src) + orbit_version(src) + apply_patches(src) + brand_strings(src) + about_version_names(src) + default_menu_item(src) + about_version_label(src) + rename_chrome(src)
     changed += rename_incognito(src, INCOGNITO_STRING_FILES)
     if sys.platform == "darwin":
         changed += mac_icons(src)
