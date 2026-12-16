@@ -1,7 +1,7 @@
 diff --git a/chrome/android/chrome_java_sources.gni b/chrome/android/chrome_java_sources.gni
 --- a/chrome/android/chrome_java_sources.gni
 +++ b/chrome/android/chrome_java_sources.gni
-@@ -151,6 +151,7 @@
+@@ -155,6 +155,7 @@
    "java/src/org/chromium/chrome/browser/app/xsurface_provider/ProcessScopeDependencyProviderFactoryImpl.java",
    "java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java",
    "java/src/org/chromium/chrome/browser/appearance/settings/BookmarkBarSettingsFragment.java",
@@ -12,8 +12,8 @@ diff --git a/chrome/android/chrome_java_sources.gni b/chrome/android/chrome_java
 diff --git a/chrome/android/java/res/xml/appearance_preferences.xml b/chrome/android/java/res/xml/appearance_preferences.xml
 --- a/chrome/android/java/res/xml/appearance_preferences.xml
 +++ b/chrome/android/java/res/xml/appearance_preferences.xml
-@@ -46,4 +46,11 @@
-         android:order="4"
+@@ -64,4 +64,11 @@
+         android:order="7"
          android:title="@string/tab_position_settings_title" />
  
 +    <org.chromium.components.browser_ui.settings.ChromeBasePreference
@@ -152,7 +152,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/search
  import org.chromium.chrome.browser.appearance.settings.TabPositionSettingsFragment;
  import org.chromium.chrome.browser.autofill.settings.AndroidPaymentAppsFragment;
  import org.chromium.chrome.browser.autofill.settings.AutofillAndPasswordsFragment;
-@@ -116,6 +117,7 @@
+@@ -120,6 +121,7 @@
                      AndroidPaymentAppsFragment.SEARCH_INDEX_DATA_PROVIDER,
                      AppearanceSettingsFragment.SEARCH_INDEX_DATA_PROVIDER,
                      BookmarkBarSettingsFragment.SEARCH_INDEX_DATA_PROVIDER,
@@ -163,15 +163,15 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/search
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
-@@ -34,6 +34,7 @@
- import org.chromium.chrome.browser.RecentlyClosedEntriesManager;
+@@ -33,6 +33,7 @@
+ import org.chromium.chrome.browser.ActivityTabProvider;
  import org.chromium.chrome.browser.app.appmenu.AppMenuItemUtils;
  import org.chromium.chrome.browser.app.appmenu.AppMenuPropertiesDelegateImpl;
 +import org.chromium.chrome.browser.appearance.settings.OrbitMenuSettingsFragment;
  import org.chromium.chrome.browser.bookmarks.BookmarkImageFetcher;
  import org.chromium.chrome.browser.bookmarks.BookmarkModel;
- import org.chromium.chrome.browser.device.DeviceConditions;
-@@ -73,17 +74,19 @@
+ import org.chromium.chrome.browser.contextual_tasks.ContextualTasksUtils;
+@@ -76,17 +77,19 @@
  import org.chromium.chrome.browser.ui.appmenu.AppMenuDelegate;
  import org.chromium.chrome.browser.ui.appmenu.AppMenuHandler;
  import org.chromium.chrome.browser.ui.appmenu.AppMenuItemProperties;
@@ -192,7 +192,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/Tab
  import org.chromium.components.tab_group_sync.TabGroupSyncService;
  import org.chromium.components.user_prefs.UserPrefs;
  import org.chromium.net.ConnectionType;
-@@ -300,9 +303,56 @@
+@@ -303,9 +306,56 @@
          } else if (menuGroup == MenuGroup.TABLET_EMPTY_MODE_MENU) {
              populateTabletEmptyModeMenu(modelList);
          }
@@ -249,7 +249,29 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/Tab
      private void populatePageModeMenu(MVCListAdapter.ModelList modelList) {
          Tab currentTab = mActivityTabProvider.get();
  
-@@ -1544,8 +1594,8 @@
+@@ -476,10 +526,6 @@
+                 maybeBuildPriceTrackingListItem(currentTab, shouldShowIconBeforeItem);
+         if (priceTrackingItem != null) modelList.add(priceTrackingItem);
+ 
+-        // Glic
+-        ListItem openGlicItem = maybeBuildOpenGlicItem(currentTab);
+-        if (openGlicItem != null) modelList.add(openGlicItem);
+-
+         // TTC
+         ListItem ttcItem = maybeBuildTtcItem(currentTab);
+         if (ttcItem != null) modelList.add(ttcItem);
+@@ -681,10 +727,6 @@
+                             currentTab, isNativePage, isFileScheme, isContentScheme, url));
+         }
+ 
+-        // Glic
+-        ListItem openGlicItem = maybeBuildOpenGlicItem(currentTab);
+-        if (openGlicItem != null) modelList.add(openGlicItem);
+-
+         // TTC
+         ListItem ttcItem = maybeBuildTtcItem(currentTab);
+         if (ttcItem != null) modelList.add(ttcItem);
+@@ -1588,8 +1630,8 @@
      }
  
      private boolean shouldShowDefaultBrowserPromo() {
