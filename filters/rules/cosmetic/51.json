@@ -89,6 +89,7 @@
 "is2btc.com":{"hide":[".overlay",".text-center.col-sm-12",".text-center.col-sm-3","div.col-sm-3:first-child","div.col-sm-3:nth-of-type(3)","div[class][style=\"width:300px;height:250px;display: inline-block;margin: 0 auto\"]","div[class][style=\"width:300px;height:600px;display: inline-block;margin: 0 auto\"]","ins[class][style=\"display:inline-block;width:728px;height:90px;\"]"]},
 "iwara.tv":{"hide":[".contentBlock__content"]},
 "japan-whores.com":{"hide":[".advertisement",".b-sidebar",".js-advConsole",".premium-thumb",".spot_large",".top-r-all",".vp-info","aside[style=\"padding: 5px 13px 5px 5px;\"]"]},
+"japrz.com":{"hide":[".fq-natcard","a[rel*=\"sponsored\"]"]},
 "journalistesfaxien.tn":{"hide":[".nbs-flexisel-container"]},
 "kidzone.ws":{"hide":["#adBanner"]},
 "kincardinenews.com":{"hide":[".featured-video"]},
