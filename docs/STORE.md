@@ -14,8 +14,8 @@ NovaTech. Package and bundle id: `org.novatech.orbit`. Privacy policy:
 > Orbit is a private web browser built on Chromium.
 >
 > - Shields block ads, trackers and known malicious sites, with the filter lists built in.
-> - DuckDuckGo is the default search engine. Google, Bing, Ecosia, Brave Search and Startpage are
->   one tap away.
+> - Six search engines built in: Google (the default), DuckDuckGo, Bing, Ecosia, Brave Search and
+>   Startpage.
 > - Secure DNS through Quad9 and HTTPS-only mode are on from the start.
 > - No accounts, no sync, no ads, no analytics, no crash reports, no telemetry. Orbit sends nothing
 >   to its makers.
@@ -43,8 +43,8 @@ NovaTech. Package and bundle id: `org.novatech.orbit`. Privacy policy:
 >
 > - Shields block ads, trackers and known malicious sites with built-in lists, before they load.
 > - Private tabs keep nothing after they close.
-> - DuckDuckGo search by default, with Google, Bing, Ecosia, Brave Search and Startpage to choose
->   from.
+> - Six search engines to choose from: Google (the default), DuckDuckGo, Bing, Ecosia, Brave Search
+>   and Startpage.
 > - Bookmarks and history stay on your iPhone. No accounts, no sync, no analytics, no telemetry.
 >   Orbit makes no connections of its own.
 

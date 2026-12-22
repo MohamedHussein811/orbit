@@ -3,7 +3,7 @@
 Orbit has no accounts, ads, analytics, crash reports or telemetry. NovaTech runs no servers for
 Orbit and receives nothing from it. This page lists every connection Orbit makes on its own, that
 is, without a person asking for a page. Everything else Orbit sends goes to the sites a person
-visits, the search engine they use (DuckDuckGo by default) and their secure DNS provider (Quad9 by
+visits, the search engine they use (Google by default) and their secure DNS provider (Quad9 by
 default), all of which can be changed in Settings.
 
 ## Connections Orbit makes on its own

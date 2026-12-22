@@ -56,7 +56,7 @@ These leave a device with Orbit idle. The feasibility report has the measurement
 | A stolen release key | Not defended beyond keeping it in repository secrets. Replacing it needs a release signed with the old key |
 | An older feed replayed to stop updates | Orbit never installs a version lower than or equal to the running or installed one, but a replayed old feed can delay updates |
 
-Default search goes to DuckDuckGo and secure DNS to Quad9, both of which a person can change.
+Default search goes to Google and secure DNS to Quad9, both of which a person can change.
 
 ## Reporting
 
