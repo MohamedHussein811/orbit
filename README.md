@@ -59,7 +59,7 @@ See [SECURITY.md](SECURITY.md) to report a vulnerability. What Orbit sends and w
 Every Orbit package is built by GitHub Actions from this repository. Nothing is built or signed on a personal machine.
 
 - **macOS:** the app and disk image are signed with an Apple Developer ID certificate in the build workflow and notarized by Apple.
-- **Windows:** the setup is not code-signed yet, so Windows SmartScreen may warn on first run, and the release notes say so. The release workflow (`.github/workflows/release.yml`) signs it as soon as a certificate is set up, and every signing request is approved by hand.
+- **Windows:** Orbit is a free project and its setup is not code-signed, so Windows does not know the publisher. The first time you run it, "Windows protected your PC" appears: choose **More info**, then **Run anyway**. To make sure the file is Orbit's own, compare its SHA-256 with `SHA256SUMS.txt` on the release page. Later updates are checked against Orbit's own signing key.
 - **Linux:** the apt package list is signed with Orbit's own key, which the .deb installs.
 
 - Committers and reviewers: [MohamedHussein811](https://github.com/MohamedHussein811)

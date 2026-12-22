@@ -107,7 +107,7 @@ fs.writeFileSync(path.join(dist, "SHA256SUMS.txt"), `${sums.join("\n")}\n`);
 const unsignedMac = mac.includes("-unsigned");
 const windowsNote = process.env.WINDOWS_SIGNED
   ? "It installs for your user account, no administrator rights needed, and keeps Orbit up to date by itself."
-  : 'It installs for your user account, no administrator rights needed, and keeps Orbit up to date by itself. The installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC": choose More info, then Run anyway.';
+  : 'It installs for your user account, no administrator rights needed, and keeps Orbit up to date by itself. The setup is not code-signed, so Windows does not know its publisher and shows a warning the first time:\n  1. If the browser holds the download back, choose Keep.\n  2. When "Windows protected your PC" appears, choose More info.\n  3. Choose Run anyway.';
 fs.writeFileSync(
   "NOTES.md",
   `Orbit ${tag}, built on Chromium ${browserVersion}.
