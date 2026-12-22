@@ -16,6 +16,7 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+from xml.etree import ElementTree
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RES = "chrome/android/java/res_chromium_base"
@@ -107,6 +108,10 @@ ORBIT_MESSAGES = (
     ),
 )
 BACKGROUND = "#0b0b0d"
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+ElementTree.register_namespace("android", ANDROID[1:-1])
+ElementTree.register_namespace("aapt", "http://schemas.android.com/aapt")
+TILE_PATH = "M116,0H396A116,116 0 0 1 512,116V396A116,116 0 0 1 396,512H116A116,116 0 0 1 0,396V116A116,116 0 0 1 116,0Z"
 GLYPH = (
     '<path d="M385.43 221.32 A134 134 0 1 1 290.68 126.57" fill="none" stroke="{color}" '
     'stroke-width="46" stroke-linecap="round"/><circle cx="350.75" cy="161.25" r="30" fill="{color}"/>'
@@ -133,13 +138,29 @@ PRIVATE_PNGS = {
 LOGO_PNGS = (
     ("chrome/browser/ui/android/favicon/java/res/drawable-{density}/chromelogo16.png", "glyph"),
     ("chrome/android/java/res/drawable-{density}/chrome_logo_blue.png", "mark"),
+    ("components/browser_ui/styles/android/java/res_chromium/drawable-{density}/fre_product_logo.png", "mark"),
 )
-# Chromium's one-color Chrome logos: the media notification's small icon and the icon of most other
-# notifications and message banners.
+# Chromium's one-color Chrome logos: the media notification's small icon, the icon of most other
+# notifications and message banners, Settings and autofill.
 LOGO_VECTORS = (
     "components/browser_ui/media/android/java/res/drawable/chrome_product_vd_24.xml",
     "components/browser_ui/styles/android/java/res/drawable/ic_chrome.xml",
+    "chrome/android/java/res/drawable/settings_chrome_product_24dp.xml",
+    "components/autofill/android/browser/java/res/drawable/chrome_product.xml",
 )
+# Pictures with the Chrome logo among other shapes: the number of paths in the file, the paths that
+# draw the logo, the box (x, y, size) Orbit's logo takes and its color (None: the full mark).
+LOGO_SCENES = {
+    "chrome/browser/ui/android/theme/java/res/drawable/chrome_logo_24dp.xml": (5, range(0, 5), (0, 0, 24), None),
+    "chrome/browser/ui/android/signin/java/res/drawable/chrome_sync_logo.xml": (5, range(0, 5), (0, 0, 24), None),
+    "chrome/android/java/res/drawable/chrome_logo_on_circular_background.xml": (6, range(1, 6), (9.36, 8.64, 13), None),
+    "chrome/android/java/res/drawable/fre_promo_chrome_illustration.xml": (2, range(1, 2), (10, 10, 20), "@color/material_primary_40"),
+    "chrome/android/java/res/drawable/default_browser_promo_fre_logo_illustration.xml": (33, range(1, 7), (156.8, 98.8, 62), None),
+    "chrome/browser/tips/android/java/res/drawable/tips_promo_create_tab_groups_logo.xml": (34, range(28, 34), (173.3, 101.2, 62), None),
+    "chrome/browser/collaboration/android/java/res/drawable/signin_logo.xml": (33, range(27, 32), (63.5, 56.5, 36), None),
+    "chrome/browser/collaboration/android/java/res/drawable-night/signin_logo.xml": (33, range(26, 31), (63.5, 56.5, 36), None),
+    "chrome/browser/educational_tip/java/res/drawable/default_browser_promo_logo.xml": (17, range(0, 4), (25, 25, 22), "@color/educational_tip_card_logo_color_6"),
+}
 GLYPH_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="80 80 352 352">'
     + GLYPH.format(color="#ffffff")
@@ -264,15 +285,16 @@ def png_size(path):
 
 
 def logo_vector(original):
-    """A one-color 24 unit logo vector redrawn as Orbit's glyph in the 18 unit box at 3, keeping
-    its size and tint."""
+    """A one-color logo vector redrawn as Orbit's glyph in the middle three quarters of its canvas,
+    keeping its size and tint."""
     head = re.search(r"<vector\b.*?>", original, re.DOTALL)
     color = re.search(r'android:fillColor="([^"]+)"', original)
     box = re.search(r'android:viewportWidth="([\d.]+)"', original)
-    if not head or not color or not box or float(box.group(1)) != 24:
+    if not head or not color or not box:
         sys.exit("logo drawable: unexpected format")
-    scale = 18 / GLYPH_BOX[1]
-    shift = 3 - GLYPH_BOX[0] * scale
+    canvas = float(box.group(1))
+    scale = canvas * 0.75 / GLYPH_BOX[1]
+    shift = canvas / 8 - GLYPH_BOX[0] * scale
     return f"""<?xml version="1.0" encoding="utf-8"?>
 {head.group(0)}
   <group
@@ -293,6 +315,44 @@ def logo_vector(original):
 """
 
 
+def logo_scene(target, count, logo, box, color):
+    """Takes the Chrome logo's paths out of a picture and draws Orbit's logo in their place."""
+    root = ElementTree.parse(target).getroot()
+    parents = {child: parent for parent in root.iter() for child in parent}
+    paths = list(root.iter("path"))
+    if len(paths) != count:
+        sys.exit(f"{target}: {len(paths)} paths, expected {count}")
+    first = paths[logo[0]]
+    parent = parents[first]
+    x, y, size = box
+    crop, side = GLYPH_BOX if color else (0, 512)
+    scale = size / side
+    group = ElementTree.Element("group", {
+        ANDROID + "scaleX": f"{scale:.6f}",
+        ANDROID + "scaleY": f"{scale:.6f}",
+        ANDROID + "translateX": f"{x - crop * scale:.4f}",
+        ANDROID + "translateY": f"{y - crop * scale:.4f}",
+    })
+    if not color:
+        ElementTree.SubElement(group, "path", {ANDROID + "pathData": TILE_PATH, ANDROID + "fillColor": BACKGROUND})
+    ElementTree.SubElement(group, "path", {
+        ANDROID + "pathData": "M385.43,221.32A134,134 0,1 1,290.68 126.57",
+        ANDROID + "strokeColor": color or "#ffffff",
+        ANDROID + "strokeWidth": "46",
+        ANDROID + "strokeLineCap": "round",
+    })
+    ElementTree.SubElement(group, "path", {
+        ANDROID + "pathData": "M320.75,161.25a30,30 0,1 0,60 0a30,30 0,1 0,-60 0z",
+        ANDROID + "fillColor": color or "#ffffff",
+    })
+    parent.insert(list(parent).index(first), group)
+    for index in logo:
+        parents[paths[index]].remove(paths[index])
+    ElementTree.indent(root, "    ")
+    text = ElementTree.tostring(root, encoding="unicode")
+    target.write_text(f'<?xml version="1.0" encoding="utf-8"?>\n{text}\n', encoding="utf-8")
+
+
 def orbit_logos(src):
     """Chromium logos drawn in Orbit's own screens become Orbit's mark at the same pixel size."""
     changed = []
@@ -301,6 +361,12 @@ def orbit_logos(src):
         if not target.exists():
             sys.exit(f"{target}: missing in the source")
         target.write_text(logo_vector(target.read_text(encoding="utf-8")), encoding="utf-8")
+        changed.append(target)
+    for relative, scene in LOGO_SCENES.items():
+        target = src / relative
+        if not target.exists():
+            sys.exit(f"{target}: missing in the source")
+        logo_scene(target, *scene)
         changed.append(target)
     with tempfile.TemporaryDirectory() as work:
         glyph = pathlib.Path(work) / "glyph.svg"
@@ -564,6 +630,8 @@ def main():
         hashes[path.relative_to(src).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     record.write_text(json.dumps(hashes, indent=1, sort_keys=True))
     print(f"{len(changed)} Android files changed")
+    guard = ROOT / "tools" / "guard" / "chrome-logos.py"
+    subprocess.run([sys.executable, "-I", str(guard), "check", str(src), "android"], check=True)
 
 
 if __name__ == "__main__":
