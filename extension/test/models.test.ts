@@ -11,6 +11,7 @@ import { closedSites, forgetName, forgottenSite, originsOf, sanitizeOrigins } fr
 import { excludeMatches, historyCutoff, removalOptions, sanitizePrivacy } from "../src/shared/privacy.ts";
 import { engineForKeyword, resolveTheme, sanitizeSettings, searchUrl } from "../src/shared/settings.ts";
 import { addBlockedHost, allowRule, ALLOW_ID_BASE, blockedList, categoryOfMatch, cosmeticCss, cosmeticShard, emptyBlockedHosts, hostSuffixes, MAX_BLOCKED_HOSTS, normalizeHosts, siteOf } from "../src/shared/shields.ts";
+import { compileCustom, fitRules, isDue, listAddress, listHeader, normalizeList, sanitizeCustom, unsupportedFilters } from "../src/shared/custom-filters.ts";
 import { addCount, dayKey, emptyStats, pruneStats, recap, sanitizeStats, summarize } from "../src/shared/stats.ts";
 import { forecastUrl, geocodeUrl, weatherConditionKey, isFresh, parseForecast, parsePlaces, roundCoordinate, WEATHER_CACHE_MS } from "../src/shared/weather.ts";
 
@@ -177,7 +178,7 @@ test("site hiding rules cover subdomains, and never a bare top-level domain", ()
 });
 
 test("the extension and the rule compiler pick the same shard", async () => {
-  const compiler = await import(String(new URL("../../tools/filter-compiler.mjs", import.meta.url)));
+  const compiler = await import(String(new URL("../src/shared/filter-compiler.mjs", import.meta.url)));
   for (const host of ["example.com", "news.example.org", "xn--e1afmkfd.xn--p1ai", "a.b.c.d"]) {
     assert.equal(cosmeticShard(host), compiler.cosmeticShard(host));
   }
@@ -425,4 +426,41 @@ test("the recap adds up everything since counting began", () => {
   assert.deepEqual(busiest, { day: "2026-12-20", total: 40 });
   assert.deepEqual(months, [{ month: "2026-12", total: 45 }, { month: "2026-11", total: 5 }]);
   assert.deepEqual([recap(emptyStats(now), now).busiest, recap(emptyStats(now), now).perDay], [null, 0]);
+});
+
+test("custom filters: hosts files and bare names block hosts, comments and local names go", () => {
+  assert.equal(normalizeList("# hosts\n0.0.0.0 ads.example # x\n127.0.0.1 localhost\nTrack.Example\n##.ad\n||a.example^\n!#if env_firefox\nno\n!#endif"), "||ads.example^\n||track.example^\n##.ad\n||a.example^");
+  assert.deepEqual(listHeader("[Adblock Plus 2.0]\n! Title: My list\n! Expires: 12 hours\n||x.example^"), { title: "My list", expires: 1 });
+  assert.deepEqual(listHeader("# Title: Hosts\n0.0.0.0 x.example"), { title: "Hosts", expires: 4 });
+});
+
+test("custom filters: only secure addresses, and unusable filters are named", () => {
+  assert.equal(listAddress(" https://lists.example/a.txt#top "), "https://lists.example/a.txt");
+  for (const bad of ["http://lists.example/a.txt", "file:///c:/a.txt", "https://me:pw@lists.example/", "nonsense", 5]) assert.equal(listAddress(bad), null);
+  assert.deepEqual(unsupportedFilters("! note\n||a.example^\nb.example##.ad\nb.example##+js(x)\n||c.example^$popup\n@@||d.example^$ghide\n$removeparam=ref\n||e.example^$csp=x\nb.example##p:has-text(ad)"), ["b.example##+js(x)", "||e.example^$csp=x", "b.example##p:has-text(ad)"]);
+  const { lists, text } = sanitizeCustom({ text: 4, lists: [{ url: "https://a.example/l.txt", updated: 1000, expires: 90 }, { url: "https://a.example/l.txt" }, { url: "http://b.example/" }, null] });
+  assert.deepEqual([text, lists.length, lists[0]!.title, lists[0]!.expires], ["", 1, "a.example", 4]);
+  assert.deepEqual([isDue(lists[0]!, 1000 + 3 * 86_400_000), isDue(lists[0]!, 1000 + 4 * 86_400_000)], [false, true]);
+});
+
+test("custom filters: own filters come first, switch off list filters, and hiding is safe", () => {
+  const { rules, over, generic, sites, exceptions } = compileCustom("||own.example^\n||list.example^$badfilter\n##.mine > b\n##.known\n##a/*\n@@||s.example^$ehide", ["||list.example^\n||other.example^\n$removeparam=ref\n@@||fine.example^\ns.example##.ad"], new Set([".known"]));
+  assert.equal(over, 0);
+  assert.deepEqual(rules[0]!.condition.requestDomains, ["own.example"]);
+  assert.ok(!JSON.stringify(rules).includes("list.example"));
+  assert.deepEqual(rules.map(({ id }) => id).sort((a, b) => a - b), [10, 11, 12, 500_000, 1_000_000]);
+  assert.deepEqual(generic, [".mine > b"]);
+  assert.deepEqual(sites["s.example"]!.hide, [".ad"]);
+  assert.deepEqual(exceptions, { generic: ["s.example"], specific: ["s.example"] });
+});
+
+test("custom filters: rules beyond the browser's limits are left out and counted", () => {
+  const rules = compileCustom("/a[0-9]+b/\n/c[0-9]+d/\n/path/x.\n/path/y.\n$removeparam=q\n$removeparam=r", []).rules;
+  const fit = fitRules(rules, { all: 4, unsafe: 1, regex: 1 });
+  assert.deepEqual([fit.rules.length, fit.over], [4, 2]);
+  assert.equal(fit.rules.filter((rule) => rule.condition.regexFilter).length, 1);
+});
+
+test("a match in the custom rules counts, Orbit's own switches do not", () => {
+  assert.deepEqual([categoryOfMatch("_dynamic", 1), categoryOfMatch("_dynamic", 10), categoryOfMatch("_dynamic", 500_000), categoryOfMatch("_dynamic", 1_000_000)], [null, "ads", null, null]);
 });

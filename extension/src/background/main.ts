@@ -7,7 +7,8 @@ import { addCount, emptyCounts, emptyStats, pruneStats, sanitizeStats, type Cate
 import { AmpExits, publisherPage } from "../shared/amp.ts";
 import { forgottenSite } from "../shared/forget.ts";
 import { sanitizePrivacy, type OptionalList } from "../shared/privacy.ts";
-import { addBlockedHost, ALLOW_ID_BASE, allowRule, blockedList, categoryOfMatch, emptyBlockedHosts, cosmeticCss, cosmeticShard, hostSuffixes, normalizeHosts, siteOf, type BlockedHosts, type Message, type SiteCosmetic, type TabState } from "../shared/shields.ts";
+import { addBlockedHost, allowRule, blockedList, categoryOfMatch, emptyBlockedHosts, cosmeticCss, cosmeticShard, hostSuffixes, isListedBlock, normalizeHosts, siteOf, type BlockedHosts, type Message, type SiteCosmetic, type TabState } from "../shared/shields.ts";
+import { addList, changeList, customHides, LISTS_ALARM, readCompiled, reapplyCustom, setCustomText, updateLists } from "./custom-filters.ts";
 import { forgetAtStartup, forgetNow, forgetSites, setForget, watchOpenTabs } from "./forget.ts";
 import { applyBrowserSettings, applyContentScripts, applyRulesets, applyWebRtc, readHidingExceptions, readPrivacy, runStartupCleanup } from "./privacy.ts";
 import { applySiteRules, privateSiteOptions, siteLevels, siteOptions } from "./site-options.ts";
@@ -19,8 +20,6 @@ import { browserStartup } from "../shared/search.ts";
 import { planStartup, type OpenTab } from "../shared/startup.ts";
 
 const FLUSH_DELAY_MS = 500;
-/** Rulesets made from filter lists, which can stop whole pages. */
-const LISTED_RULESETS = /^(ads|trackers|tracking-pages|optional-.+|_dynamic)$/;
 const DYNAMIC_ALLOW_RULE = 1;
 const SESSION_PRIVATE_RULE = 1;
 const SESSION_CONTINUE_RULE = 2;
@@ -47,6 +46,7 @@ const NAVIGATING = "navigating";
 chrome.webNavigation.onBeforeNavigate.addListener(({ tabId, frameId }) => {
   if (frameId !== 0 || tabId < 0) return;
   tabDocuments.set(tabId, NAVIGATING);
+  listedPages.delete(tabId);
   void clearTab(tabId).then(() => showBadge(tabId, emptyCounts()));
 });
 
@@ -79,7 +79,7 @@ function listedAddress(tabId: number): Promise<string | null> {
 }
 
 chrome.declarativeNetRequest.onRuleMatchedDebug.addListener(({ request, rule }) => {
-  if (request.type === "main_frame" && request.tabId >= 0 && rule.ruleId < ALLOW_ID_BASE && LISTED_RULESETS.test(rule.rulesetId)) {
+  if (request.type === "main_frame" && request.tabId >= 0 && isListedBlock(rule.rulesetId, rule.ruleId)) {
     listedPages.get(request.tabId)?.asked?.(request.url);
     listedPages.set(request.tabId, { url: request.url });
   }
@@ -193,7 +193,8 @@ async function readShard<T>(folder: string, index: number): Promise<T> {
 async function hideOnSite(tabId: number, url: string): Promise<void> {
   const host = siteOf(url);
   if (!host || siteWithin(host, await allHostsOff())) return;
-  const entries = [...(await listHides(host)), { hide: await pickedHides(tabId, host) }];
+  const genericOff = siteWithin(host, (await readHidingExceptions()).generic) !== null;
+  const entries = [...(await listHides(host)), ...(await customHides(host, genericOff)), { hide: await pickedHides(tabId, host) }];
   const css = cosmeticCss(entries);
   if (css) await chrome.scripting.insertCSS({ target: { tabId }, css, origin: "USER" }).catch(() => {});
 }
@@ -279,10 +280,12 @@ async function checkPopup(tabId: number, url: string): Promise<void> {
   if (!sourceHost || sourceHost === host) return;
   const off = [...(await hostsOff()), ...(await privateHostsOff())];
   if (hostSuffixes(sourceHost).some((suffix) => off.includes(suffix))) return;
-  const { hosts, scoped, patterns } = await popups();
-  const listed =
-    hostSuffixes(host).some((suffix) => hosts.has(suffix) || (scoped[suffix] ?? []).some((site) => hostSuffixes(sourceHost).includes(site))) ||
-    patterns.some((pattern) => pattern.test(url));
+  const { popups: custom } = await readCompiled();
+  const listed = [await popups(), { hosts: new Set(custom.hosts), scoped: custom.scoped, patterns: compilePatterns(custom.patterns) }].some(
+    ({ hosts, scoped, patterns }) =>
+      hostSuffixes(host).some((suffix) => hosts.has(suffix) || (scoped[suffix] ?? []).some((site) => hostSuffixes(sourceHost).includes(site))) ||
+      patterns.some((pattern) => pattern.test(url)),
+  );
   if (!listed) return;
   await closePopup(tabId, opener.source, url);
 }
@@ -521,6 +524,18 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
       await refreshBadges();
       return { ok: true };
     }
+    case "set-custom-text":
+      await setCustomText(message.text).then(applySites);
+      return { ok: true };
+    case "add-filter-list":
+      await addList(message.url).then(applySites);
+      return { ok: true };
+    case "change-filter-list":
+      await changeList(message.url, message.change).then(applySites);
+      return { ok: true };
+    case "update-filter-lists":
+      await updateLists(true).then(applySites);
+      return { ok: true };
     case "reset-stats":
       await flush();
       await serialized(() => chrome.storage.local.set({ stats: emptyStats() }));
@@ -528,6 +543,14 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
     default:
       throw new Error("unknown message");
   }
+}
+
+/** Compiles the custom filters again when this copy of the extension is not the one that did. */
+async function refreshCustom(): Promise<void> {
+  const [build, { customBuild }] = await Promise.all([fetch(chrome.runtime.getURL("build-id.txt")).then((response) => response.text()), chrome.storage.local.get("customBuild")]);
+  if (build === customBuild) return;
+  await reapplyCustom();
+  await chrome.storage.local.set({ customBuild: build });
 }
 
 async function applyAll(): Promise<void> {
@@ -672,6 +695,7 @@ async function startOncePerSession(): Promise<void> {
   if (sessionStarted) return;
   await chrome.storage.session.set({ sessionStarted: true });
   await replacePlaceholderTabs();
+  await refreshCustom().catch(() => {});
   const tabs = await chrome.tabs.query({});
   await Promise.all(tabs.map((tab) => (tab.id === undefined ? undefined : syncAction(tab.id, tab.url ?? tab.pendingUrl))));
   await applyAll();
@@ -691,5 +715,6 @@ void startOncePerSession();
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === UPDATE_ALARM) void checkForUpdate();
+  if (alarm.name === LISTS_ALARM) void updateLists(false).then((changed) => (changed ? applySites() : undefined));
 });
 void scheduleUpdateCheck();

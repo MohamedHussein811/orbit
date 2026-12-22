@@ -1207,5 +1207,68 @@
   },
   "recapBusiest": {
     "message": "Busiest day: $1, with $2."
+  },
+  "customTitle": {
+    "message": "Your own filters"
+  },
+  "customDetail": {
+    "message": "Written the way ad blockers such as uBlock Origin and Adblock Plus write them. Your filters work beside Orbit's own lists, in private windows too."
+  },
+  "customOwn": {
+    "message": "Filters, one on each line"
+  },
+  "customUnsupported": {
+    "message": "Not in use, because the browser has no way to apply them: $1"
+  },
+  "customLists": {
+    "message": "Filter lists by address"
+  },
+  "customListsDetail": {
+    "message": "Orbit downloads each list from its own address and checks it for changes every few days. A list decides what is blocked and hidden on every site, so add only lists you trust."
+  },
+  "customAddress": {
+    "message": "Address of a filter list"
+  },
+  "customAdd": {
+    "message": "Add list"
+  },
+  "customUpdate": {
+    "message": "Update now"
+  },
+  "customRemove": {
+    "message": "Remove"
+  },
+  "customFilters": {
+    "message": "$1 filters"
+  },
+  "customUpdated": {
+    "message": "updated $1"
+  },
+  "customFailed": {
+    "message": "last update failed, using this copy"
+  },
+  "customOver": {
+    "message": "Left out, because the browser has no room for them or cannot apply them: $1"
+  },
+  "customWorking": {
+    "message": "Applying…"
+  },
+  "customErrorAddress": {
+    "message": "That is not a secure web address. It must start with https://"
+  },
+  "customErrorKnown": {
+    "message": "This list is already here."
+  },
+  "customErrorFetch": {
+    "message": "The list could not be downloaded."
+  },
+  "customErrorFormat": {
+    "message": "There are no filters at that address."
+  },
+  "customErrorSize": {
+    "message": "That is too large."
+  },
+  "customErrorOther": {
+    "message": "The browser did not accept these filters. Nothing was changed."
   }
 }

@@ -1,6 +1,7 @@
 // Orbit's privacy page: choices the browser's own settings do not offer, and links to those it does.
 
 import { h } from "../newtab/dom.ts";
+import { sanitizeCustom, unsupportedFilters, type CustomFilters } from "../shared/custom-filters.ts";
 import { sanitizeHides } from "../shared/hides.ts";
 import { localizePage, t } from "../shared/i18n.ts";
 import { CLEARABLE_DATA, HISTORY_DAYS, orbitWebsiteSettings, sanitizePrivacy, SOCIAL_NETWORKS, type ClearableData, type FingerprintLevel, type OptionalList, type PrivacySettings, type SocialNetwork, type WebRtcPolicy } from "../shared/privacy.ts";
@@ -42,6 +43,11 @@ const OPTIONAL_CHOICES: ReadonlyArray<[OptionalList, string, string?]> = [
   ["shorts", "optionalShorts"],
   ["params", "optionalParams", "optionalParamsDetail"],
 ];
+
+const LIST_ERRORS: Record<string, string> = { address: "customErrorAddress", known: "customErrorKnown", fetch: "customErrorFetch", format: "customErrorFormat", size: "customErrorSize" };
+
+/** Unsupported filters shown by name; the rest are only counted. */
+const SHOWN_UNSUPPORTED = 5;
 
 const SOCIAL_LABELS: Record<SocialNetwork, string> = { facebook: "socialFacebook", x: "socialX", linkedin: "socialLinkedin" };
 
@@ -141,6 +147,78 @@ function recapSection(stats: unknown): HTMLElement {
   );
   pane.id = "recap";
   return pane;
+}
+
+/** Shows |status| while a change is applied, then the page again, or why the change failed. */
+async function applyCustom(message: Message, status: HTMLElement, controls: ReadonlyArray<HTMLButtonElement | HTMLInputElement>): Promise<void> {
+  for (const control of controls) control.disabled = true;
+  status.textContent = t("customWorking");
+  const reply = (await chrome.runtime.sendMessage(message).catch((error: Error) => ({ error: error.message }))) as { error?: string } | undefined;
+  if (reply?.error) {
+    status.textContent = t(LIST_ERRORS[reply.error] ?? "customErrorOther");
+    for (const control of controls) control.disabled = false;
+    return;
+  }
+  await drawCustom();
+}
+
+function ownFilters(custom: CustomFilters): HTMLElement[] {
+  const text = h("textarea", { id: "custom-text", class: "filter-text", dir: "ltr", rows: 6, "aria-label": t("customOwn"), placeholder: "||ads.example.com^\nexample.com##.banner" });
+  text.value = custom.text;
+  text.spellcheck = false;
+  const status = h("p", { class: "notice", role: "status" });
+  const unsupported = unsupportedFilters(custom.text);
+  const saveButton = h("button", { type: "button", id: "custom-save", class: "button", onclick: () => void applyCustom({ type: "set-custom-text", text: text.value }, status, [saveButton]) }, t("save"));
+  return [
+    h("h3", {}, t("customOwn")),
+    text,
+    ...(unsupported.length
+      ? [
+          h("p", { class: "notice" }, t("customUnsupported", unsupported.length.toLocaleString(locale()))),
+          h("ul", { class: "filter-lines", dir: "ltr" }, ...unsupported.slice(0, SHOWN_UNSUPPORTED).map((line) => h("li", {}, h("code", {}, line)))),
+        ]
+      : []),
+    h("div", { class: "form-row" }, saveButton, status),
+  ];
+}
+
+function subscribedLists(custom: CustomFilters): HTMLElement[] {
+  const status = h("p", { class: "notice", role: "status" });
+  const address = h("input", { type: "url", id: "list-address", dir: "ltr", "aria-label": t("customAddress"), placeholder: "https://" });
+  const add = h("button", { type: "submit", class: "button" }, t("customAdd"));
+  const form = h("form", { class: "form-row" }, address, add);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void applyCustom({ type: "add-filter-list", url: address.value }, status, [add, address]);
+  });
+  const update = h("button", { type: "button", class: "button quiet", onclick: () => void applyCustom({ type: "update-filter-lists" }, status, [update]) }, t("customUpdate"));
+  const rows = custom.lists.map((list) => {
+    const box = h("input", { type: "checkbox", checked: list.enabled, onchange: () => void applyCustom({ type: "change-filter-list", url: list.url, change: box.checked ? "on" : "off" }, status, [box]) });
+    const remove = h("button", { type: "button", class: "button quiet", onclick: () => void applyCustom({ type: "change-filter-list", url: list.url, change: "remove" }, status, [remove]) }, t("customRemove"));
+    const facts = [t("customFilters", list.filters.toLocaleString(locale())), t("customUpdated", new Date(list.updated).toLocaleDateString(locale(), { year: "numeric", month: "long", day: "numeric" })), ...(list.failed ? [t("customFailed")] : [])];
+    return h(
+      "div",
+      { class: "site-row" },
+      h("label", { class: "choice" }, box, h("span", { class: "choice-text" }, h("span", { class: "choice-label" }, h("bdi", {}, list.title)), h("small", { class: "list-address" }, h("bdi", { dir: "ltr" }, list.url)), h("small", {}, facts.join(" · ")))),
+      remove,
+    );
+  });
+  return [
+    h("h3", {}, t("customLists")),
+    h("p", { class: "setting-detail" }, t("customListsDetail")),
+    ...(rows.length ? [h("div", { class: "site-list" }, ...rows)] : []),
+    form,
+    h("div", { class: "form-row" }, ...(rows.length ? [update] : []), status),
+    ...(custom.over ? [h("p", { class: "notice" }, t("customOver", custom.over.toLocaleString(locale())))] : []),
+  ];
+}
+
+const customSection = h("section", { class: "pane setting", id: "custom-filters" });
+
+async function drawCustom(): Promise<void> {
+  const { customFilters } = await chrome.storage.local.get("customFilters");
+  const custom = sanitizeCustom(customFilters);
+  customSection.replaceChildren(h("h2", {}, t("customTitle")), h("p", { class: "setting-detail" }, t("customDetail")), ...ownFilters(custom), ...subscribedLists(custom));
 }
 
 async function draw(): Promise<void> {
@@ -307,6 +385,7 @@ async function draw(): Promise<void> {
       )
     : h("p", { class: "setting-detail" }, t("forgetNone"));
 
+  await drawCustom();
   page.replaceChildren(
     h("header", { class: "page-head" }, h("img", { src: "../icons/orbit-48.png", alt: "", width: 40, height: 40 }), h("div", {}, h("h1", {}, t("privacyTitle")), h("p", { class: "notice" }, t("privacyIntro")))),
     safeBrowsing,
@@ -318,6 +397,7 @@ async function draw(): Promise<void> {
     ...(privateWindows.length ? [section(t("privateTitle"), t("privateDetail"), ...privateWindows)] : []),
     section(t("optionalTitle"), t("optionalDetail"), checkboxes("optional", OPTIONAL_CHOICES.map(([value, label, detail]) => ({ value, label: t(label), ...(detail ? { detail: t(detail) } : {}) })), settings.optional, (optional) => void change({ optional }))),
     section(t("socialTitle"), t("socialDetail"), checkboxes("social", SOCIAL_NETWORKS.map((value) => ({ value, label: t(SOCIAL_LABELS[value]) })), settings.blockedSocial, (blockedSocial) => void change({ blockedSocial }))),
+    customSection,
     section(t("clearTitle"), t("clearDetail"), clearBoxes),
     section(t("forgetTitle"), t("forgetDetail"), forgetList),
     section(t("historyTitle"), t("historyDetail"), radioGroup("historyDays", t("historyTitle"), historyChoices, settings.historyDays, (value) => void change({ historyDays: value }))),

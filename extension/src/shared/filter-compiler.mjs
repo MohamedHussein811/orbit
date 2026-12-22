@@ -1,6 +1,6 @@
 // Compiles Adblock Plus style filter lists into declarativeNetRequest rules, which Chromium
 // evaluates natively. Filters with no exact equivalent are skipped and counted, never approximated.
-import { domainToASCII } from "node:url";
+// Runs in Node for the lists Orbit ships, and in the browser for the ones people add.
 
 /** Allow rules get IDs from here up, so the blocking counter can tell them from block rules. */
 export const ALLOW_ID_BASE = 1_000_000;
@@ -102,8 +102,18 @@ const ALL_TYPES = [...new Set(Object.values(RESOURCE_TYPES))];
 const OPTIONS_SHAPE = /^~?[\w-]+(=[^,]*)?(,~?[\w-]+(=[^,]*)?)*$/;
 const COSMETIC = /(#@?#|#\?#|#@\?#|#\$#|#@\$#|#%#|#@%#|\$\$|\$@\$)/;
 
+/** The ASCII form of a hostname, or an empty string if it is not one. */
+export function hostToAscii(name) {
+  if (/[\s/?#@:\\]/.test(name)) return "";
+  try {
+    return new URL(`http://${name}/`).hostname;
+  } catch {
+    return "";
+  }
+}
+
 function normalizeDomain(raw) {
-  const ascii = domainToASCII(raw.trim().toLowerCase());
+  const ascii = hostToAscii(raw.trim().toLowerCase());
   if (!ascii || ascii.includes("*") || ascii.includes("/") || !ascii.includes(".")) return null;
   return ascii;
 }
@@ -207,6 +217,76 @@ function cleanPattern(pattern) {
   while (result.endsWith("*")) result = result.slice(0, -1);
   while (result.startsWith("*")) result = result.slice(1);
   return result;
+}
+
+/** Capabilities lists may test with `!#if`. Orbit applies rules the way uBlock Origin Lite
+ * (Manifest V3, Chromium) does. */
+const ENVIRONMENT = new Set(["env_chromium", "env_mv3", "ext_ublock", "cap_user_stylesheet"]);
+
+function evaluateCondition(expression) {
+  const tokens = expression.match(/!|\(|\)|&&|\|\||[\w-]+/g) ?? [];
+  let at = 0;
+  const primary = () => {
+    const token = tokens[at++];
+    if (token === "!") return !primary();
+    if (token === "(") {
+      const value = or();
+      at++;
+      return value;
+    }
+    return ENVIRONMENT.has(token);
+  };
+  const and = () => {
+    let value = primary();
+    while (tokens[at] === "&&") {
+      at++;
+      value = primary() && value;
+    }
+    return value;
+  };
+  const or = () => {
+    let value = and();
+    while (tokens[at] === "||") {
+      at++;
+      value = and() || value;
+    }
+    return value;
+  };
+  return or();
+}
+
+/**
+ * Keeps the lines whose `!#if` blocks hold for Orbit. A Safari block made only of network filters
+ * is kept too: those are lookahead-free versions of regex filters that Chromium's rule engine
+ * (RE2) cannot read in their usual form.
+ */
+export function preprocess(text) {
+  const out = [];
+  const stack = [];
+  const networkOnly = (lines) => {
+    const rules = lines.filter((line) => line.trim() && !line.startsWith("!"));
+    return rules.length > 0 && rules.every((line) => !/#[@?$%]?#|\$\$/.test(line));
+  };
+  for (const line of text.split(/\r?\n/)) {
+    const directive = /^!#(if|else|endif)\b\s*(.*)$/.exec(line.trim());
+    if (directive) {
+      const [, kind, expression] = directive;
+      if (kind === "if") stack.push({ active: evaluateCondition(expression), safari: expression.trim() === "env_safari", held: [] });
+      else if (kind === "else" && stack.length) {
+        const frame = stack.at(-1);
+        if (frame.safari && stack.slice(0, -1).every((outer) => outer.active) && networkOnly(frame.held)) out.push(...frame.held);
+        frame.active = !frame.active;
+        frame.safari = false;
+      } else if (kind === "endif") {
+        const frame = stack.pop();
+        if (frame?.safari && stack.every((outer) => outer.active) && networkOnly(frame.held)) out.push(...frame.held);
+      }
+      continue;
+    }
+    if (stack.every((frame) => frame.active)) out.push(line);
+    else if (stack.at(-1)?.safari && stack.slice(0, -1).every((frame) => frame.active)) stack.at(-1).held.push(line);
+  }
+  return out.join("\n");
 }
 
 /** Parses one list line. Returns null for comments, or { skipped } or { rule fields }. */
@@ -315,9 +395,10 @@ export function cosmeticShard(host) {
 
 /**
  * Compiles element hiding filters. Generic filters with a simple selector become one stylesheet,
- * since browsers look those up by class or ID. Site-specific filters go in shards by hostname.
+ * since browsers look those up by class or ID. |anySelector| keeps the other generic ones too.
+ * Site-specific filters go in shards by hostname.
  */
-export function compileCosmetic(texts) {
+export function compileCosmetic(texts, { anySelector = false } = {}) {
   const generic = new Set();
   const sites = new Map();
   const stats = { hide: 0, unhide: 0, style: 0, genericSkipped: 0, skipped: 0 };
@@ -366,7 +447,7 @@ export function compileCosmetic(texts) {
         for (const host of included) site(host).hide.add(selector);
         for (const host of excluded) site(host).show.add(selector);
         stats.hide++;
-      } else if (SIMPLE_SELECTOR.test(selector)) {
+      } else if (anySelector || SIMPLE_SELECTOR.test(selector)) {
         generic.add(selector);
         for (const host of excluded) site(host).show.add(selector);
         stats.hide++;

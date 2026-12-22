@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compilePages, compileParams, compilePopups, compileScriptlets, cosmeticShard, REDIRECT_RESOURCES } from "./filter-compiler.mjs";
+import { compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compilePages, compileParams, compilePopups, compileScriptlets, cosmeticShard, preprocess, REDIRECT_RESOURCES } from "../extension/src/shared/filter-compiler.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCES = path.join(ROOT, "filters", "sources.json");
@@ -38,76 +38,6 @@ async function downloadList(url, seen = new Set()) {
     else parts.push(line);
   }
   return parts.join("\n");
-}
-
-/** Capabilities lists may test with `!#if`. Orbit applies rules the way uBlock Origin Lite
- * (Manifest V3, Chromium) does. */
-const ENVIRONMENT = new Set(["env_chromium", "env_mv3", "ext_ublock", "cap_user_stylesheet"]);
-
-function evaluateCondition(expression) {
-  const tokens = expression.match(/!|\(|\)|&&|\|\||[\w-]+/g) ?? [];
-  let at = 0;
-  const primary = () => {
-    const token = tokens[at++];
-    if (token === "!") return !primary();
-    if (token === "(") {
-      const value = or();
-      at++;
-      return value;
-    }
-    return ENVIRONMENT.has(token);
-  };
-  const and = () => {
-    let value = primary();
-    while (tokens[at] === "&&") {
-      at++;
-      value = primary() && value;
-    }
-    return value;
-  };
-  const or = () => {
-    let value = and();
-    while (tokens[at] === "||") {
-      at++;
-      value = and() || value;
-    }
-    return value;
-  };
-  return or();
-}
-
-/**
- * Keeps the lines whose `!#if` blocks hold for Orbit. A Safari block made only of network filters
- * is kept too: those are lookahead-free versions of regex filters that Chromium's rule engine
- * (RE2) cannot read in their usual form.
- */
-export function preprocess(text) {
-  const out = [];
-  const stack = [];
-  const networkOnly = (lines) => {
-    const rules = lines.filter((line) => line.trim() && !line.startsWith("!"));
-    return rules.length > 0 && rules.every((line) => !/#[@?$%]?#|\$\$/.test(line));
-  };
-  for (const line of text.split(/\r?\n/)) {
-    const directive = /^!#(if|else|endif)\b\s*(.*)$/.exec(line.trim());
-    if (directive) {
-      const [, kind, expression] = directive;
-      if (kind === "if") stack.push({ active: evaluateCondition(expression), safari: expression.trim() === "env_safari", held: [] });
-      else if (kind === "else" && stack.length) {
-        const frame = stack.at(-1);
-        if (frame.safari && stack.slice(0, -1).every((outer) => outer.active) && networkOnly(frame.held)) out.push(...frame.held);
-        frame.active = !frame.active;
-        frame.safari = false;
-      } else if (kind === "endif") {
-        const frame = stack.pop();
-        if (frame?.safari && stack.every((outer) => outer.active) && networkOnly(frame.held)) out.push(...frame.held);
-      }
-      continue;
-    }
-    if (stack.every((frame) => frame.active)) out.push(line);
-    else if (stack.at(-1)?.safari && stack.slice(0, -1).every((frame) => frame.active)) stack.at(-1).held.push(line);
-  }
-  return out.join("\n");
 }
 
 /** Refuses a list that came back truncated or empty, which would silently weaken blocking. Small

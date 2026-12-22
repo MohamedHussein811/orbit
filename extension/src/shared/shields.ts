@@ -4,15 +4,28 @@ import type { FingerprintLevel, PrivacySettings } from "./privacy.ts";
 import type { SiteOptions } from "./site-options.ts";
 import type { Category } from "./stats.ts";
 
-/** Compiled allow rules start at this ID (see tools/filter-compiler.mjs). They do not count as blocks. */
+/** Compiled allow rules start at this ID (see filter-compiler.mjs). They do not count as blocks. */
 export const ALLOW_ID_BASE = 1_000_000;
+
+/** Custom filters get dynamic rules from here up; the ones below are Orbit's own switches. */
+export const CUSTOM_BLOCK_ID = 10;
+/** Custom rules from here up only take tracking parameters out of addresses. */
+export const CUSTOM_PARAMS_ID = 500_000;
+
+const isCustomBlock = (rulesetId: string, ruleId: number) => rulesetId === "_dynamic" && ruleId >= CUSTOM_BLOCK_ID && ruleId < CUSTOM_PARAMS_ID;
 
 const RULESET_CATEGORY: Record<string, Category> = { ads: "ads", trackers: "trackers", "tracking-pages": "trackers", threats: "threats" };
 
 /** Returns what a matched rule counts as, or null if it blocked nothing. */
 export function categoryOfMatch(rulesetId: string, ruleId: number): Category | null {
   if (ruleId >= ALLOW_ID_BASE) return null;
+  if (isCustomBlock(rulesetId, ruleId)) return "ads";
   return RULESET_CATEGORY[rulesetId] ?? null;
+}
+
+/** Whether a matched rule comes from a filter list, whose page blocks open the warning page. */
+export function isListedBlock(rulesetId: string, ruleId: number): boolean {
+  return isCustomBlock(rulesetId, ruleId) || (ruleId < ALLOW_ID_BASE && /^(ads|trackers|tracking-pages|optional-.+)$/.test(rulesetId));
 }
 
 /** The host a per-site switch applies to. Only web pages have one. */
@@ -48,7 +61,7 @@ export function allowRule(id: number, hosts: readonly string[]): chrome.declarat
 
 const SHARD_COUNT = 64;
 
-/** Must match cosmeticShard in tools/filter-compiler.mjs. */
+/** Must match cosmeticShard in filter-compiler.mjs. */
 export function cosmeticShard(host: string): number {
   let value = 0x811c9dc5;
   for (let i = 0; i < host.length; i++) {
@@ -93,7 +106,7 @@ export function cosmeticCss(entries: readonly SiteCosmetic[]): string {
   ].join("\n");
 }
 
-/** Sites where the lists turn hiding off (see compileHidingExceptions in tools/filter-compiler.mjs). */
+/** Sites where the lists turn hiding off (see compileHidingExceptions in filter-compiler.mjs). */
 export interface HidingExceptions {
   generic: string[];
   specific: string[];
@@ -111,6 +124,10 @@ export type Message =
   | { type: "continue-to-site"; host: string }
   | { type: "listed-address" }
   | { type: "reset-stats" }
+  | { type: "set-custom-text"; text: string }
+  | { type: "add-filter-list"; url: string }
+  | { type: "change-filter-list"; url: string; change: "on" | "off" | "remove" }
+  | { type: "update-filter-lists" }
   | { type: "open-intent" }
   | { type: "leave-amp"; canonical: string; url: string }
   | { type: "set-privacy"; settings: PrivacySettings };

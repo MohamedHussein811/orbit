@@ -1,8 +1,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALLOW_ID_BASE, compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compilePages, compileParams, compilePopups, compileScriptlets, cosmeticShard, isPortableRegex, parseFilter, scriptletArgs } from "../../tools/filter-compiler.mjs";
-import { preprocess } from "../../tools/filters.mjs";
+import { ALLOW_ID_BASE, compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compilePages, compileParams, compilePopups, compileScriptlets, cosmeticShard, isPortableRegex, parseFilter, preprocess, scriptletArgs } from "../../extension/src/shared/filter-compiler.mjs";
 
 const one = (line) => {
   const { rules } = compileFilters([line]);

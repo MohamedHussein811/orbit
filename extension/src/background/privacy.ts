@@ -1,6 +1,7 @@
 // Applies the choices on Orbit's privacy page to the browser.
 
 import { excludeMatches, historyCutoff, OPTIONAL_LISTS, orbitWebsiteSettings, removalOptions, sanitizePrivacy, SOCIAL_NETWORKS, type FingerprintLevel, type OptionalList, type PrivacySettings } from "../shared/privacy.ts";
+import { readCompiled } from "./custom-filters.ts";
 import { sitePattern, siteWithin } from "../shared/site-options.ts";
 import { ENGINE_KEYWORDS } from "../shared/settings.ts";
 import { planScripts, type ScriptSpec } from "../shared/content-scripts.ts";
@@ -80,11 +81,12 @@ function fingerprintScripts(settings: PrivacySettings, hostsOff: readonly string
 let hidingExceptions: Promise<HidingExceptions> | null = null;
 
 /** Sites the lists keep hiding off, often because they test for ad blockers with decoy ads. */
-export function readHidingExceptions(): Promise<HidingExceptions> {
+export async function readHidingExceptions(): Promise<HidingExceptions> {
   hidingExceptions ??= fetch(chrome.runtime.getURL("rules/hiding-exceptions.json"))
     .then((response) => response.json() as Promise<HidingExceptions>)
     .catch(() => ({ generic: [], specific: [] }));
-  return hidingExceptions;
+  const [{ generic, specific }, { exceptions }] = await Promise.all([hidingExceptions, readCompiled()]);
+  return { generic: [...generic, ...exceptions.generic], specific: [...specific, ...exceptions.specific] };
 }
 
 /** Hides common ad elements everywhere except on sites with Shields off or a list exception. */
