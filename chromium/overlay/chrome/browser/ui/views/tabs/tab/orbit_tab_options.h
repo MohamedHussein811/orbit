@@ -10,6 +10,16 @@
 
 class BrowserWindowInterface;
 
+namespace gfx {
+class Canvas;
+class Rect;
+class RectF;
+}  // namespace gfx
+
+namespace tabs {
+class TabInterface;
+}
+
 // What the mouse can do on a tab, from Settings > Appearance.
 class OrbitTabOptions {
  public:
@@ -30,5 +40,14 @@ class OrbitTabOptions {
 
   PrefChangeRegistrar registrar_;
 };
+
+// Draws the line in the color of the tab's container: at the top of `pill`, or
+// on the leading edge of a tab in the vertical strip.
+void PaintContainerLine(gfx::Canvas* canvas,
+                        const gfx::RectF& pill,
+                        const tabs::TabInterface* tab);
+void PaintVerticalContainerLine(gfx::Canvas* canvas,
+                                const gfx::Rect& bounds,
+                                const tabs::TabInterface* tab);
 
 #endif  // CHROME_BROWSER_UI_VIEWS_TABS_TAB_ORBIT_TAB_OPTIONS_H_

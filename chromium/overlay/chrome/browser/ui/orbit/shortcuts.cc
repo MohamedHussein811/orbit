@@ -10,6 +10,7 @@
 #include <string>
 #include <utility>
 
+#include "base/i18n/icubridge/default_icu_locale.h"
 #include "base/i18n/rtl.h"
 #include "base/strings/string_util.h"
 #include "build/build_config.h"
@@ -409,7 +410,7 @@ constexpr Label kGroups[] = {
 PrefService* g_store = nullptr;
 
 bool IsArabic() {
-  return base::StartsWith(base::i18n::GetConfiguredLocale(), "ar");
+  return base::i18n::GetDefaultIcuLocale().language_subtag() == "ar";
 }
 
 const Command* FindCommand(std::string_view name) {

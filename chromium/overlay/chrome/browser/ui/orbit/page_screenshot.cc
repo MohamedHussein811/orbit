@@ -16,14 +16,13 @@
 #include "base/base64.h"
 #include "base/containers/span.h"
 #include "base/functional/bind.h"
-#include "base/i18n/rtl.h"
+#include "base/i18n/icubridge/default_icu_locale.h"
 #include "base/json/json_reader.h"
 #include "base/json/json_writer.h"
 #include "base/location.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/strings/strcat.h"
-#include "base/strings/string_util.h"
 #include "base/strings/string_view_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/strings/utf_string_conversions.h"
@@ -430,7 +429,7 @@ WEB_CONTENTS_USER_DATA_KEY_IMPL(PageScreenshot);
 
 std::u16string ScreenshotLabel(ScreenshotArea area) {
   const bool arabic =
-      base::StartsWith(base::i18n::GetConfiguredLocale(), "ar");
+      base::i18n::GetDefaultIcuLocale().language_subtag() == "ar";
   if (area == ScreenshotArea::kVisible) {
     return arabic
                ? u"\u0644\u0642\u0637\u0629 \u0634\u0627\u0634\u0629 "

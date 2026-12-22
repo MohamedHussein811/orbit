@@ -9,6 +9,8 @@ export interface WorkspaceTab {
   pinned?: true;
   /** Place of the tab's group in the window's |groups|. */
   group?: number;
+  /** The tab's container in Settings, if any. */
+  container?: string;
 }
 
 export interface WorkspaceGroup {
@@ -41,7 +43,7 @@ export interface OpenWindow {
   top?: number;
   width?: number;
   height?: number;
-  tabs?: ReadonlyArray<{ url?: string; pendingUrl?: string; title?: string; pinned: boolean; active: boolean; groupId?: number }>;
+  tabs?: ReadonlyArray<{ url?: string; pendingUrl?: string; title?: string; pinned: boolean; active: boolean; groupId?: number; orbitContainer?: string }>;
 }
 
 export interface OpenGroup {
@@ -63,6 +65,8 @@ export function canReopen(url: string): boolean {
   return url.length <= MAX_URL && /^(https?|file|ftp|chrome|chrome-extension):/i.test(url) && !/^chrome:\/\/(newtab|new-tab-page)(\/|$)/i.test(url);
 }
 
+const isContainer = (id: unknown): id is string => typeof id === "string" && /^[a-z0-9]{1,32}$/.test(id);
+
 const asColor = (color: unknown): GroupColor => (GROUP_COLORS as readonly unknown[]).includes(color) ? (color as GroupColor) : "grey";
 
 /** The regular windows as a workspace keeps them, without the pages |skip| names. */
@@ -79,6 +83,7 @@ export function captureWindows(windows: readonly OpenWindow[], groups: readonly 
       if (!canReopen(url) || skip(url)) continue;
       const kept: WorkspaceTab = { url, title: (tab.title ?? "").slice(0, MAX_TITLE) };
       if (tab.pinned) kept.pinned = true;
+      if (isContainer(tab.orbitContainer)) kept.container = tab.orbitContainer;
       const group = groups.find(({ id }) => id === tab.groupId);
       if (group) {
         if (!used.includes(group)) used.push(group);
@@ -117,6 +122,7 @@ function sanitizeWindow(raw: unknown): WorkspaceWindow | null {
       title: String(tab.title ?? "").slice(0, MAX_TITLE),
       ...(tab.pinned ? { pinned: true as const } : {}),
       ...(isNumber(tab.group) && keptGroups[tab.group] ? { group: tab.group } : {}),
+      ...(isContainer(tab.container) ? { container: tab.container } : {}),
     }));
   if (!keptTabs.length) return null;
   const place = bounds && [bounds.left, bounds.top, bounds.width, bounds.height].every(isNumber) ? { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height } : null;
