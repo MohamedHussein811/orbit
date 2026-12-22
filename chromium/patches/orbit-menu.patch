@@ -133,9 +133,9 @@ diff --git a/chrome/browser/resources/settings/appearance_page/orbit_menu_page.h
 +  <div id="description" class="cr-row first cr-padded-text">
 +    $i18n{orbitMenuDescription}
 +  </div>
-+  ${this.rows_.map(row => html`
-+    <settings-toggle-button class="hr" pref-key="${this.prefKey_(row)}"
-+        label="${this.label_(row)}">
++  ${this.rows_.map(item => html`
++    <settings-toggle-button class="hr" pref-key="${this.prefKey_(item)}"
++        label="${this.label_(item)}">
 +    </settings-toggle-button>
 +  `)}
 +</settings-subpage>

@@ -218,6 +218,15 @@ diff --git a/chrome/browser/resources/settings/people_page/people_page.ts b/chro
  
  import type {ProfileInfo} from '/shared/settings/people_page/profile_info_browser_proxy.js';
  import {ProfileInfoBrowserProxyImpl} from '/shared/settings/people_page/profile_info_browser_proxy.js';
+@@ -392,7 +396,7 @@
+     return getImage(iconUrl);
+   }
+ 
+-  protected isSyncing_() {
++  private isSyncing_() {
+     return !!this.syncStatus &&
+         this.syncStatus.signedInState === SignedInState.SYNCING;
+   }
 diff --git a/chrome/browser/resources/settings/people_page/people_page_index.ts b/chrome/browser/resources/settings/people_page/people_page_index.ts
 --- a/chrome/browser/resources/settings/people_page/people_page_index.ts
 +++ b/chrome/browser/resources/settings/people_page/people_page_index.ts
