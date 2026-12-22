@@ -1093,5 +1093,50 @@
   },
   "privateAutofillLabel": {
     "message": "Offer saved passwords, addresses and cards"
+  },
+  "siteOptions": {
+    "message": "Options for this site"
+  },
+  "optionScripts": {
+    "message": "Block scripts"
+  },
+  "optionFingerprinting": {
+    "message": "Fingerprinting"
+  },
+  "optionCookies": {
+    "message": "Cookies"
+  },
+  "sameAsEverywhere": {
+    "message": "Same as everywhere ($1)"
+  },
+  "cookiesDefault": {
+    "message": "Block other sites' cookies"
+  },
+  "cookiesAllow": {
+    "message": "Allow all cookies"
+  },
+  "cookiesBlock": {
+    "message": "Block all cookies"
+  },
+  "optionsFailed": {
+    "message": "The change could not be saved. Try again."
+  },
+  "ownOptionsTitle": {
+    "message": "Sites with their own options"
+  },
+  "ownOptionsNone": {
+    "message": "No site has options of its own. Set them from the Shields button while you are on the site."
+  },
+  "ownOptionsReset": {
+    "message": "Reset"
+  },
+  "scriptsBlocked": {
+    "message": "Scripts blocked"
+  },
+  "fingerprintingIs": {
+    "message": "Fingerprinting: $1"
+  },
+  "reportSite": {
+    "message": "Report a broken site"
   }
 }

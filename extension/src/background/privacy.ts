@@ -1,6 +1,7 @@
 // Applies the choices on Orbit's privacy page to the browser.
 
-import { excludeMatches, historyCutoff, OPTIONAL_LISTS, orbitWebsiteSettings, removalOptions, sanitizePrivacy, SOCIAL_NETWORKS, type OptionalList, type PrivacySettings } from "../shared/privacy.ts";
+import { excludeMatches, historyCutoff, OPTIONAL_LISTS, orbitWebsiteSettings, removalOptions, sanitizePrivacy, SOCIAL_NETWORKS, type FingerprintLevel, type OptionalList, type PrivacySettings } from "../shared/privacy.ts";
+import { sitePattern, siteWithin } from "../shared/site-options.ts";
 import { ENGINE_KEYWORDS } from "../shared/settings.ts";
 import { planScripts, type ScriptSpec } from "../shared/content-scripts.ts";
 import type { HidingExceptions } from "../shared/shields.ts";
@@ -11,6 +12,8 @@ const YOUTUBE_ID = "orbit-youtube";
 const PROMOS_ID = "orbit-promos";
 const GOOGLE_PROMO_ID = "orbit-google-promo";
 const AMP_ID = "orbit-amp";
+type SiteLevels = Record<FingerprintLevel, string[]>;
+
 const OPTIONAL_PREFIX = "orbit-optional-";
 const YOUTUBE_MATCHES = ["*://youtube.com/*", "*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"];
 const SCRIPTLET_PREFIX = "orbit-scriptlets-";
@@ -50,21 +53,28 @@ export async function applyRulesets(settings: PrivacySettings): Promise<void> {
   });
 }
 
-/** Sites in |hostsOff| have Shields off, so they get their real values. */
-function fingerprintScripts(settings: PrivacySettings, hostsOff: readonly string[]): ScriptSpec[] {
-  if (settings.fingerprinting === "off") return [];
-  return [
-    {
-      id: SCRIPT_ID,
-      js: [`fingerprint/level-${settings.fingerprinting}.js`, "fingerprint/protect.js"],
-      matches: ["http://*/*", "https://*/*"],
-      excludeMatches: excludeMatches(hostsOff),
-      allFrames: true,
-      matchOriginAsFallback: true,
-      runAt: "document_start",
-      world: "MAIN",
-    },
-  ];
+/** Sites in |hostsOff| have Shields off, so they get their real values. Sites in |levels| have a
+ * level of their own. */
+function fingerprintScripts(settings: PrivacySettings, hostsOff: readonly string[], levels: SiteLevels): ScriptSpec[] {
+  const script = (id: string, level: FingerprintLevel, matches: string[], except: readonly string[]): ScriptSpec => ({
+    id,
+    js: [`fingerprint/level-${level}.js`, "fingerprint/protect.js"],
+    matches,
+    excludeMatches: excludeMatches([...hostsOff, ...except]),
+    allFrames: true,
+    matchOriginAsFallback: true,
+    runAt: "document_start",
+    world: "MAIN",
+  });
+  const own = Object.values(levels).flat();
+  const specs = settings.fingerprinting === "off" ? [] : [script(SCRIPT_ID, settings.fingerprinting, ["http://*/*", "https://*/*"], own)];
+  for (const level of ["standard", "strict"] as const) {
+    const sites = levels[level];
+    if (sites.length === 0) continue;
+    const others = own.filter((host) => !sites.includes(host) && siteWithin(host, sites));
+    specs.push(script(`${SCRIPT_ID}-${level}`, level, sites.map(sitePattern), others));
+  }
+  return specs;
 }
 
 let hidingExceptions: Promise<HidingExceptions> | null = null;
@@ -219,8 +229,8 @@ async function registerScripts(scripts: ScriptSpec[]): Promise<void> {
 
 /** Fingerprinting protection, cosmetic filtering, site fixes and scriptlets, registered with the
  * browser. A new extension version registers everything again, since the files may have changed. */
-export async function applyContentScripts(settings: PrivacySettings, hostsOff: readonly string[]): Promise<void> {
-  const wanted = [...fingerprintScripts(settings, hostsOff), ...(await genericHidingScripts(hostsOff)), ...siteFixScripts(hostsOff), ...ampScripts(settings, hostsOff), ...(await optionalScripts(settings, hostsOff)), ...(await scriptletScripts(hostsOff))];
+export async function applyContentScripts(settings: PrivacySettings, hostsOff: readonly string[], levels: SiteLevels): Promise<void> {
+  const wanted = [...fingerprintScripts(settings, hostsOff, levels), ...(await genericHidingScripts(hostsOff)), ...siteFixScripts(hostsOff), ...ampScripts(settings, hostsOff), ...(await optionalScripts(settings, hostsOff)), ...(await scriptletScripts(hostsOff))];
   const version = chrome.runtime.getManifest().version;
   const [registered, stored] = await Promise.all([chrome.scripting.getRegisteredContentScripts(), chrome.storage.local.get(SCRIPTS_VERSION_KEY)]);
   const plan =

@@ -12,6 +12,7 @@
     "alarms",
     "bookmarks",
     "browsingData",
+    "contentSettings",
     "declarativeNetRequest",
     "declarativeNetRequestFeedback",
     "favicon",

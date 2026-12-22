@@ -32,6 +32,22 @@
   <summary><span data-i18n="showBlocked">See what was blocked</span></summary>
   <div id="blocked-list" class="blocked-list"></div>
 </details>
+<details id="site-options" class="details" hidden>
+  <summary><span data-i18n="siteOptions">Options for this site</span></summary>
+  <label class="option" for="block-scripts">
+    <span data-i18n="optionScripts">Block scripts</span>
+    <input id="block-scripts" class="switch" type="checkbox" role="switch">
+  </label>
+  <label class="option" for="site-fingerprinting">
+    <span data-i18n="optionFingerprinting">Fingerprinting</span>
+    <select id="site-fingerprinting"></select>
+  </label>
+  <label class="option" for="site-cookies">
+    <span data-i18n="optionCookies">Cookies</span>
+    <select id="site-cookies"></select>
+  </label>
+  <p id="options-note" class="option-note" role="status"></p>
+</details>
 <section id="forget" class="site-options" hidden>
   <label class="option" for="forget-switch">
     <span data-i18n="forgetOnClose">Forget this site when I close it</span>
@@ -41,6 +57,7 @@
   <p id="forget-note" class="option-note" role="status"></p>
 </section>
 <footer class="links">
+  <button id="report" class="row-button" type="button" data-i18n="reportSite" hidden>Report a broken site</button>
   <button id="privacy" class="row-button" type="button" data-i18n="privacySettings">Privacy settings</button>
   <button id="siteSettings" class="row-button" type="button" data-i18n="siteSettings">Site settings</button>
 </footer>

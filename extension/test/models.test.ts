@@ -1,3 +1,5 @@
+import { NO_OPTIONS, optionsFor, privateRules, regularRules, sanitizeSiteOptions, sitesByLevel, withOptions } from "../src/shared/site-options.ts";
+import { reportUrl } from "../src/shared/report.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultLayout, moveWidget, sanitizeLayout, updateWidget } from "../src/shared/layout.ts";
@@ -372,4 +374,33 @@ test("the addresses to clear include the ones seen", () => {
   assert.deepEqual(originsOf("a.test", ["https://m.a.test:8443", "https://a.test"]), ["https://m.a.test:8443", "https://a.test", "http://a.test", "https://www.a.test", "http://www.a.test"]);
   assert.deepEqual(sanitizeOrigins({ "a.test": ["https://a.test", "javascript:x", 5], "bad/": ["https://b.test"], "c.test": "x" }), { "a.test": ["https://a.test"] });
   assert.deepEqual(sanitizeOrigins(null), {});
+});
+
+test("options of one site cover its subdomains and end with Shields", () => {
+  const map = sanitizeSiteOptions({ "a.example": { blockScripts: true, cookies: "nope" }, "bad host": { blockScripts: true } });
+  assert.deepEqual(map, { "a.example": { ...NO_OPTIONS, blockScripts: true } });
+  assert.equal(optionsFor("www.a.example", map).blockScripts, true);
+  assert.equal(optionsFor("b.example", map).blockScripts, false);
+  assert.deepEqual(withOptions(map, "www.a.example", NO_OPTIONS), {});
+  assert.deepEqual(Object.keys(withOptions({}, "c.example", { ...NO_OPTIONS, cookies: "allow" })), ["c.example"]);
+  assert.deepEqual(regularRules(map, []), [{ type: "javascript", primaryPattern: "*://*.a.example/*", setting: "block" }]);
+  assert.deepEqual(regularRules(map, ["a.example"]), []);
+  assert.deepEqual(sitesByLevel({ "a.example": { ...NO_OPTIONS, fingerprinting: "strict" } }), { off: [], standard: [], strict: ["a.example"] });
+});
+
+test("private windows start from the site options of normal windows", () => {
+  const blocked = { "a.example": { ...NO_OPTIONS, blockScripts: true, cookies: "block" as const } };
+  assert.deepEqual(privateRules(blocked, [], {}, []), []);
+  assert.deepEqual(privateRules(blocked, [], { "a.example": NO_OPTIONS }, []).map((r) => [r.type, r.setting]), [["javascript", "allow"], ["cookies", "allow"]]);
+  assert.deepEqual(privateRules(blocked, [], {}, ["a.example"]).map((r) => r.setting), ["allow", "allow"]);
+  const open = { "a.example": { ...NO_OPTIONS, cookies: "allow" as const } };
+  assert.deepEqual(regularRules(open, []), [{ type: "cookies", primaryPattern: "<all_urls>", secondaryPattern: "*://*.a.example/*", setting: "allow" }]);
+  assert.deepEqual(privateRules(open, [], { "a.example": NO_OPTIONS }, []), [{ type: "cookies", primaryPattern: "<all_urls>", secondaryPattern: "*://*.a.example/*", setting: "block" }]);
+});
+
+test("a site report names the site and never the page", () => {
+  const url = new URL(reportUrl({ host: "a.example", version: "1.0.11", os: "win", shieldsOn: true, options: NO_OPTIONS, extras: ["cookies"] }));
+  assert.equal(url.origin + url.pathname, "https://github.com/MohamedHussein811/orbit/issues/new");
+  assert.equal(url.searchParams.get("title"), "Broken site: a.example");
+  assert.match(url.searchParams.get("body")!, /Orbit: 1\.0\.11 \(win\)\nShields: on\nScripts: allowed/);
 });

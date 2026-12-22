@@ -1093,5 +1093,50 @@
   },
   "privateAutofillLabel": {
     "message": "عرض كلمات المرور والعناوين والبطاقات المحفوظة"
+  },
+  "siteOptions": {
+    "message": "خيارات هذا الموقع"
+  },
+  "optionScripts": {
+    "message": "حظر البرامج النصية"
+  },
+  "optionFingerprinting": {
+    "message": "بصمة المتصفح"
+  },
+  "optionCookies": {
+    "message": "ملفات الارتباط"
+  },
+  "sameAsEverywhere": {
+    "message": "كما في كل المواقع ($1)"
+  },
+  "cookiesDefault": {
+    "message": "حظر ملفات المواقع الأخرى"
+  },
+  "cookiesAllow": {
+    "message": "السماح بكل الملفات"
+  },
+  "cookiesBlock": {
+    "message": "حظر كل الملفات"
+  },
+  "optionsFailed": {
+    "message": "تعذّر حفظ التغيير. حاول مرة أخرى."
+  },
+  "ownOptionsTitle": {
+    "message": "مواقع لها خياراتها الخاصة"
+  },
+  "ownOptionsNone": {
+    "message": "لا توجد مواقع لها خيارات خاصة. اضبطها من زر الدروع وأنت في الموقع."
+  },
+  "ownOptionsReset": {
+    "message": "إعادة الضبط"
+  },
+  "scriptsBlocked": {
+    "message": "البرامج النصية محظورة"
+  },
+  "fingerprintingIs": {
+    "message": "بصمة المتصفح: $1"
+  },
+  "reportSite": {
+    "message": "الإبلاغ عن موقع معطّل"
   }
 }

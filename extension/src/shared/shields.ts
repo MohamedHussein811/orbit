@@ -1,6 +1,7 @@
 // Shared facts about blocking, used by the background worker and its tests.
 
-import type { PrivacySettings } from "./privacy.ts";
+import type { FingerprintLevel, PrivacySettings } from "./privacy.ts";
+import type { SiteOptions } from "./site-options.ts";
 import type { Category } from "./stats.ts";
 
 /** Compiled allow rules start at this ID (see tools/filter-compiler.mjs). They do not count as blocks. */
@@ -101,6 +102,7 @@ export interface HidingExceptions {
 export type Message =
   | { type: "tab-state"; tabId: number }
   | { type: "set-shields"; tabId?: number; host: string; enabled: boolean; incognito: boolean }
+  | { type: "set-site-options"; tabId?: number; host: string; options: SiteOptions; incognito: boolean }
   | { type: "set-forget"; host: string; enabled: boolean }
   | { type: "forget-now"; host: string }
   | { type: "continue-to-site"; host: string }
@@ -145,4 +147,7 @@ export interface TabState {
   sitesOff: string[];
   /** Whether this site is forgotten when its last tab closes. */
   forget: boolean;
+  options: SiteOptions;
+  /** The level used where the site has none of its own. */
+  fingerprinting: FingerprintLevel;
 }

@@ -5,6 +5,7 @@ import { localizePage, t } from "../shared/i18n.ts";
 import { CLEARABLE_DATA, HISTORY_DAYS, orbitWebsiteSettings, sanitizePrivacy, SOCIAL_NETWORKS, type ClearableData, type FingerprintLevel, type OptionalList, type PrivacySettings, type SocialNetwork, type WebRtcPolicy } from "../shared/privacy.ts";
 import { ENGINE_NAMES, resolveTheme, SEARCH_ENGINE_IDS, type SearchEngine } from "../shared/settings.ts";
 import { normalizeHosts, type Message } from "../shared/shields.ts";
+import { NO_OPTIONS, sanitizeSiteOptions, type SiteOptions } from "../shared/site-options.ts";
 
 const page = document.getElementById("page")!;
 const locale = () => chrome.i18n.getUILanguage();
@@ -41,6 +42,14 @@ const OPTIONAL_CHOICES: ReadonlyArray<[OptionalList, string, string?]> = [
 ];
 
 const SOCIAL_LABELS: Record<SocialNetwork, string> = { facebook: "socialFacebook", x: "socialX", linkedin: "socialLinkedin" };
+
+function describeOptions({ blockScripts, cookies, fingerprinting }: SiteOptions): string {
+  return [
+    ...(blockScripts ? [t("scriptsBlocked")] : []),
+    ...(cookies === "allow" ? [t("cookiesAllow")] : cookies === "block" ? [t("cookiesBlock")] : []),
+    ...(fingerprinting === "default" ? [] : [t("fingerprintingIs", t({ off: "fpOff", standard: "fpStandard", strict: "fpStrict" }[fingerprinting]))]),
+  ].join(" · ");
+}
 
 function historyLabel(days: number): string {
   if (days === 0) return t("historyKeep");
@@ -102,7 +111,7 @@ function browserLink(url: string, label: string): HTMLElement {
 }
 
 async function draw(): Promise<void> {
-  const [stored, { privateSitesOff }] = await Promise.all([chrome.storage.local.get(["privacy", "sitesOff", "forgetSites"]), chrome.storage.session.get("privateSitesOff")]);
+  const [stored, { privateSitesOff, privateSiteOptions }] = await Promise.all([chrome.storage.local.get(["privacy", "sitesOff", "forgetSites", "siteOptions"]), chrome.storage.session.get(["privateSitesOff", "privateSiteOptions"])]);
   let settings = sanitizePrivacy(stored.privacy);
   const sitesOff = [
     ...normalizeHosts(stored.sitesOff).map((host) => ({ host, incognito: false })),
@@ -161,6 +170,37 @@ async function draw(): Promise<void> {
 
   const sites = section(t("sitesOffTitle"), null, siteList);
   sites.id = "sites-off";
+
+  const ownOptions = [
+    ...Object.entries(sanitizeSiteOptions(stored.siteOptions)).map(([host, options]) => ({ host, options, incognito: false })),
+    ...Object.entries(sanitizeSiteOptions(privateSiteOptions)).map(([host, options]) => ({ host, options, incognito: true })),
+  ];
+  const optionsList = ownOptions.length
+    ? h(
+        "div",
+        { class: "site-list" },
+        ...ownOptions.map(({ host, options, incognito }) =>
+          h(
+            "div",
+            { class: "site-row" },
+            h("span", {}, h("bdi", { dir: "ltr" }, host), h("small", { class: "site-private" }, [describeOptions(options), ...(incognito ? [t("sitesOffPrivate")] : [])].join(" · "))),
+            h(
+              "button",
+              {
+                type: "button",
+                class: "button quiet",
+                onclick: async () => {
+                  const message: Message = { type: "set-site-options", host, options: NO_OPTIONS, incognito };
+                  await chrome.runtime.sendMessage(message);
+                  await draw();
+                },
+              },
+              t("ownOptionsReset"),
+            ),
+          ),
+        ),
+      )
+    : h("p", { class: "notice" }, t("ownOptionsNone"));
 
   // Choices the browser carries out are shown only where it has the setting.
   const browser = orbitWebsiteSettings();
@@ -221,6 +261,7 @@ async function draw(): Promise<void> {
     section(t("historyTitle"), t("historyDetail"), radioGroup("historyDays", t("historyTitle"), historyChoices, settings.historyDays, (value) => void change({ historyDays: value }))),
     section(t("countTitle"), null, checkbox("showCount", t("countShow"), settings.showCount, (checked) => void change({ showCount: checked }))),
     sites,
+    section(t("ownOptionsTitle"), null, optionsList),
     section(
       t("updatesTitle"),
       t("updatesDetail"),

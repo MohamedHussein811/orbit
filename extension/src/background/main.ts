@@ -10,7 +10,9 @@ import { sanitizePrivacy, type OptionalList } from "../shared/privacy.ts";
 import { addBlockedHost, allowRule, blockedList, categoryOfMatch, emptyBlockedHosts, cosmeticCss, cosmeticShard, hostSuffixes, normalizeHosts, siteOf, type BlockedHosts, type Message, type SiteCosmetic, type TabState } from "../shared/shields.ts";
 import { forgetAtStartup, forgetNow, forgetSites, setForget, watchOpenTabs } from "./forget.ts";
 import { applyBrowserSettings, applyContentScripts, applyRulesets, applyWebRtc, readHidingExceptions, readPrivacy, runStartupCleanup } from "./privacy.ts";
+import { applySiteRules, privateSiteOptions, siteLevels, siteOptions } from "./site-options.ts";
 import { checkForUpdate, scheduleUpdateCheck, UPDATE_ALARM } from "./updates.ts";
+import { isDefault, optionsFor, sanitizeOptions, siteWithin, withOptions, type SiteOptions } from "../shared/site-options.ts";
 import { seedDefaultShortcuts } from "../shared/default-shortcuts.ts";
 import { browserStartup } from "../shared/search.ts";
 import { planStartup, type OpenTab } from "../shared/startup.ts";
@@ -336,13 +338,30 @@ async function setShields(host: string, enabled: boolean, incognito: boolean): P
     await chrome.storage.local.set({ sitesOff });
     await applyPersistentRules(sitesOff);
   }
-  await applyContentScripts(await readPrivacy(), await allHostsOff());
+  await applySites();
+}
+
+/** Brings everything that depends on per-site choices up to date. */
+async function applySites(): Promise<void> {
+  await applyContentScripts(await readPrivacy(), await allHostsOff(), await siteLevels());
+  await applySiteRules(await hostsOff(), await privateHostsOff());
+}
+
+async function setSiteOptions(host: string, options: SiteOptions, incognito: boolean): Promise<void> {
+  // A private window's default choice is kept only where it differs from the one of normal windows.
+  if (incognito) await chrome.storage.session.set({ privateSiteOptions: withOptions(await privateSiteOptions(), host, options, !isDefault(optionsFor(host, await siteOptions()))) });
+  else await chrome.storage.local.set({ siteOptions: withOptions(await siteOptions(), host, options) });
+  await applySites();
 }
 
 /** The switch in the Shields panel: applies the choice, then reloads the page from here, so closing
  * the panel early cannot leave the page in its old state. */
 async function switchShields(tabId: number | undefined, host: string, enabled: boolean, incognito: boolean): Promise<void> {
   await setShields(host, enabled, incognito);
+  await restartPage(tabId);
+}
+
+async function restartPage(tabId: number | undefined): Promise<void> {
   if (tabId === undefined) return;
   await clearTab(tabId);
   await showBadge(tabId, emptyCounts());
@@ -353,11 +372,11 @@ chrome.windows.onRemoved.addListener(() => {
   void (async () => {
     const windows = await chrome.windows.getAll();
     if (windows.some((window) => window.incognito)) return;
-    const { privateSitesOff } = await chrome.storage.session.get("privateSitesOff");
-    if (!normalizeHosts(privateSitesOff).length) return;
-    await chrome.storage.session.remove("privateSitesOff");
+    const [off, options] = [await privateHostsOff(), await privateSiteOptions()];
+    await chrome.storage.session.remove(["privateSitesOff", "privateSiteOptions", "privateSiteRules"]);
+    if (!off.length && !Object.keys(options).length) return;
     await applySessionRule(SESSION_PRIVATE_RULE, []);
-    await applyContentScripts(await readPrivacy(), await hostsOff());
+    await applySites();
   })();
 });
 
@@ -391,7 +410,8 @@ async function handle(message: Message): Promise<unknown> {
   switch (message.type) {
     case "tab-state": {
       await flush();
-      const [{ tabCounts, tabHosts }, regular, privateHosts, tab, forgotten] = await Promise.all([readStored(), hostsOff(), privateHostsOff(), chrome.tabs.get(message.tabId).catch(() => null), forgetSites()]);
+      const [{ tabCounts, tabHosts }, regular, privateHosts, tab, forgotten, options, privateOptions, privacy] = await Promise.all([readStored(), hostsOff(), privateHostsOff(), chrome.tabs.get(message.tabId).catch(() => null), forgetSites(), siteOptions(), privateSiteOptions(), readPrivacy()]);
+      const host = siteOf(tab?.url) ?? "";
       // Browser pages have no blocking, so nothing is listed for them.
       const web = Boolean(siteOf(tab?.url));
       const hosts = (web && tabHosts[message.tabId]) || emptyBlockedHosts();
@@ -399,12 +419,18 @@ async function handle(message: Message): Promise<unknown> {
         counts: (web && tabCounts[message.tabId]) || emptyCounts(),
         blocked: { ads: blockedList(hosts.ads), trackers: blockedList(hosts.trackers), threats: blockedList(hosts.threats) },
         sitesOff: tab?.incognito ? [...regular, ...privateHosts] : regular,
-        forget: forgottenSite(siteOf(tab?.url) ?? "", forgotten) !== null,
+        forget: forgottenSite(host, forgotten) !== null,
+        options: optionsFor(host, tab?.incognito && siteWithin(host, Object.keys(privateOptions)) ? privateOptions : options),
+        fingerprinting: privacy.fingerprinting,
       };
       return state;
     }
     case "set-shields":
       await switchShields(message.tabId, message.host, message.enabled, message.incognito);
+      return { ok: true };
+    case "set-site-options":
+      await setSiteOptions(message.host, sanitizeOptions(message.options), message.incognito);
+      await restartPage(message.tabId);
       return { ok: true };
     case "set-forget":
       await setForget(message.host, message.enabled);
@@ -422,7 +448,7 @@ async function handle(message: Message): Promise<unknown> {
       await applyWebRtc(privacy);
       await applyBrowserSettings(privacy);
       await applyRulesets(privacy);
-      await applyContentScripts(privacy, await allHostsOff());
+      await applySites();
       await refreshBadges();
       return { ok: true };
     }
@@ -440,7 +466,7 @@ async function applyAll(): Promise<void> {
   await applyWebRtc(privacy);
   await applyBrowserSettings(privacy);
   await applyRulesets(privacy);
-  await applyContentScripts(privacy, await allHostsOff());
+  await applySites();
 }
 
 /** What Orbit for Android shows for a new tab until this extension's page is registered

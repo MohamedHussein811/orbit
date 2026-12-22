@@ -131,6 +131,17 @@ body.off #shield-check {
   padding: 0 0.6rem;
 }
 
+.option select {
+  max-width: 11rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.details[hidden] {
+  display: none;
+}
+
 .option-note {
   padding: 0 0.6rem;
   color: var(--muted);
@@ -144,6 +155,10 @@ body.off #shield-check {
 .links {
   display: grid;
   padding: 0.5rem 0.5rem 0.6rem;
+}
+
+.row-button[hidden] {
+  display: none;
 }
 
 .row-button {
