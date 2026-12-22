@@ -26,5 +26,19 @@ mkdir -p out/Release
 ../tools/android/args.sh out/Release/args.gn
 out/gn/gn gen out/Release
 out/gn/gn args out/Release --list=enable_extensions_core --short || true
-ninja -C out/Release -n $TARGETS | tail -1
+# ninja names one missing source file and stops; an empty stand-in lets the list be complete.
+missing=0
+while ! plan=$(ninja -C out/Release -n $TARGETS 2>&1); do
+  file=$(sed -n "s/^ninja: error: '\([^']*\)', needed by .* missing and no known rule to make it$/\1/p" <<< "$plan")
+  if [ -z "$file" ] || [ "$missing" -ge 200 ]; then
+    tail -5 <<< "$plan"
+    exit 1
+  fi
+  echo "::error::Source file missing from the archive: $file"
+  mkdir -p "$(dirname "out/Release/$file")"
+  : > "out/Release/$file"
+  missing=$((missing + 1))
+done
+tail -1 <<< "$plan"
+test "$missing" -eq 0
 df -h .
