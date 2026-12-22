@@ -363,9 +363,10 @@ def mac_icons(src):
     with tempfile.TemporaryDirectory() as work:
         work = pathlib.Path(work)
         catalog = work / "Assets.xcassets"
-        shutil.copytree(theme / "Assets.xcassets", catalog)
-        for png in catalog.rglob("*.png"):
+        pictures = sorted((theme / "Assets.xcassets").rglob("*.png"))
+        for png in pictures:
             shutil.copyfile(FORK / "mac-icons" / f"icon_{png_width(png)}.png", png)
+        shutil.copytree(theme / "Assets.xcassets", catalog)
         # macOS 26 draws app icons from the Icon Composer file; earlier releases use the bitmaps
         # in the catalog. The arguments follow Chromium's tools/mac/icons/compile_car.py.
         icon = work / "AppIcon.icon"
@@ -392,7 +393,7 @@ def mac_icons(src):
             check=True,
         )
         shutil.copyfile(compiled / "Assets.car", theme / "Assets.car")
-    return [theme / "Assets.car"] + sorted(path for path in (theme / "AppIcon.icon").rglob("*") if path.is_file())
+    return pictures + [theme / "Assets.car"] + sorted(path for path in (theme / "AppIcon.icon").rglob("*") if path.is_file())
 
 
 def default_menu_item(src):

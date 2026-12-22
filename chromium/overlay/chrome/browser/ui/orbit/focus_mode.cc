@@ -9,8 +9,7 @@
 #include <utility>
 
 #include "base/functional/bind.h"
-#include "base/i18n/rtl.h"
-#include "base/strings/string_util.h"
+#include "base/i18n/icubridge/default_icu_locale.h"
 #include "base/time/time.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "ui/compositor/layer.h"
@@ -52,7 +51,7 @@ FocusMode* FocusMode::From(BrowserWindowInterface* browser) {
 
 // static
 std::u16string FocusMode::Label() {
-  return base::StartsWith(base::i18n::GetConfiguredLocale(), "ar")
+  return base::i18n::GetDefaultIcuLocale().language_subtag() == "ar"
              ? u"\u0648\u0636\u0639 \u0627\u0644\u062a\u0631\u0643\u064a\u0632"
              : u"Focus mode";
 }

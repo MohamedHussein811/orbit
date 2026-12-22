@@ -25,7 +25,7 @@ diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/ac
 diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
 --- a/chrome/browser/ui/browser_actions.cc
 +++ b/chrome/browser/ui/browser_actions.cc
-@@ -145,6 +145,7 @@
+@@ -144,6 +144,7 @@
  #include "chrome/browser/ui/location_bar/location_bar.h"
  #include "chrome/browser/ui/omnibox/ai_mode_page_action_controller.h"
  #include "chrome/browser/ui/orbit/focus_mode.h"
@@ -33,7 +33,7 @@ diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_ac
  #include "chrome/browser/ui/page_action/page_action_controller.h"
  #include "chrome/browser/ui/page_action/page_action_triggers.h"
  #include "chrome/browser/ui/page_info/page_info_dialog.h"
-@@ -3199,6 +3200,52 @@
+@@ -3198,6 +3199,52 @@
            .SetText(orbit::FocusMode::Label())
            .Build());
  
@@ -112,7 +112,7 @@ diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
 diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
 --- a/chrome/browser/ui/toolbar/app_menu_model.cc
 +++ b/chrome/browser/ui/toolbar/app_menu_model.cc
-@@ -74,6 +74,7 @@
+@@ -75,6 +75,7 @@
  #include "chrome/browser/ui/lens/lens_string_utils.h"
  #include "chrome/browser/ui/managed_ui.h"
  #include "chrome/browser/ui/orbit/focus_mode.h"
@@ -120,7 +120,7 @@ diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/too
  #include "chrome/browser/ui/profiles/profile_colors_util.h"
  #include "chrome/browser/ui/profiles/profile_view_utils.h"
  #include "chrome/browser/ui/safety_hub/menu_notification_service_factory.h"
-@@ -916,6 +917,20 @@
+@@ -917,6 +918,20 @@
        features::IsRoundedIconsEnabled() ? kDriveShortcutIcon
                                          : kDriveShortcutChromeRefreshOldIcon);
    SetElementIdentifierAt(GetItemCount() - 1, AppMenuModel::kCreateShortcutItem);

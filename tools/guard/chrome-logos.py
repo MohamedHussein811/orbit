@@ -3,7 +3,8 @@
 
 chrome-logos.json lists Chromium's own logo files (by content) and the outlines that draw the logo
 in vector files and icon sets. After Orbit's changes are applied, none may be left, at the listed
-path or anywhere else in the folders the browser is built from.
+path or anywhere else in the folders the browser is built from. Icons named chrome-product in an
+icon set must draw Orbit's glyph, whatever Chromium draws there.
 
   chrome-logos.py check <src> <desktop|android>
   chrome-logos.py record <desktop|android|mac> <Chromium root> <path>[:<outlines>]...
@@ -21,9 +22,11 @@ import sys
 LIST = pathlib.Path(__file__).with_name("chrome-logos.json")
 FOLDERS = ("chrome", "components", "content", "extensions", "ui", "third_party/devtools-frontend/src/front_end")
 IMAGES = (".png", ".ico", ".icns", ".webp", ".avif", ".gif", ".jpg", ".svg", ".icon", ".xml", ".json")
-VECTORS = (".svg", ".icon", ".html.ts", ".html", ".css")
+VECTORS = (".svg", ".icon", ".html.ts", ".html", ".css", "icons.ts")
 SKIP = re.compile(r"/(tests?|testdata|test_data|javatests|junit|chromeos|ash|glic/test)(/|$)|unittest")
 SHAPE_LENGTH = 60
+PRODUCT_ICON = re.compile(r'id="chrome[-_]product"[^>]*>\s*<path\b[^>]*?\sd="([^"]+)"')
+ORBIT_GLYPH = "M23.378.95A11.77511.7750"
 
 
 def compact(text):
@@ -89,7 +92,11 @@ def check(src, platform):
                     if hashlib.sha256(file.read_bytes()).hexdigest() in sizes[file.stat().st_size]:
                         found.append(f"{path}: Chromium's logo file")
                 if name.endswith(VECTORS) or (name.endswith(".xml") and "/drawable" in f"/{relative}"):
-                    text = compact(file.read_text(encoding="utf-8", errors="replace"))
+                    source_text = file.read_text(encoding="utf-8", errors="replace")
+                    if any(not compact(drawn).startswith(ORBIT_GLYPH) for drawn in PRODUCT_ICON.findall(source_text)):
+                        found.append(f"{path}: the chrome-product icon is not Orbit's")
+                        continue
+                    text = compact(source_text)
                     for shape, source in known["shapes"].items():
                         if shape in text:
                             found.append(f"{path}: draws the Chrome logo (as {source})")
