@@ -43,6 +43,15 @@ export const SEARCH_ENGINES = {
 export type SearchEngine = keyof typeof SEARCH_ENGINES;
 export const SEARCH_ENGINE_IDS = Object.keys(SEARCH_ENGINES) as SearchEngine[];
 
+export const ENGINE_NAMES: Record<Exclude<SearchEngine, "default">, string> = {
+  google: "Google",
+  duckduckgo: "DuckDuckGo",
+  bing: "Bing",
+  ecosia: "Ecosia",
+  brave: "Brave Search",
+  startpage: "Startpage",
+};
+
 /** The browser's keyword for each listed engine (see orbit-behavior.patch). */
 export const ENGINE_KEYWORDS: Record<Exclude<SearchEngine, "default">, string> = {
   google: "google.com",

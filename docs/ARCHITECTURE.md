@@ -21,7 +21,7 @@ Chromium 157 source archive (pinned version, verified)
 | Fork | `chromium/`, `tools/chromium/` | Overlay files, patches, string renaming, build stages, browser checks |
 | Design system | `tools/design/`, `chromium/DESIGN.md` | Color tokens for the browser and pages, the logo, toolbar icons |
 | Extension | `extension/` | New tab page, Shields counters and switches, privacy page, threat warning page |
-| Filter pipeline | `tools/filter-compiler.mjs`, `tools/filters.mjs` | Turns filter lists into rules. Filters with no exact equivalent are skipped and counted |
+| Filter pipeline | `extension/src/shared/filter-compiler.mjs`, `tools/filters.mjs` | Turns filter lists into rules. Filters with no exact equivalent are skipped and counted |
 
 ## Data flow
 

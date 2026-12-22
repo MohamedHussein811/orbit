@@ -1078,5 +1078,206 @@
   },
   "socialLinkedin": {
     "message": "حظر أزرار LinkedIn ومنشوراته المضمّنة"
+  },
+  "privateTitle": {
+    "message": "النوافذ الخاصة"
+  },
+  "privateDetail": {
+    "message": "خيارات للنوافذ الخاصة وحدها. إذا كانت إحداها مفتوحة عند اختيار محرك البحث فأغلق كل النوافذ الخاصة ليبدأ العمل به."
+  },
+  "privateSearchLabel": {
+    "message": "محرك البحث"
+  },
+  "privateSearchSame": {
+    "message": "مثل النوافذ الأخرى"
+  },
+  "privateAutofillLabel": {
+    "message": "عرض كلمات المرور والعناوين والبطاقات المحفوظة"
+  },
+  "siteOptions": {
+    "message": "خيارات هذا الموقع"
+  },
+  "optionScripts": {
+    "message": "حظر البرامج النصية"
+  },
+  "optionFingerprinting": {
+    "message": "بصمة المتصفح"
+  },
+  "optionCookies": {
+    "message": "ملفات الارتباط"
+  },
+  "sameAsEverywhere": {
+    "message": "الافتراضي ($1)"
+  },
+  "cookiesDefault": {
+    "message": "حظر المواقع الأخرى"
+  },
+  "cookiesAllow": {
+    "message": "السماح للكل"
+  },
+  "cookiesBlock": {
+    "message": "حظر الكل"
+  },
+  "optionsFailed": {
+    "message": "تعذّر حفظ التغيير. حاول مرة أخرى."
+  },
+  "ownOptionsTitle": {
+    "message": "مواقع لها خياراتها الخاصة"
+  },
+  "ownOptionsNone": {
+    "message": "لا توجد مواقع لها خيارات خاصة. اضبطها من زر الدروع وأنت في الموقع."
+  },
+  "ownOptionsReset": {
+    "message": "إعادة الضبط"
+  },
+  "scriptsBlocked": {
+    "message": "البرامج النصية محظورة"
+  },
+  "fingerprintingIs": {
+    "message": "بصمة المتصفح: $1"
+  },
+  "reportSite": {
+    "message": "الإبلاغ عن موقع معطّل"
+  },
+  "pickElement": {
+    "message": "إخفاء عنصر في هذه الصفحة"
+  },
+  "pickHint": {
+    "message": "اختر ما تريد إخفاءه في هذه الصفحة."
+  },
+  "pickOne": {
+    "message": "سيُخفى عنصر واحد."
+  },
+  "pickMany": {
+    "message": "عدد العناصر التي ستُخفى: $1."
+  },
+  "pickLarger": {
+    "message": "أكبر"
+  },
+  "pickSmaller": {
+    "message": "أصغر"
+  },
+  "pickSimilar": {
+    "message": "والعناصر المشابهة أيضًا"
+  },
+  "pickHide": {
+    "message": "إخفاء"
+  },
+  "showHidden": {
+    "message": "إظهار العناصر المخفية مجددًا ($1)"
+  },
+  "hiddenTitle": {
+    "message": "العناصر المخفية"
+  },
+  "hiddenNone": {
+    "message": "لا شيء مخفي. اختر «إخفاء عنصر في هذه الصفحة» من زر الدروع وأنت في الموقع."
+  },
+  "hiddenPrivate": {
+    "message": "إخفاؤها في النوافذ الخاصة أيضًا"
+  },
+  "hiddenShow": {
+    "message": "إظهار مجددًا"
+  },
+  "cookiesAre": {
+    "message": "ملفات الارتباط: $1"
+  },
+  "listedTitle": {
+    "message": "صفحة مدرجة في قائمة حظر"
+  },
+  "listedExplain": {
+    "message": "هذا العنوان مدرج في قائمة عامة لمواقع الإعلانات والتتبّع. قد يكون دوره مجرد تحويلك إلى صفحة أخرى. يمكنك الرجوع، أو المتابعة إذا كنت تثق به."
+  },
+  "warnTracking": {
+    "message": "التنبيه قبل فتح موقع تتبّع معروف"
+  },
+  "recapOpen": {
+    "message": "عرض الملخّص"
+  },
+  "recapTitle": {
+    "message": "ما حظرته الدروع"
+  },
+  "recapDetail": {
+    "message": "يحتفظ Orbit بمجموع واحد لكل يوم على هذا الجهاز، ولا يحتفظ أبدًا بالمواقع أو العناوين التي جاء منها الحظر."
+  },
+  "recapSince": {
+    "message": "محظور منذ $1"
+  },
+  "recapPerDay": {
+    "message": "نحو $1 في اليوم."
+  },
+  "recapBusiest": {
+    "message": "أكثر الأيام: $1، وفيه $2."
+  },
+  "customTitle": {
+    "message": "مرشّحاتك الخاصة"
+  },
+  "customDetail": {
+    "message": "تُكتب بالطريقة التي تستخدمها أدوات حظر الإعلانات مثل uBlock Origin وAdblock Plus. تعمل مرشّحاتك إلى جانب قوائم Orbit، وفي النوافذ الخاصة أيضًا."
+  },
+  "customOwn": {
+    "message": "المرشّحات، واحد في كل سطر"
+  },
+  "customUnsupported": {
+    "message": "غير مستخدمة لأن المتصفح لا يملك طريقة لتطبيقها: $1"
+  },
+  "customLists": {
+    "message": "قوائم ترشيح حسب العنوان"
+  },
+  "customListsDetail": {
+    "message": "ينزّل Orbit كل قائمة من عنوانها ويتحقق من تغيّرها كل بضعة أيام. تحدد القائمة ما يُحظر ويُخفى في كل المواقع، فلا تضف إلا القوائم التي تثق بها."
+  },
+  "customAddress": {
+    "message": "عنوان قائمة الترشيح"
+  },
+  "customAdd": {
+    "message": "إضافة القائمة"
+  },
+  "customUpdate": {
+    "message": "التحديث الآن"
+  },
+  "customRemove": {
+    "message": "إزالة"
+  },
+  "customFilters": {
+    "message": "عدد المرشّحات: $1"
+  },
+  "customUpdated": {
+    "message": "آخر تحديث $1"
+  },
+  "customFailed": {
+    "message": "تعذّر آخر تحديث، وتُستخدم هذه النسخة"
+  },
+  "customOver": {
+    "message": "لم تُطبّق لأن المتصفح لا يتسع لها أو لا يستطيع تطبيقها: $1"
+  },
+  "customWorking": {
+    "message": "جارٍ التطبيق…"
+  },
+  "customErrorAddress": {
+    "message": "هذا ليس عنوان ويب آمنًا. يجب أن يبدأ بـ https://"
+  },
+  "customErrorKnown": {
+    "message": "هذه القائمة موجودة بالفعل."
+  },
+  "customErrorFetch": {
+    "message": "تعذّر تنزيل القائمة."
+  },
+  "customErrorFormat": {
+    "message": "لا توجد مرشّحات في هذا العنوان."
+  },
+  "customErrorSize": {
+    "message": "الحجم أكبر من المسموح."
+  },
+  "customErrorOther": {
+    "message": "لم يقبل المتصفح هذه المرشّحات. لم يتغيّر شيء."
+  },
+  "shieldsName": {
+    "message": "الدروع"
+  },
+  "shieldsStateOn": {
+    "message": "تعمل، والمحظور في هذه الصفحة: $1"
+  },
+  "shieldsStateOff": {
+    "message": "متوقفة في هذا الموقع"
   }
 }

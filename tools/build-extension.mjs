@@ -18,7 +18,7 @@ function copySources(from, to) {
     const source = path.join(from, entry.name);
     if (entry.isDirectory()) {
       copySources(source, path.join(to, entry.name));
-    } else if (entry.name.endsWith(".d.ts")) {
+    } else if (/\.d\.m?ts$/.test(entry.name)) {
       continue;
     } else if (entry.name.endsWith(".ts")) {
       const stripped = stripTypeScriptTypes(fs.readFileSync(source, "utf8"), { mode: "strip" });

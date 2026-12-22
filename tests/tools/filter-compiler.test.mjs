@@ -1,8 +1,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALLOW_ID_BASE, compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compileParams, compilePopups, compileScriptlets, cosmeticShard, isPortableRegex, parseFilter, scriptletArgs } from "../../tools/filter-compiler.mjs";
-import { preprocess } from "../../tools/filters.mjs";
+import { ALLOW_ID_BASE, compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compilePages, compileParams, compilePopups, compileScriptlets, cosmeticShard, isPortableRegex, parseFilter, preprocess, scriptletArgs } from "../../extension/src/shared/filter-compiler.mjs";
 
 const one = (line) => {
   const { rules } = compileFilters([line]);
@@ -71,10 +70,20 @@ test("a document exception allows the whole page", () => {
   assert.deepEqual(rule.condition.resourceTypes, ["main_frame", "sub_frame"]);
 });
 
-test("$all also blocks page loads", () => {
-  const rule = one("||malware.example^$all");
-  assert.ok(rule.condition.resourceTypes.includes("main_frame"));
-  assert.ok(rule.condition.resourceTypes.includes("script"));
+test("$all sends page loads to the warning page and blocks the rest", () => {
+  const { rules } = compileFilters(["||malware.example^$all"]);
+  const [page, rest] = [rules.find((rule) => rule.action.type === "redirect"), rules.find((rule) => rule.action.type === "block")];
+  assert.equal(rules.length, 2);
+  assert.deepEqual(page.condition.resourceTypes, ["main_frame"]);
+  assert.equal(page.action.redirect.extensionPath, "/blocked/blocked.html?listed");
+  assert.equal(page.priority, rest.priority);
+  assert.ok(rest.condition.resourceTypes.includes("script") && !rest.condition.resourceTypes.includes("main_frame"));
+});
+
+test("plain host filters give the pages to warn about", () => {
+  const { rules, stats } = compilePages(["||track.example^\n||a.example^$third-party\n||b.example/path\n||track.example^\n@@||c.example^\n||pixel.example^"]);
+  assert.equal(stats.hosts, 2);
+  assert.deepEqual(rules[0].condition, { requestDomains: ["pixel.example", "track.example"], resourceTypes: ["main_frame"] });
 });
 
 test("$document on a block rule blocks the page", () => {

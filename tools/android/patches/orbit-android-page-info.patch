@@ -1,0 +1,86 @@
+diff --git a/chrome/android/chrome_java_resources.gni b/chrome/android/chrome_java_resources.gni
+--- a/chrome/android/chrome_java_resources.gni
++++ b/chrome/android/chrome_java_resources.gni
+@@ -274,6 +274,7 @@
+   "java/res/drawable/gesture_user_education_iph_triangle_background.xml",
+   "java/res/drawable/google_pay_with_divider.xml",
+   "java/res/drawable/gray_shield.xml",
++  "java/res/drawable/orbit_shields_24dp.xml",
+   "java/res/drawable/ic_account_balance.xml",
+   "java/res/drawable/ic_add_box_rounded_corner.xml",
+   "java/res/drawable/ic_add_round_20dp.xml",
+diff --git a/chrome/android/java/res/drawable/orbit_shields_24dp.xml b/chrome/android/java/res/drawable/orbit_shields_24dp.xml
+--- a/chrome/android/java/res/drawable/orbit_shields_24dp.xml
++++ b/chrome/android/java/res/drawable/orbit_shields_24dp.xml
+@@ -0,0 +1,17 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++Copyright 2026 NovaTech
++Use of this source code is governed by a BSD-style license that can be
++found in the LICENSE file.
++-->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="20"
++    android:viewportHeight="20">
++    <path
++        android:strokeColor="@android:color/white"
++        android:strokeWidth="1.5"
++        android:strokeLineJoin="round"
++        android:pathData="M10,3.5L15.5,5.5V9.75C15.5,13.1 13.2,15.6 10,16.5C6.8,15.6 4.5,13.1 4.5,9.75V5.5Z"/>
++</vector>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/page_info/ChromePageInfoControllerDelegate.java b/chrome/android/java/src/org/chromium/chrome/browser/page_info/ChromePageInfoControllerDelegate.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/page_info/ChromePageInfoControllerDelegate.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/page_info/ChromePageInfoControllerDelegate.java
+@@ -48,6 +48,7 @@
+ import org.chromium.chrome.browser.tab.Tab;
+ import org.chromium.chrome.browser.tab.TabUtils;
+ import org.chromium.chrome.browser.tabmodel.TabCreator;
++import org.chromium.chrome.browser.toolbar.extensions.OrbitShieldsButton;
+ import org.chromium.chrome.browser.ui.favicon.FaviconHelper;
+ import org.chromium.chrome.browser.util.ChromeAccessibilityUtil;
+ import org.chromium.components.browser_ui.settings.SettingsNavigation;
+@@ -285,8 +286,10 @@
+             PageInfoMainController mainController, ViewGroup rowWrapper) {
+         Collection<PageInfoSubpageController> controllers = new ArrayList<>();
+ 
+-        // Add history row.
+         final Tab tab = TabUtils.fromWebContents(mWebContents);
++        addShieldsRow(mainController, rowWrapper, tab);
++
++        // Add history row.
+         var historyRow = new PageInfoRowView(rowWrapper.getContext(), null);
+         historyRow.setId(PageInfoHistoryController.HISTORY_ROW_ID);
+         rowWrapper.addView(historyRow);
+@@ -332,6 +335,30 @@
+         return controllers;
+     }
+ 
++    /** What Orbit Shields does on this page, with a way to its panel. */
++    private void addShieldsRow(
++            PageInfoMainController mainController, ViewGroup rowWrapper, @Nullable Tab tab) {
++        OrbitShieldsButton shields =
++                tab == null ? null : OrbitShieldsButton.from(tab.getWindowAndroid());
++        if (shields == null) return;
++        String status = shields.getStatus(mWebContents);
++        if (status == null) return;
++        int endOfName = status.indexOf('\n');
++        if (endOfName < 0) return;
++
++        PageInfoRowView.ViewParams rowParams = new PageInfoRowView.ViewParams();
++        rowParams.visible = true;
++        rowParams.title = status.substring(0, endOfName);
++        rowParams.subtitle = status.substring(endOfName + 1);
++        rowParams.iconResId = R.drawable.orbit_shields_24dp;
++        Runnable openPanel = shields::openPanel;
++        rowParams.clickCallback =
++                () -> ((PageInfoController) mainController).runAfterDismiss(openPanel);
++        var shieldsRow = new PageInfoRowView(rowWrapper.getContext(), null);
++        shieldsRow.setParams(rowParams);
++        rowWrapper.addView(shieldsRow);
++    }
++
+     /** {@inheritDoc} */
+     @Override
+     public CookieControlsBridge createCookieControlsBridge(CookieControlsObserver observer) {

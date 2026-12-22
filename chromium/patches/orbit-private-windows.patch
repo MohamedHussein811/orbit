@@ -1,0 +1,243 @@
+diff --git a/chrome/browser/extensions/pref_mapping.cc b/chrome/browser/extensions/pref_mapping.cc
+--- a/chrome/browser/extensions/pref_mapping.cc
++++ b/chrome/browser/extensions/pref_mapping.cc
+@@ -12,6 +12,7 @@
+ #include "base/strings/stringprintf.h"
+ #include "chrome/browser/prefetch/pref_names.h"
+ #include "chrome/browser/preloading/preloading_prefs.h"
++#include "chrome/browser/search_engines/orbit_private_search_factory.h"
+ #include "chrome/common/pref_names.h"
+ #include "components/autofill/core/common/autofill_prefs.h"
+ #include "components/content_settings/core/common/pref_names.h"
+@@ -87,6 +88,10 @@
+      APIPermissionID::kPrivacy, APIPermissionID::kPrivacy},
+     {"orbitDirectLinks", prefs::kOrbitDirectLinks, APIPermissionID::kPrivacy,
+      APIPermissionID::kPrivacy},
++    {"orbitPrivateSearchEngine", orbit::kPrivateSearchEnginePref,
++     APIPermissionID::kPrivacy, APIPermissionID::kPrivacy},
++    {"orbitPrivateAutofill", autofill::prefs::kOrbitAutofillInPrivateWindows,
++     APIPermissionID::kPrivacy, APIPermissionID::kPrivacy},
+     {"orbitHideLanguages", prefs::kOrbitHideLanguages,
+      APIPermissionID::kPrivacy, APIPermissionID::kPrivacy},
+     {"orbitBlockRecall", prefs::kOrbitBlockRecall, APIPermissionID::kPrivacy,
+diff --git a/chrome/browser/password_manager/chrome_password_manager_client.cc b/chrome/browser/password_manager/chrome_password_manager_client.cc
+--- a/chrome/browser/password_manager/chrome_password_manager_client.cc
++++ b/chrome/browser/password_manager/chrome_password_manager_client.cc
+@@ -76,6 +76,7 @@
+ #include "components/autofill/core/browser/integrators/password_manager/password_manager_autofill_helper_delegate.h"
+ #include "components/autofill/core/browser/logging/log_manager.h"
+ #include "components/autofill/core/browser/logging/log_router.h"
++#include "components/autofill/core/common/autofill_prefs.h"
+ #include "components/autofill/core/common/autofill_util.h"
+ #include "components/autofill/core/common/mojom/autofill_types.mojom-shared.h"
+ #include "components/autofill/core/common/password_generation_util.h"
+@@ -377,6 +378,13 @@
+     return false;
+   }
+ 
++  // Orbit: private windows offer nothing when the person turned that off.
++  if (profile->IsOffTheRecord() &&
++      !profile->GetOriginalProfile()->GetPrefs()->GetBoolean(
++          autofill::prefs::kOrbitAutofillInPrivateWindows)) {
++    return false;
++  }
++
+   // Filling is impossible if password store in unavailable.
+   if (!GetProfilePasswordStore()) {
+     return false;
+diff --git a/chrome/browser/search_engines/BUILD.gn b/chrome/browser/search_engines/BUILD.gn
+--- a/chrome/browser/search_engines/BUILD.gn
++++ b/chrome/browser/search_engines/BUILD.gn
+@@ -11,6 +11,7 @@
+   public = [
+     "ai_mode_button_service_factory.h",
+     "chrome_template_url_service_client.h",
++    "orbit_private_search_factory.h",
+     "template_url_fetcher_factory.h",
+     "template_url_prepopulate_data_resolver_factory.h",
+     "template_url_service_factory.h",
+@@ -20,6 +21,7 @@
+   sources = [
+     "ai_mode_button_service_factory.cc",
+     "chrome_template_url_service_client.cc",
++    "orbit_private_search_factory.cc",
+     "template_url_fetcher_factory.cc",
+     "template_url_prepopulate_data_resolver_factory.cc",
+     "template_url_service_factory.cc",
+diff --git a/chrome/browser/search_engines/template_url_service_factory.cc b/chrome/browser/search_engines/template_url_service_factory.cc
+--- a/chrome/browser/search_engines/template_url_service_factory.cc
++++ b/chrome/browser/search_engines/template_url_service_factory.cc
+@@ -19,6 +19,7 @@
+ #include "chrome/browser/regional_capabilities/regional_capabilities_service_factory.h"
+ #include "chrome/browser/search_engine_choice/search_engine_choice_service_factory.h"
+ #include "chrome/browser/search_engines/chrome_template_url_service_client.h"
++#include "chrome/browser/search_engines/orbit_private_search_factory.h"
+ #include "chrome/browser/search_engines/template_url_prepopulate_data_resolver_factory.h"
+ #include "chrome/browser/search_engines/ui_thread_search_terms_data.h"
+ #include "chrome/browser/webdata_services/web_data_service_factory.h"
+@@ -45,6 +46,10 @@
+   TRACE_EVENT(TRACE_DISABLED_BY_DEFAULT("loading"),
+               "TemplateURLServiceFactory::GetForProfile");
+ 
++  if (TemplateURLService* engines =
++          orbit::PrivateSearchFactory::GetForProfile(profile)) {
++    return engines;
++  }
+   return static_cast<TemplateURLService*>(
+       GetInstance()->GetServiceForBrowserContext(profile, true));
+ }
+@@ -105,6 +110,7 @@
+   DependsOn(search_engines::SearchEngineChoiceServiceFactory::GetInstance());
+   DependsOn(TemplateURLPrepopulateData::ResolverFactory::GetInstance());
+   DependsOn(HistoryServiceFactory::GetInstance());
++  DependsOn(orbit::PrivateSearchFactory::GetInstance());
+   DependsOn(WebDataServiceFactory::GetInstance());
+ }
+ 
+diff --git a/chrome/browser/ui/autofill/chrome_autofill_client.cc b/chrome/browser/ui/autofill/chrome_autofill_client.cc
+--- a/chrome/browser/ui/autofill/chrome_autofill_client.cc
++++ b/chrome/browser/ui/autofill/chrome_autofill_client.cc
+@@ -262,6 +262,13 @@
+ 
+ namespace {
+ 
++// Orbit: private windows offer nothing when the person turned that off.
++bool IsTurnedOffInPrivateWindow(Profile* profile) {
++  return profile->IsOffTheRecord() &&
++         !profile->GetOriginalProfile()->GetPrefs()->GetBoolean(
++             prefs::kOrbitAutofillInPrivateWindows);
++}
++
+ AutoselectFirstSuggestion ShouldAutofillPopupAutoselectFirstSuggestion(
+     AutofillSuggestionTriggerSource source) {
+   return AutoselectFirstSuggestion(
+@@ -1076,6 +1083,9 @@
+ }
+ 
+ bool ChromeAutofillClient::IsAutofillEnabled() const {
++  if (IsTurnedOffInPrivateWindow(GetProfile())) {
++    return false;
++  }
+   if (IsAutofillProfileEnabled() || AutofillClient::GetPaymentsAutofillClient()
+                                         ->IsAutofillPaymentMethodsEnabled()) {
+     return true;
+@@ -1096,6 +1106,9 @@
+ }
+ 
+ bool ChromeAutofillClient::IsAutofillProfileEnabled() const {
++  if (IsTurnedOffInPrivateWindow(GetProfile())) {
++    return false;
++  }
+   if (!prefs::IsAutofillProfileEnabled(GetPrefs())) {
+     return false;
+   }
+@@ -1118,7 +1131,8 @@
+ }
+ 
+ bool ChromeAutofillClient::IsAutocompleteEnabled() const {
+-  return prefs::IsAutocompleteEnabled(GetPrefs());
++  return !IsTurnedOffInPrivateWindow(GetProfile()) &&
++         prefs::IsAutocompleteEnabled(GetPrefs());
+ }
+ 
+ bool ChromeAutofillClient::IsWalletPublicPassStorageEnabled() const {
+diff --git a/chrome/common/extensions/api/privacy.json b/chrome/common/extensions/api/privacy.json
+--- a/chrome/common/extensions/api/privacy.json
++++ b/chrome/common/extensions/api/privacy.json
+@@ -164,6 +164,16 @@
+             "value": ["orbitDirectLinks", {"type":"boolean"}],
+             "description": "If enabled, Orbit opens the page a known tracking redirect leads to without contacting the tracker. The value of this preference is of type boolean, and the default value is <code>true</code>."
+           },
++          "orbitPrivateSearchEngine": {
++            "$ref": "types.ChromeSetting",
++            "value": ["orbitPrivateSearchEngine", {"type":"string"}],
++            "description": "The keyword of the search engine private windows use, or an empty string for the one other windows use. The value of this preference is of type string, and the default value is an empty string."
++          },
++          "orbitPrivateAutofill": {
++            "$ref": "types.ChromeSetting",
++            "value": ["orbitPrivateAutofill", {"type":"boolean"}],
++            "description": "If enabled, private windows offer saved passwords, addresses, cards and earlier form entries. The value of this preference is of type boolean, and the default value is <code>true</code>."
++          },
+           "orbitHideLanguages": {
+             "$ref": "types.ChromeSetting",
+             "value": ["orbitHideLanguages", {"type":"boolean"}],
+diff --git a/components/autofill/core/common/autofill_prefs.cc b/components/autofill/core/common/autofill_prefs.cc
+--- a/components/autofill/core/common/autofill_prefs.cc
++++ b/components/autofill/core/common/autofill_prefs.cc
+@@ -67,6 +67,8 @@
+ }  // namespace
+ 
+ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
++  registry->RegisterBooleanPref(kOrbitAutofillInPrivateWindows, true);
++
+   // Synced prefs. Used for cross-device choices, e.g., credit card Autofill.
+   registry->RegisterBooleanPref(
+       kAutofillProfileEnabled, true,
+diff --git a/components/autofill/core/common/autofill_prefs.h b/components/autofill/core/common/autofill_prefs.h
+--- a/components/autofill/core/common/autofill_prefs.h
++++ b/components/autofill/core/common/autofill_prefs.h
+@@ -147,6 +147,10 @@
+ // Boolean that is true if Autofill is enabled and allowed to save profile data.
+ // Do not get/set the value of this pref directly. Use provided getter/setter.
+ inline constexpr char kAutofillProfileEnabled[] = "autofill.profile_enabled";
++// Orbit: whether private windows offer saved passwords, addresses, cards and
++// earlier form entries.
++inline constexpr char kOrbitAutofillInPrivateWindows[] =
++    "orbit.autofill_in_private_windows";
+ // The opt-ins for Sync Transport features for each client.
+ inline constexpr char kAutofillSyncTransportOptIn[] =
+     "autofill.sync_transport_opt_ins";
+diff --git a/components/search_engines/template_url_service.cc b/components/search_engines/template_url_service.cc
+--- a/components/search_engines/template_url_service.cc
++++ b/components/search_engines/template_url_service.cc
+@@ -1847,6 +1847,10 @@
+   // the destructor.
+   load_handle_ = 0;
+ 
++  if (never_save_) {
++    web_data_service_ = nullptr;
++  }
++
+   if (!result) {
+     // Results are null if the database went away or (most likely) wasn't
+     // loaded.
+@@ -1897,7 +1901,8 @@
+     }
+     visits_to_add_.clear();
+ 
+-    if (updated_keywords_metadata.HasBuiltinKeywordData()) {
++    if (web_data_service_ &&
++        updated_keywords_metadata.HasBuiltinKeywordData()) {
+       web_data_service_->SetBuiltinKeywordDataVersion(
+           updated_keywords_metadata.builtin_keyword_data_version);
+       web_data_service_->SetBuiltinKeywordCountry(
+@@ -1909,7 +1914,7 @@
+           updated_keywords_metadata.prepopulated_engines_migration_state);
+     }
+ 
+-    if (updated_keywords_metadata.HasStarterPackData()) {
++    if (web_data_service_ && updated_keywords_metadata.HasStarterPackData()) {
+       web_data_service_->SetStarterPackKeywordVersion(
+           updated_keywords_metadata.starter_pack_version);
+     }
+diff --git a/components/search_engines/template_url_service.h b/components/search_engines/template_url_service.h
+--- a/components/search_engines/template_url_service.h
++++ b/components/search_engines/template_url_service.h
+@@ -558,6 +558,9 @@
+   // Whether or not the keywords have been loaded.
+   bool loaded() const { return loaded_; }
+ 
++  // Orbit: keeps changes in memory, out of the database the keywords come from.
++  void set_never_save() { never_save_ = true; }
++
+   // Notification that the keywords have been loaded.
+   // This is invoked from WebDataService, and should not be directly
+   // invoked.
+@@ -967,6 +970,7 @@
+   // ---------- Dependencies on other components ------------------------------
+   // Service used to store entries.
+   scoped_refptr<KeywordWebDataService> web_data_service_;
++  bool never_save_ = false;
+ 
+   std::unique_ptr<TemplateURLServiceClient> client_;
+ 

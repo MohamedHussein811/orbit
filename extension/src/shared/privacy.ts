@@ -1,5 +1,7 @@
 // Privacy choices, normalized on read so bad data falls back to the protective default.
 
+import { SEARCH_ENGINE_IDS, type SearchEngine } from "./settings.ts";
+
 export const FINGERPRINT_LEVELS = ["off", "standard", "strict"] as const;
 export type FingerprintLevel = (typeof FINGERPRINT_LEVELS)[number];
 
@@ -35,16 +37,24 @@ export interface PrivacySettings {
   leaveAmp: boolean;
   /** Opens the page a known tracking redirect leads to without contacting the tracker. */
   directLinks: boolean;
+  /** Warns before a known tracking site opens as a page. */
+  warnTracking: boolean;
   /** Takes tracking parameters out of an address a page copies. */
   cleanCopied: boolean;
   /** Keeps pages out of Microsoft Recall, on Windows. */
   blockRecall: boolean;
+  /** Search engine of private windows; "default" is the one other windows use. */
+  privateSearch: SearchEngine;
+  /** Offers saved passwords, addresses, cards and form entries in private windows. */
+  privateAutofill: boolean;
+  /** Hides the elements picked in normal windows in private windows too. */
+  privateHides: boolean;
   /** Shows how many items Shields blocked on its button. */
   showCount: boolean;
 }
 
 export function defaultPrivacy(): PrivacySettings {
-  return { version: 1, fingerprinting: "standard", webrtc: "default_public_interface_only", clearOnStart: [], historyDays: 0, checkUpdates: true, threats: true, optional: [], blockedSocial: [], leaveAmp: true, directLinks: true, cleanCopied: true, blockRecall: true, showCount: true };
+  return { version: 1, fingerprinting: "standard", webrtc: "default_public_interface_only", clearOnStart: [], historyDays: 0, checkUpdates: true, threats: true, optional: [], blockedSocial: [], leaveAmp: true, directLinks: true, warnTracking: false, cleanCopied: true, blockRecall: true, privateSearch: "default", privateAutofill: true, privateHides: true, showCount: true };
 }
 
 /** The known items of a stored list, each once and in their usual order. */
@@ -67,10 +77,30 @@ export function sanitizePrivacy(raw: unknown): PrivacySettings {
     blockedSocial: listed(SOCIAL_NETWORKS, source.blockedSocial),
     leaveAmp: source.leaveAmp !== false,
     directLinks: source.directLinks !== false,
+    warnTracking: source.warnTracking === true,
     cleanCopied: source.cleanCopied !== false,
     blockRecall: source.blockRecall !== false,
+    privateSearch: SEARCH_ENGINE_IDS.includes(source.privateSearch as SearchEngine) ? (source.privateSearch as SearchEngine) : "default",
+    privateAutofill: source.privateAutofill !== false,
+    privateHides: source.privateHides !== false,
     showCount: source.showCount !== false,
   };
+}
+
+/** Settings Orbit adds to the browser's privacy API. Another browser, or an older Orbit, lacks them. */
+export interface OrbitWebsiteSettings {
+  orbitDirectLinks: boolean;
+  orbitHideLanguages: boolean;
+  orbitBlockRecall: boolean;
+  orbitCleanCopiedLinks: boolean;
+  orbitPrivateSearchEngine: string;
+  orbitPrivateAutofill: boolean;
+}
+
+type OrbitSettings = { [Name in keyof OrbitWebsiteSettings]?: chrome.types.ChromeSetting<OrbitWebsiteSettings[Name]> };
+
+export function orbitWebsiteSettings(): OrbitSettings {
+  return chrome.privacy.websites as typeof chrome.privacy.websites & OrbitSettings;
 }
 
 /** The options object for chrome.browsingData.remove. */
