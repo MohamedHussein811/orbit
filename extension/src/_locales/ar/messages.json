@@ -1279,5 +1279,143 @@
   },
   "shieldsStateOff": {
     "message": "متوقفة في هذا الموقع"
+  },
+  "workspacesTitle": {
+    "message": "مساحات العمل"
+  },
+  "workspacesIntro": {
+    "message": "احفظ النوافذ وعلامات التبويب المفتوحة، وافتحها من جديد لاحقًا. تبقى محفوظة على هذا الجهاز."
+  },
+  "workspacesEmpty": {
+    "message": "لا توجد مساحات عمل محفوظة بعد."
+  },
+  "workspaceName": {
+    "message": "الاسم"
+  },
+  "workspaceSave": {
+    "message": "حفظ النوافذ المفتوحة"
+  },
+  "workspaceOpenNow": {
+    "message": "المفتوح الآن: $1"
+  },
+  "workspaceNothing": {
+    "message": "لا توجد صفحات مفتوحة لحفظها."
+  },
+  "workspaceSize": {
+    "message": "النوافذ: $1. علامات التبويب: $2."
+  },
+  "workspaceSaved": {
+    "message": "حُفظت في $1."
+  },
+  "workspaceSavedNow": {
+    "message": "حُفظت «$1»."
+  },
+  "workspaceOpen": {
+    "message": "فتح"
+  },
+  "workspaceSwitch": {
+    "message": "فتح وإغلاق النوافذ الأخرى"
+  },
+  "workspaceReplace": {
+    "message": "استبدال بالنوافذ المفتوحة"
+  },
+  "workspaceReplaced": {
+    "message": "تحتوي «$1» الآن على النوافذ المفتوحة."
+  },
+  "workspaceRename": {
+    "message": "إعادة التسمية"
+  },
+  "workspaceDelete": {
+    "message": "حذف"
+  },
+  "workspaceDeleted": {
+    "message": "حُذفت «$1»."
+  },
+  "workspaceTabs": {
+    "message": "عرض علامات التبويب"
+  },
+  "workspaceOpening": {
+    "message": "جارٍ الفتح…"
+  },
+  "workspaceOpened": {
+    "message": "فُتحت «$1»."
+  },
+  "workspaceRefused": {
+    "message": "تم الفتح. صفحات لا يمكن للمتصفح فتحها من جديد: $1."
+  },
+  "workspaceFailed": {
+    "message": "لم تُفتح مساحة العمل هذه."
+  },
+  "undo": {
+    "message": "تراجع"
+  },
+  "archiveTitle": {
+    "message": "الصفحات المفقودة"
+  },
+  "archiveDetail": {
+    "message": "عندما لا تعود الصفحة موجودة، يعرض Orbit البحث عن نسخة محفوظة في أرشيف الإنترنت (Wayback Machine). لا يُرسَل شيء قبل أن تطلب النسخة."
+  },
+  "archiveOffer": {
+    "message": "عرض نسخة محفوظة"
+  },
+  "archiveCard": {
+    "message": "هذه الصفحة مفقودة"
+  },
+  "archiveCardDetail": {
+    "message": "قد توجد نسخة محفوظة في Wayback Machine. البحث عنها يرسل عنوان هذه الصفحة إلى archive.org."
+  },
+  "archiveLook": {
+    "message": "البحث عن نسخة"
+  },
+  "archiveClose": {
+    "message": "لا، شكرًا"
+  },
+  "archiveNever": {
+    "message": "عدم عرض هذا مرة أخرى"
+  },
+  "readerView": {
+    "message": "وضع القراءة"
+  },
+  "readerNone": {
+    "message": "لم يُعثر على مقال في هذه الصفحة."
+  },
+  "readerClose": {
+    "message": "إغلاق وضع القراءة"
+  },
+  "readerLook": {
+    "message": "النص والألوان"
+  },
+  "readerTime": {
+    "message": "مدة القراءة: $1 د"
+  },
+  "readerSmaller": {
+    "message": "نص أصغر"
+  },
+  "readerLarger": {
+    "message": "نص أكبر"
+  },
+  "readerAuto": {
+    "message": "تلقائي"
+  },
+  "readerLight": {
+    "message": "فاتح"
+  },
+  "readerSepia": {
+    "message": "بيج"
+  },
+  "readerDark": {
+    "message": "داكن"
+  },
+  "readerSans": {
+    "message": "خط بسيط"
+  },
+  "readerSerif": {
+    "message": "خط كلاسيكي"
+  },
+  "readerAlways": {
+    "message": "فتح كل مقال في وضع القراءة"
+  },
+  "readerNotHere": {
+    "message": "ليس في $1"
   }
 }

@@ -139,6 +139,14 @@ async function main(): Promise<void> {
     document.body.classList.add("off");
     return;
   }
+  const reader = byId<HTMLButtonElement>("reader");
+  reader.hidden = false;
+  reader.addEventListener("click", async () => {
+    reader.disabled = true;
+    const reply = (await chrome.runtime.sendMessage({ type: "open-reader", tabId } satisfies Message).catch(() => undefined)) as { found?: boolean } | undefined;
+    if (reply?.found) return window.close();
+    byId("reader-note").textContent = t("readerNone");
+  });
   if (!tab.incognito) showForget(host, state.forget);
   const off = state.sitesOff.includes(host);
   if (!off) showOptions(tab, host, state);

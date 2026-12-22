@@ -1,0 +1,189 @@
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -227,7 +227,8 @@
+   // Orbit's switches for tabs in Settings > Appearance.
+   for (const char* name :
+        {prefs::kOrbitTabCloseButtons, prefs::kOrbitTabMiddleClickCloses,
+-        prefs::kOrbitTabSpeakerMutes, prefs::kOrbitTabStripScrolls}) {
++        prefs::kOrbitTabSpeakerMutes, prefs::kOrbitTabStripScrolls,
++        prefs::kOrbitPinnedTabsFollow}) {
+     (*s_allowlist)[name] = settings_api::PrefType::kBoolean;
+   }
+ 
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -2174,6 +2174,7 @@
+   registry->RegisterBooleanPref(prefs::kOrbitTabCloseButtons, true);
+   registry->RegisterBooleanPref(prefs::kOrbitTabMiddleClickCloses, true);
+   registry->RegisterBooleanPref(prefs::kOrbitTabSpeakerMutes, true);
++  registry->RegisterBooleanPref(prefs::kOrbitPinnedTabsFollow, false);
+   for (const char* row : prefs::kOrbitMenuRows) {
+     registry->RegisterBooleanPref(std::string(prefs::kOrbitMenuPrefPrefix) + row,
+                                   true);
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -243,6 +243,12 @@
+         pref-key="orbit.tabs.speaker_mutes" label="$i18n{orbitTabSpeakerMutes}">
+     </settings-toggle-button>
+ 
++    <settings-toggle-button class="hr" id="orbitPinnedTabsFollow"
++        pref-key="orbit.tabs.pinned_follow"
++        label="$i18n{orbitPinnedTabsFollow}"
++        sub-label="$i18n{orbitPinnedTabsFollowNote}">
++    </settings-toggle-button>
++
+     ${this.showCtrlTabMru_ ? html`
+       <settings-toggle-button class="hr" id="ctrlTabMru"
+           pref-key="browser.ctrl_tab_mru" label="$i18n{ctrlTabMru}">
+diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
+--- a/chrome/browser/ui/tabs/BUILD.gn
++++ b/chrome/browser/ui/tabs/BUILD.gn
+@@ -441,6 +441,7 @@
+       "horizontal_tab_strip_metrics.h",
+       "hover_tab_selector.h",
+       "new_tab_grouping_user_data.h",
++      "orbit_window_tabs.h",
+       "pinned_tab_codec.h",
+       "pinned_tab_service.h",
+       "pinned_tab_service_factory.h",
+@@ -515,6 +516,7 @@
+     sources = [
+       "horizontal_tab_strip_metrics.cc",
+       "hover_tab_selector.cc",
++      "orbit_window_tabs.cc",
+       "other_device_tabs_sub_menu_model.cc",
+       "pinned_tab_codec.cc",
+       "pinned_tab_service.cc",
+diff --git a/chrome/browser/ui/tabs/pinned_tab_service.cc b/chrome/browser/ui/tabs/pinned_tab_service.cc
+--- a/chrome/browser/ui/tabs/pinned_tab_service.cc
++++ b/chrome/browser/ui/tabs/pinned_tab_service.cc
+@@ -10,6 +10,7 @@
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
+ #include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
++#include "chrome/browser/ui/tabs/orbit_window_tabs.h"
+ #include "chrome/browser/ui/tabs/pinned_tab_codec.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ 
+@@ -79,6 +80,12 @@
+   }
+ }
+ 
++void PinnedTabService::OnBrowserActivated(BrowserWindowInterface* browser) {
++  if (browser->GetProfile() == profile_) {
++    orbit::BringPinnedTabsSoon(browser);
++  }
++}
++
+ void PinnedTabService::OnTabStripModelChanged(
+     TabStripModel* tab_strip_model,
+     const TabStripModelChange& change,
+diff --git a/chrome/browser/ui/tabs/pinned_tab_service.h b/chrome/browser/ui/tabs/pinned_tab_service.h
+--- a/chrome/browser/ui/tabs/pinned_tab_service.h
++++ b/chrome/browser/ui/tabs/pinned_tab_service.h
+@@ -35,6 +35,7 @@
+   // BrowserCollectionObserver:
+   void OnBrowserCreated(BrowserWindowInterface* browser) override;
+   void OnBrowserClosed(BrowserWindowInterface* browser) override;
++  void OnBrowserActivated(BrowserWindowInterface* browser) override;
+ 
+   // TabStripModelObserver:
+   void OnTabStripModelChanged(
+diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
+--- a/chrome/browser/ui/tabs/tab_menu_model.cc
++++ b/chrome/browser/ui/tabs/tab_menu_model.cc
+@@ -35,6 +35,7 @@
+ #include "chrome/browser/ui/tabs/existing_window_sub_menu_model.h"
+ #include "chrome/browser/ui/tabs/features.h"
+ #include "chrome/browser/ui/tabs/glic_tab_sub_menu_model.h"
++#include "chrome/browser/ui/tabs/orbit_window_tabs.h"
+ #include "chrome/browser/ui/tabs/split_tab_menu_model.h"
+ #include "chrome/browser/ui/tabs/split_tab_mute_menu_model.h"
+ #include "chrome/browser/ui/tabs/split_tab_swap_menu_model.h"
+@@ -510,6 +511,10 @@
+     }
+   }
+ 
++  if (ExistingWindowSubMenuModel::ShouldShowSubmenu(tab_strip_->profile())) {
++    AddItem(orbit::kBringAllTabsCommandId, orbit::BringAllTabsLabel());
++  }
++
+   AddSeparator(ui::NORMAL_SEPARATOR);
+   AddItemWithStringId(TabStripModel::CommandReload, IDS_TAB_CXMENU_RELOAD);
+ 
+@@ -745,6 +750,9 @@
+ // Overridden to check if the enabled status of the item
+ // should be evaluated by the extension matcher instead of the simple model.
+ bool TabMenuModel::IsEnabledAt(size_t index) const {
++  if (GetCommandIdAt(index) == orbit::kBringAllTabsCommandId) {
++    return true;
++  }
+ #if BUILDFLAG(ENABLE_EXTENSIONS)
+   if (auto* matcher = GetMatcherIfExtension(index)) {
+     return matcher->IsCommandIdEnabled(GetCommandIdAt(index));
+@@ -771,6 +779,10 @@
+ // Overridden to execute core context menu command logic on activation for
+ // extension items.
+ void TabMenuModel::ActivatedAt(size_t index, int event_flags) {
++  if (GetCommandIdAt(index) == orbit::kBringAllTabsCommandId) {
++    orbit::BringAllTabs(tab_strip_->delegate()->GetBrowserWindowInterface());
++    return;
++  }
+ #if BUILDFLAG(ENABLE_EXTENSIONS)
+   if (auto* matcher = GetMatcherIfExtension(index)) {
+     content::WebContents* web_contents =
+diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
+--- a/chrome/browser/ui/views/frame/browser_view.cc
++++ b/chrome/browser/ui/views/frame/browser_view.cc
+@@ -127,6 +127,7 @@
+ #include "chrome/browser/ui/tabs/features.h"
+ #include "chrome/browser/ui/tabs/organizer/organizer_panel_controller.h"
+ #include "chrome/browser/ui/tabs/organizer/organizer_panel_utils.h"
++#include "chrome/browser/ui/tabs/orbit_window_tabs.h"
+ #include "chrome/browser/ui/tabs/public/tab_dialog_manager.h"
+ #include "chrome/browser/ui/tabs/saved_tab_groups/collaboration_messaging_tab_data.h"
+ #include "chrome/browser/ui/tabs/tab_enums.h"
+@@ -4621,7 +4622,7 @@
+     return views::CloseRequestResult::kCannotClose;
+   }
+ 
+-  if (WaitForTabsCloseConfirmation()) {
++  if (WaitForTabsCloseConfirmation() || orbit::KeepPinnedTabs(browser_)) {
+     return views::CloseRequestResult::kCannotClose;
+   }
+ 
+diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
+--- a/chrome/browser/ui/webui/settings/settings_ui.cc
++++ b/chrome/browser/ui/webui/settings/settings_ui.cc
+@@ -442,6 +442,17 @@
+           ? u"\u064a\u0633\u0631\u064a \u0639\u0646\u062f \u062a\u0634\u063a\u064a\u0644 Orbit \u0645\u0646 \u062c\u062f\u064a\u062f"
+           : u"Takes effect when Orbit starts again");
+ 
++  html_source->AddString(
++      "orbitPinnedTabsFollow",
++      orbit_arabic
++          ? u"\u0639\u0644\u0627\u0645\u0627\u062a \u0627\u0644\u062a\u0628\u0648\u064a\u0628 \u0627\u0644\u0645\u062b\u0628\u062a\u0629 \u062a\u0631\u0627\u0641\u0642\u0643 \u0628\u064a\u0646 \u0627\u0644\u0646\u0648\u0627\u0641\u0630"
++          : u"Pinned tabs follow you between windows");
++  html_source->AddString(
++      "orbitPinnedTabsFollowNote",
++      orbit_arabic
++          ? u"\u062a\u0646\u062a\u0642\u0644 \u0625\u0644\u0649 \u0627\u0644\u0646\u0627\u0641\u0630\u0629 \u0627\u0644\u062a\u064a \u062a\u0633\u062a\u062e\u062f\u0645\u0647\u0627\u060c \u0648\u062a\u0628\u0642\u0649 \u0627\u0644\u0639\u0644\u0627\u0645\u0629 \u0627\u0644\u0645\u0639\u0631\u0648\u0636\u0629 \u0641\u064a \u0646\u0627\u0641\u0630\u062a\u0647\u0627."
++          : u"They move to the window you use. A tab that a window is showing stays there.");
++
+   // Settings > System: Orbit's switches.
+   html_source->AddString(
+       "orbitCloseWindowWithLastTab",
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -3208,6 +3208,7 @@
+     "orbit.tabs.middle_click_closes";
+ inline constexpr char kOrbitTabSpeakerMutes[] = "orbit.tabs.speaker_mutes";
+ inline constexpr char kOrbitTabStripScrolls[] = "orbit.tabs.strip_scrolls";
++inline constexpr char kOrbitPinnedTabsFollow[] = "orbit.tabs.pinned_follow";
+ 
+ // Orbit: links that pass through a tracker open their destination directly.
+ inline constexpr char kOrbitDirectLinks[] = "orbit.direct_links";

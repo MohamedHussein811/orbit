@@ -51,10 +51,12 @@ export interface PrivacySettings {
   privateHides: boolean;
   /** Shows how many items Shields blocked on its button. */
   showCount: boolean;
+  /** Offers to look for a saved copy when a page is missing. */
+  offerArchive: boolean;
 }
 
 export function defaultPrivacy(): PrivacySettings {
-  return { version: 1, fingerprinting: "standard", webrtc: "default_public_interface_only", clearOnStart: [], historyDays: 0, checkUpdates: true, threats: true, optional: [], blockedSocial: [], leaveAmp: true, directLinks: true, warnTracking: false, cleanCopied: true, blockRecall: true, privateSearch: "default", privateAutofill: true, privateHides: true, showCount: true };
+  return { version: 1, fingerprinting: "standard", webrtc: "default_public_interface_only", clearOnStart: [], historyDays: 0, checkUpdates: true, threats: true, optional: [], blockedSocial: [], leaveAmp: true, directLinks: true, warnTracking: false, cleanCopied: true, blockRecall: true, privateSearch: "default", privateAutofill: true, privateHides: true, showCount: true, offerArchive: true };
 }
 
 /** The known items of a stored list, each once and in their usual order. */
@@ -84,6 +86,7 @@ export function sanitizePrivacy(raw: unknown): PrivacySettings {
     privateAutofill: source.privateAutofill !== false,
     privateHides: source.privateHides !== false,
     showCount: source.showCount !== false,
+    offerArchive: source.offerArchive !== false,
   };
 }
 

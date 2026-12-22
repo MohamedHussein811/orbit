@@ -69,7 +69,6 @@ try {
   expect("translation", value(prefs.translate?.enabled), false);
   expect("sign-in", value(prefs.signin?.allowed), false);
   expect("third-party cookies", value(prefs.profile?.cookie_controls_mode), 1);
-  expect("first search engine", value(prefs.search_provider_overrides)?.[0]?.keyword, "google.com");
   expect("continues where the person left off", value(prefs.session?.restore_on_startup), 1);
 
   await page.goto("chrome://settings");

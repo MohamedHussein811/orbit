@@ -1,0 +1,124 @@
+/* Copyright 2026 NovaTech
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file. */
+
+/* #css_wrapper_metadata_start
+ * #type=style-lit
+ * #import=../settings_shared_lit.css.js
+ * #import=chrome://resources/cr_elements/cr_shared_style_lit.css.js
+ * #include=cr-shared-style-lit settings-shared-lit
+ * #css_wrapper_metadata_end */
+
+cr-dialog {
+  --cr-dialog-width: min(680px, 92vw);
+}
+
+#title {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+}
+
+#title > span {
+  flex: 1;
+}
+
+#body {
+  height: min(520px, 60vh);
+  overflow: auto;
+}
+
+h2 {
+  color: var(--cr-secondary-text-color);
+  font-size: inherit;
+  font-weight: 500;
+  margin: 20px 0 4px;
+}
+
+h2:first-child {
+  margin-top: 0;
+}
+
+.command {
+  align-items: center;
+  border-top: var(--cr-separator-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 48px;
+  padding-block: 6px;
+}
+
+.label {
+  color: var(--cr-primary-text-color);
+  flex: 1 1 200px;
+}
+
+.keys {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.shortcut {
+  align-items: center;
+  background: var(--color-sys-surface4, var(--google-grey-100));
+  border-radius: 8px;
+  color: var(--cr-primary-text-color);
+  display: inline-flex;
+  padding-inline-start: 10px;
+}
+
+.shortcut cr-icon-button {
+  --cr-icon-button-icon-size: 14px;
+  --cr-icon-button-size: 26px;
+  margin: 0;
+}
+
+.none,
+#nothing {
+  color: var(--cr-secondary-text-color);
+}
+
+#capture {
+  border: 1px dashed var(--cr-focus-outline-color);
+  border-radius: 8px;
+  color: var(--cr-primary-text-color);
+  min-width: 140px;
+  outline: none;
+  padding: 6px 10px;
+  text-align: center;
+}
+
+#capture:focus {
+  border-style: solid;
+}
+
+.place {
+  display: inline-flex;
+  width: 32px;
+}
+
+.place cr-icon-button {
+  margin: 0;
+}
+
+#message {
+  align-items: center;
+  color: var(--cr-primary-text-color);
+  display: flex;
+  flex-basis: 100%;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+#status {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

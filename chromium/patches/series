@@ -26,3 +26,11 @@ orbit-recall.patch
 orbit-clean-links.patch
 orbit-private-windows.patch
 orbit-page-info.patch
+orbit-tab-options.patch
+orbit-window-tabs.patch
+orbit-linked-split.patch
+orbit-workspaces.patch
+orbit-focus-mode.patch
+orbit-screenshot.patch
+orbit-shortcuts.patch
+orbit-search-engines.patch

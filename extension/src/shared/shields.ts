@@ -1,6 +1,7 @@
 // Shared facts about blocking, used by the background worker and its tests.
 
 import type { FingerprintLevel, PrivacySettings } from "./privacy.ts";
+import type { ReaderSettings } from "./reader.ts";
 import type { SiteOptions } from "./site-options.ts";
 import type { Category } from "./stats.ts";
 
@@ -128,6 +129,12 @@ export type Message =
   | { type: "add-filter-list"; url: string }
   | { type: "change-filter-list"; url: string; change: "on" | "off" | "remove" }
   | { type: "update-filter-lists" }
+  | { type: "open-workspace"; id: string; closeOthers: boolean }
+  | { type: "page-missing" }
+  | { type: "open-reader"; tabId: number }
+  | { type: "article-found" }
+  | { type: "set-reader"; settings: ReaderSettings }
+  | { type: "stop-archive-offers" }
   | { type: "open-intent" }
   | { type: "leave-amp"; canonical: string; url: string }
   | { type: "set-privacy"; settings: PrivacySettings };

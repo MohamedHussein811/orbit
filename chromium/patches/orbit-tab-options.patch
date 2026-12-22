@@ -1,0 +1,383 @@
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -224,6 +224,13 @@
+         settings_api::PrefType::kBoolean;
+   }
+ 
++  // Orbit's switches for tabs in Settings > Appearance.
++  for (const char* name :
++       {prefs::kOrbitTabCloseButtons, prefs::kOrbitTabMiddleClickCloses,
++        prefs::kOrbitTabSpeakerMutes, prefs::kOrbitTabStripScrolls}) {
++    (*s_allowlist)[name] = settings_api::PrefType::kBoolean;
++  }
++
+   // Orbit's switches in Settings > System.
+   for (const char* name :
+        {prefs::kOrbitCloseWindowWithLastTab, prefs::kOrbitWarnBeforeClosingTabs,
+diff --git a/chrome/browser/metrics/chrome_feature_list_creator.cc b/chrome/browser/metrics/chrome_feature_list_creator.cc
+--- a/chrome/browser/metrics/chrome_feature_list_creator.cc
++++ b/chrome/browser/metrics/chrome_feature_list_creator.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "chrome/browser/metrics/chrome_feature_list_creator.h"
+ 
++#include <functional>
+ #include <memory>
+ #include <string>
+ #include <utility>
+@@ -20,10 +21,13 @@
+ #include "chrome/browser/prefs/browser_prefs.h"
+ #include "chrome/browser/prefs/chrome_command_line_pref_store.h"
+ #include "chrome/browser/prefs/chrome_pref_service_factory.h"
++#include "chrome/browser/ui/tabs/features.h"
+ #include "chrome/common/chrome_paths.h"
+ #include "chrome/common/crash_keys.h"
++#include "chrome/common/pref_names.h"
+ #include "components/network_time/network_time_tracker.h"
+ #include "components/prefs/pref_registry_simple.h"
++#include "components/prefs/pref_service.h"
+ #include "components/variations/feature_list_creator/feature_list_creator.h"
+ #include "components/variations/seed_response.h"
+ #include "components/variations/service/variations_service.h"
+@@ -246,5 +250,12 @@
+ std::vector<base::FeatureList::FeatureOverrideInfo>
+ ChromeFeatureListCreator::GetExtraFeatureOverrides(
+     const base::CommandLine& command_line) {
+-  return content::GetSwitchDependentFeatureOverrides(command_line);
++  auto overrides = content::GetSwitchDependentFeatureOverrides(command_line);
++#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
++  if (local_state_->GetBoolean(prefs::kOrbitTabStripScrolls)) {
++    overrides.emplace_back(std::cref(tabs::kTabStripUnification),
++                           base::FeatureList::OVERRIDE_ENABLE_FEATURE);
++  }
++#endif
++  return overrides;
+ }
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -1834,6 +1834,8 @@
+ }
+ 
+ void RegisterLocalState(PrefRegistrySimple* registry) {
++  registry->RegisterBooleanPref(prefs::kOrbitTabStripScrolls, false);
++
+   // Call outs to individual subsystems that register Local State (browser-wide)
+   // prefs en masse. See RegisterProfilePrefs for per-profile prefs. Please
+   // keep this list alphabetized.
+@@ -2169,6 +2171,9 @@
+   registry->RegisterBooleanPref(prefs::kOrbitCloseWindowWithLastTab, true);
+   registry->RegisterBooleanPref(prefs::kOrbitWarnBeforeClosingTabs, false);
+   registry->RegisterBooleanPref(prefs::kOrbitFullscreenReminder, true);
++  registry->RegisterBooleanPref(prefs::kOrbitTabCloseButtons, true);
++  registry->RegisterBooleanPref(prefs::kOrbitTabMiddleClickCloses, true);
++  registry->RegisterBooleanPref(prefs::kOrbitTabSpeakerMutes, true);
+   for (const char* row : prefs::kOrbitMenuRows) {
+     registry->RegisterBooleanPref(std::string(prefs::kOrbitMenuPrefPrefix) + row,
+                                   true);
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -224,6 +224,25 @@
+         ?hidden="${this.showOrganizerPanelEnabled_}">
+     </settings-toggle-button>
+ 
++    <settings-toggle-button class="hr" id="orbitTabStripScrolls"
++        ?hidden="${!!this.verticalTabsEnabledPref_?.value}"
++        pref-key="orbit.tabs.strip_scrolls" label="$i18n{orbitTabStripScrolls}"
++        sub-label="$i18n{orbitTabStripScrollsNote}">
++    </settings-toggle-button>
++
++    <settings-toggle-button class="hr" id="orbitTabCloseButtons"
++        pref-key="orbit.tabs.close_buttons" label="$i18n{orbitTabCloseButtons}">
++    </settings-toggle-button>
++
++    <settings-toggle-button class="hr" id="orbitTabMiddleClickCloses"
++        pref-key="orbit.tabs.middle_click_closes"
++        label="$i18n{orbitTabMiddleClickCloses}">
++    </settings-toggle-button>
++
++    <settings-toggle-button class="hr" id="orbitTabSpeakerMutes"
++        pref-key="orbit.tabs.speaker_mutes" label="$i18n{orbitTabSpeakerMutes}">
++    </settings-toggle-button>
++
+     ${this.showCtrlTabMru_ ? html`
+       <settings-toggle-button class="hr" id="ctrlTabMru"
+           pref-key="browser.ctrl_tab_mru" label="$i18n{ctrlTabMru}">
+diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui/views/tabs/common/tab_view.cc
+--- a/chrome/browser/ui/views/tabs/common/tab_view.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_view.cc
+@@ -345,6 +345,10 @@
+     }
+   }
+ 
++  orbit_options_.Init(browser_window,
++                      base::BindRepeating(&TabView::OnOrbitOptionsChanged,
++                                          base::Unretained(this)));
++
+   title_->SetProperty(views::kElementIdentifierKey, kVerticalTabTitleElementId);
+   SetProperty(views::kElementIdentifierKey, kTabElementId);
+   // Layout manager must be set after child views are created because the
+@@ -695,7 +699,8 @@
+ 
+   auto* controller = collection_node_->GetController();
+   base::WeakPtr<TabView> self = weak_ptr_factory_.GetWeakPtr();
+-  if (event.IsOnlyMiddleMouseButton()) {
++  if (event.IsOnlyMiddleMouseButton() &&
++      orbit_options_.middle_click_closes()) {
+     if (HitTestPoint(event.location())) {
+       controller->CloseTab(GetTabInterface(), CloseTabSource::kFromMouse);
+     }
+@@ -1005,7 +1010,16 @@
+   return true;
+ }
+ 
++void TabView::OnOrbitOptionsChanged() {
++  alert_indicator_->UpdateEnabledForMuteToggle();
++  InvalidateLayout();
++}
++
+ bool TabView::ShouldEnableMuteToggle(int required_width) {
++  if (!orbit_options_.speaker_mutes()) {
++    return false;
++  }
++
+   if (active_) {
+     return true;
+   }
+diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/views/tabs/common/tab_view.h
+--- a/chrome/browser/ui/views/tabs/common/tab_view.h
++++ b/chrome/browser/ui/views/tabs/common/tab_view.h
+@@ -20,6 +20,7 @@
+ #include "chrome/browser/ui/views/tabs/hovercard/hover_card_update_type.h"
+ #include "chrome/browser/ui/views/tabs/shared/tab_strip_types.h"
+ #include "chrome/browser/ui/views/tabs/tab/alert_indicator_button.h"
++#include "chrome/browser/ui/views/tabs/tab/orbit_tab_options.h"
+ #include "chrome/browser/ui/views/tabs/tab/tab_context_menu_controller.h"
+ #include "chrome/common/buildflags.h"
+ #include "components/performance_manager/public/freezing/freezing.h"
+@@ -166,6 +167,7 @@
+ 
+   // AlertIndicatorButton::Delegate
+   bool ShouldEnableMuteToggle(int required_width) override;
++  void OnOrbitOptionsChanged();
+   void ToggleTabAudioMute() override;
+   bool IsApparentlyActive() const override;
+   void AlertStateChanged() override;
+@@ -233,6 +235,7 @@
+   const raw_ptr<TabIcon> icon_;
+   const raw_ptr<AlertIndicatorButton> alert_indicator_;
+   const raw_ptr<TabCloseButton> close_button_;
++  OrbitTabOptions orbit_options_;
+   raw_ptr<glic::TabUnderlineView> glic_tab_underline_view_ = nullptr;
+ 
+   base::CallbackListSubscription node_destroyed_subscription_;
+diff --git a/chrome/browser/ui/views/tabs/common/tab_view_horizontal_layout.cc b/chrome/browser/ui/views/tabs/common/tab_view_horizontal_layout.cc
+--- a/chrome/browser/ui/views/tabs/common/tab_view_horizontal_layout.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_view_horizontal_layout.cc
+@@ -306,7 +306,7 @@
+       !(TabView().IsHovering() || TabView().HasFocus() ||
+         (TabView().close_button_ && TabView().close_button_->HasFocus()));
+ 
+-  bool should_show_close_button = true;
++  bool should_show_close_button = TabView().orbit_options_.close_buttons();
+ #if BUILDFLAG(IS_CHROMEOS)
+   // Hide tab close button for OnTask if locked. Only applicable for non-web
+   // browser scenarios.
+diff --git a/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
+--- a/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
+@@ -181,7 +181,7 @@
+   }
+ 
+   if (child_view == TabView().close_button_) {
+-    if (TabView().pinned_) {
++    if (TabView().pinned_ || !TabView().orbit_options_.close_buttons()) {
+       return false;
+     }
+ 
+diff --git a/chrome/browser/ui/views/tabs/tab/alert_indicator_button.cc b/chrome/browser/ui/views/tabs/tab/alert_indicator_button.cc
+--- a/chrome/browser/ui/views/tabs/tab/alert_indicator_button.cc
++++ b/chrome/browser/ui/views/tabs/tab/alert_indicator_button.cc
+@@ -19,7 +19,6 @@
+ #include "chrome/common/chrome_features.h"
+ #include "chrome/grit/generated_resources.h"
+ #include "components/tabs/public/tab_alert.h"
+-#include "media/base/media_switches.h"
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
+ #include "ui/base/resource/resource_bundle.h"
+@@ -262,9 +261,8 @@
+ void AlertIndicatorButton::UpdateEnabledForMuteToggle() {
+   const bool was_enabled = GetEnabled();
+ 
+-  bool enable = base::FeatureList::IsEnabled(media::kEnableTabMuting) &&
+-                (alert_state_ == tabs::TabAlert::kAudioPlaying ||
+-                 alert_state_ == tabs::TabAlert::kAudioMuting);
++  bool enable = alert_state_ == tabs::TabAlert::kAudioPlaying ||
++                alert_state_ == tabs::TabAlert::kAudioMuting;
+ 
+   // If the tab is not the currently-active tab, make sure it is wide enough
+   // before enabling click-to-mute.  This ensures that there is enough click
+diff --git a/chrome/browser/ui/views/tabs/tab/BUILD.gn b/chrome/browser/ui/views/tabs/tab/BUILD.gn
+--- a/chrome/browser/ui/views/tabs/tab/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/tab/BUILD.gn
+@@ -11,6 +11,7 @@
+   public = [
+     "alert_indicator_button.h",
+     "glow_hover_controller.h",
++    "orbit_tab_options.h",
+     "tab_accessibility.h",
+     "tab_close_button.h",
+     "tab_context_menu_controller.h",
+@@ -41,6 +42,7 @@
+   sources = [
+     "alert_indicator_button.cc",
+     "glow_hover_controller.cc",
++    "orbit_tab_options.cc",
+     "tab_accessibility.cc",
+     "tab_close_button.cc",
+     "tab_context_menu_controller.cc",
+@@ -55,8 +57,10 @@
+     "//chrome/browser:primitives",
+     "//chrome/browser/actor/resources:grit",
+     "//chrome/browser/favicon",
++    "//chrome/browser/profiles:profile",
+     "//chrome/browser/ui:browser_element_identifiers",
+     "//chrome/browser/ui:ui_features",
++    "//chrome/browser/ui/browser_window",
+     "//chrome/browser/ui/interaction",
+     "//chrome/browser/ui/location_bar",
+     "//chrome/browser/ui/performance_controls",
+diff --git a/chrome/browser/ui/views/tabs/tab.cc b/chrome/browser/ui/views/tabs/tab.cc
+--- a/chrome/browser/ui/views/tabs/tab.cc
++++ b/chrome/browser/ui/views/tabs/tab.cc
+@@ -416,6 +416,10 @@
+   tab_close_button_observer_ = std::make_unique<TabCloseButtonObserver>(
+       this, close_button_, controller_);
+ 
++  orbit_options_.Init(browser_window_interface,
++                      base::BindRepeating(&Tab::OnOrbitOptionsChanged,
++                                          base::Unretained(this)));
++
+   title_animation_.SetDuration(base::Milliseconds(100));
+ 
+   // Enable keyboard focus.
+@@ -797,7 +801,8 @@
+   // Close tab on middle click, but only if the button is released over the tab
+   // (normal windows behavior is to discard presses of a UI element where the
+   // releases happen off the element).
+-  if (event.IsOnlyMiddleMouseButton()) {
++  if (event.IsOnlyMiddleMouseButton() &&
++      orbit_options_.middle_click_closes()) {
+     if (HitTestPoint(event.location())) {
+       controller_->CloseTab(this, CloseTabSource::kFromMouse);
+     } else if (closing_) {
+@@ -1077,7 +1082,13 @@
+ }
+ 
+ bool Tab::ShouldEnableMuteToggle(int required_width) {
+-  return IsActive() || GetWidthOfLargestSelectableRegion() >= required_width;
++  return orbit_options_.speaker_mutes() &&
++         (IsActive() || GetWidthOfLargestSelectableRegion() >= required_width);
++}
++
++void Tab::OnOrbitOptionsChanged() {
++  alert_indicator_button_->UpdateEnabledForMuteToggle();
++  InvalidateLayout();
+ }
+ 
+ void Tab::ToggleTabAudioMute() {
+@@ -1370,7 +1381,7 @@
+   const bool should_show_close_button =
+       !IsLockedForOnTask(controller_->GetBrowserWindowInterface());
+ #else
+-  const bool should_show_close_button = true;
++  const bool should_show_close_button = orbit_options_.close_buttons();
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
+   if (IsActive()) {
+diff --git a/chrome/browser/ui/views/tabs/tab.h b/chrome/browser/ui/views/tabs/tab.h
+--- a/chrome/browser/ui/views/tabs/tab.h
++++ b/chrome/browser/ui/views/tabs/tab.h
+@@ -16,6 +16,7 @@
+ #include "chrome/browser/ui/views/tabs/hovercard/hover_card_anchor_target.h"
+ #include "chrome/browser/ui/views/tabs/shared/tab_strip_types.h"
+ #include "chrome/browser/ui/views/tabs/tab/alert_indicator_button.h"
++#include "chrome/browser/ui/views/tabs/tab/orbit_tab_options.h"
+ #include "chrome/browser/ui/views/tabs/tab_slot_view.h"
+ #include "chrome/browser/ui/views/tabs/tab_style_views.h"
+ #include "chrome/common/buildflags.h"
+@@ -151,6 +152,7 @@
+ 
+   // AlertIndicatorButton::Delegate
+   bool ShouldEnableMuteToggle(int required_width) override;
++  void OnOrbitOptionsChanged();
+   void ToggleTabAudioMute() override;
+   bool IsApparentlyActive() const override;
+   void AlertStateChanged() override;
+@@ -317,6 +319,8 @@
+   raw_ptr<AlertIndicatorButton> alert_indicator_button_ = nullptr;
+   raw_ptr<TabCloseButton> close_button_ = nullptr;
+ 
++  OrbitTabOptions orbit_options_;
++
+   raw_ptr<TabTitle> title_;
+   // The title's bounds are animated when switching between showing and hiding
+   // the tab's favicon/throbber.
+diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
+--- a/chrome/browser/ui/webui/settings/settings_ui.cc
++++ b/chrome/browser/ui/webui/settings/settings_ui.cc
+@@ -415,6 +415,33 @@
+                      u"\u0635\u0644\u0629"
+                    : u"Related services");
+ 
++  // Settings > Appearance: Orbit's switches for tabs.
++  html_source->AddString(
++      "orbitTabCloseButtons",
++      orbit_arabic
++          ? u"\u0625\u0638\u0647\u0627\u0631 \u0623\u0632\u0631\u0627\u0631 \u0627\u0644\u0625\u063a\u0644\u0627\u0642 \u0639\u0644\u0649 \u0639\u0644\u0627\u0645\u0627\u062a \u0627\u0644\u062a\u0628\u0648\u064a\u0628"
++          : u"Show close buttons on tabs");
++  html_source->AddString(
++      "orbitTabMiddleClickCloses",
++      orbit_arabic
++          ? u"\u0625\u063a\u0644\u0627\u0642 \u0639\u0644\u0627\u0645\u0629 \u0627\u0644\u062a\u0628\u0648\u064a\u0628 \u0628\u0627\u0644\u0646\u0642\u0631 \u0628\u0627\u0644\u0632\u0631 \u0627\u0644\u0623\u0648\u0633\u0637"
++          : u"Close a tab with a middle click");
++  html_source->AddString(
++      "orbitTabSpeakerMutes",
++      orbit_arabic
++          ? u"\u0643\u062a\u0645 \u0635\u0648\u062a \u0639\u0644\u0627\u0645\u0629 \u0627\u0644\u062a\u0628\u0648\u064a\u0628 \u0628\u0627\u0644\u0646\u0642\u0631 \u0639\u0644\u0649 \u0631\u0645\u0632 \u0627\u0644\u0633\u0645\u0627\u0639\u0629"
++          : u"Mute a tab by clicking its speaker");
++  html_source->AddString(
++      "orbitTabStripScrolls",
++      orbit_arabic
++          ? u"\u062a\u0645\u0631\u064a\u0631 \u0639\u0644\u0627\u0645\u0627\u062a \u0627\u0644\u062a\u0628\u0648\u064a\u0628 \u0627\u0644\u062a\u064a \u0644\u0627 \u064a\u062a\u0633\u0639 \u0644\u0647\u0627 \u0627\u0644\u0634\u0631\u064a\u0637"
++          : u"Scroll tabs that do not fit");
++  html_source->AddString(
++      "orbitTabStripScrollsNote",
++      orbit_arabic
++          ? u"\u064a\u0633\u0631\u064a \u0639\u0646\u062f \u062a\u0634\u063a\u064a\u0644 Orbit \u0645\u0646 \u062c\u062f\u064a\u062f"
++          : u"Takes effect when Orbit starts again");
++
+   // Settings > System: Orbit's switches.
+   html_source->AddString(
+       "orbitCloseWindowWithLastTab",
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -3201,6 +3201,14 @@
+     "orbit.warn_before_closing_tabs";
+ inline constexpr char kOrbitFullscreenReminder[] = "orbit.fullscreen_reminder";
+ 
++// Orbit: the switches for tabs in Settings > Appearance. The scrolling strip is
++// in Local State, because it is chosen when the browser starts.
++inline constexpr char kOrbitTabCloseButtons[] = "orbit.tabs.close_buttons";
++inline constexpr char kOrbitTabMiddleClickCloses[] =
++    "orbit.tabs.middle_click_closes";
++inline constexpr char kOrbitTabSpeakerMutes[] = "orbit.tabs.speaker_mutes";
++inline constexpr char kOrbitTabStripScrolls[] = "orbit.tabs.strip_scrolls";
++
+ // Orbit: links that pass through a tracker open their destination directly.
+ inline constexpr char kOrbitDirectLinks[] = "orbit.direct_links";
+ 
