@@ -1,0 +1,135 @@
+diff --git a/chrome/app/chrome_main_delegate.cc b/chrome/app/chrome_main_delegate.cc
+--- a/chrome/app/chrome_main_delegate.cc
++++ b/chrome/app/chrome_main_delegate.cc
+@@ -1276,7 +1276,9 @@
+                      "DevToolsAiCodeCompletion,DevToolsAiCodeCompletionStyles,"
+                      "DevToolsAiCodeGeneration,"
+                      "DevToolsAiGeneratedTimelineLabels,"
+-                     "DevToolsGlobalAiButton,") +
++                     "DevToolsGlobalAiButton,"
++                     "ContextualTasksSidePanel,SkillsEnabled,"
++                     "PasswordChangeWithPrivateInferenceLoginCheck,") +
+          kAiAndAdFeatures)
+             .c_str());
+ }
+diff --git a/chrome/browser/policy/policy_value_and_status_aggregator.cc b/chrome/browser/policy/policy_value_and_status_aggregator.cc
+--- a/chrome/browser/policy/policy_value_and_status_aggregator.cc
++++ b/chrome/browser/policy/policy_value_and_status_aggregator.cc
+@@ -51,10 +51,6 @@
+ #include "components/prefs/pref_service.h"
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
+-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+-#include "chrome/browser/policy/status_provider/updater_status_and_value_provider.h"
+-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+-
+ #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+ #include "chrome/browser/policy/cloud/extension_install_policy_service_factory.h"
+ #include "chrome/browser/policy/value_provider/extension_install_policies_value_provider.h"
+@@ -173,10 +169,6 @@
+ constexpr char kMachineStatusKey[] = "machine";
+ #endif  // !BUILDFLAG(IS_CHROMEOS)
+ 
+-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+-constexpr char kUpdaterStatusKey[] = "updater";
+-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+-
+ std::unique_ptr<PolicyValueAndStatusAggregator>
+ PolicyValueAndStatusAggregator::CreateDefaultPolicyValueAndStatusAggregator(
+     Profile* profile) {
+@@ -241,12 +233,6 @@
+   }
+ #endif  // !BUILDFLAG(IS_CHROMEOS)
+ 
+-  // Updater policies.
+-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+-  aggregator->AddPolicyStatusAndValueProvider(
+-      kUpdaterStatusKey,
+-      std::make_unique<UpdaterStatusAndValueProvider>(profile));
+-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+   return aggregator;
+ }
+ 
+diff --git a/chrome/browser/profiles/pref_service_builder_utils.cc b/chrome/browser/profiles/pref_service_builder_utils.cc
+--- a/chrome/browser/profiles/pref_service_builder_utils.cc
++++ b/chrome/browser/profiles/pref_service_builder_utils.cc
+@@ -70,6 +70,7 @@
+   SetOrbitDefault(registry, "translate.enabled", base::Value(false));
+   SetOrbitDefault(registry, "alternate_error_pages.enabled", base::Value(false));
+   SetOrbitDefault(registry, "signin.allowed", base::Value(false));
++  SetOrbitDefault(registry, "feedback_allowed", base::Value(false));
+   SetOrbitDefault(registry, "extensions.block_external_extensions", base::Value(true));
+   SetOrbitDefault(registry, "profile.password_manager_leak_detection", base::Value(false));
+ 
+diff --git a/chrome/browser/resources/settings/clear_browsing_data_dialog/clear_browsing_data_dialog.html.ts b/chrome/browser/resources/settings/clear_browsing_data_dialog/clear_browsing_data_dialog.html.ts
+--- a/chrome/browser/resources/settings/clear_browsing_data_dialog/clear_browsing_data_dialog.html.ts
++++ b/chrome/browser/resources/settings/clear_browsing_data_dialog/clear_browsing_data_dialog.html.ts
+@@ -48,7 +48,7 @@
+           role="presentation">
+       </cr-icon>
+     </cr-button>
+-    <cr-link-row id="manageOtherGoogleDataRow"
++    <cr-link-row id="manageOtherGoogleDataRow" hidden
+         label="${this.computeOtherGoogleDataRowLabel_()}"
+         sub-label="${this.computeOtherGoogleDataRowSubLabel_()}"
+         @click="${this.onManageOtherGoogleDataRowClick_}"
+diff --git a/chrome/browser/ui/views/frame/system_menu_model_builder.cc b/chrome/browser/ui/views/frame/system_menu_model_builder.cc
+--- a/chrome/browser/ui/views/frame/system_menu_model_builder.cc
++++ b/chrome/browser/ui/views/frame/system_menu_model_builder.cc
+@@ -259,9 +259,6 @@
+     model->SetElementIdentifierAt(
+         model->GetIndexOfCommandId(IDC_TOGGLE_VERTICAL_TABS).value(),
+         kToggleVerticalTabsElementId);
+-
+-    model->AddItemWithStringId(IDC_VERTICAL_TABS_SEND_FEEDBACK,
+-                               IDS_VERTICAL_TABS_SEND_FEEDBACK);
+   }
+ 
+   if (chrome::CanOpenTaskManager()) {
+diff --git a/chrome/common/url_constants.h b/chrome/common/url_constants.h
+--- a/chrome/common/url_constants.h
++++ b/chrome/common/url_constants.h
+@@ -91,7 +91,7 @@
+     "https://support.google.com/chromebook?p=help&ctx=keyboard";
+ #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
+ #else
+-    "https://support.google.com/chrome?p=help&ctx=keyboard";
++    "https://github.com/MohamedHussein811/orbit#readme";
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
+ inline constexpr char kChromeHelpViaMenuURL[] =
+@@ -102,11 +102,11 @@
+     "https://support.google.com/chromebook?p=help&ctx=menu";
+ #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
+ #else
+-    "https://support.google.com/chrome?p=help&ctx=menu";
++    "https://github.com/MohamedHussein811/orbit#readme";
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
+ inline constexpr char kChromeHelpViaWebUIURL[] =
+-    "https://support.google.com/chrome?p=help&ctx=settings";
++    "https://github.com/MohamedHussein811/orbit#readme";
+ #if BUILDFLAG(IS_CHROMEOS)
+ inline constexpr char kChromeOsHelpViaWebUIURL[] =
+ #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
+@@ -527,7 +527,7 @@
+ 
+ // Help URL for the settings page's search feature.
+ inline constexpr char16_t kSettingsSearchHelpURL[] =
+-    u"https://support.google.com/chrome?p=settings_search_help";
++    u"https://github.com/MohamedHussein811/orbit#readme";
+ 
+ // The URL for the Learn More page about Sync and Google services.
+ inline constexpr char kSyncAndGoogleServicesLearnMoreURL[] =
+diff --git a/components/policy/core/browser/policy_conversions.h b/components/policy/core/browser/policy_conversions.h
+--- a/components/policy/core/browser/policy_conversions.h
++++ b/components/policy/core/browser/policy_conversions.h
+@@ -48,7 +48,7 @@
+ inline constexpr char kPoliciesKey[] = "policies";
+ inline constexpr char kPolicyNamesKey[] = "policyNames";
+ inline constexpr char kChromePoliciesId[] = "chrome";
+-inline constexpr char kChromePoliciesName[] = "Chrome Policies";
++inline constexpr char kChromePoliciesName[] = "Orbit policies";
+ inline constexpr char kExtensionInstallPoliciesId[] = "extensionInstall";
+ inline constexpr char kExtensionInstallPoliciesName[] =
+     "Extension Install Policies";

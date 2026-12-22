@@ -24,10 +24,11 @@ DESKTOP_GRDS = [
     "chrome/app/chromium_strings.grd",
     "components/components_strings.grd",
     "components/components_chromium_strings.grd",
+    "components/privacy_sandbox_strings.grd",
     "ui/strings/ui_strings.grd",
     "extensions/strings/extensions_strings.grd",
 ]
-ANDROID_GRDS = DESKTOP_GRDS[:4] + [
+ANDROID_GRDS = DESKTOP_GRDS[:5] + [
     "chrome/browser/ui/android/strings/android_chrome_strings.grd",
     "chrome/android/features/tab_ui/java/strings/android_chrome_tab_ui_strings.grd",
     "chrome/browser/tab_ui/android/java/strings/android_tab_ui_strings.grd",
@@ -90,6 +91,12 @@ def apply_passes(work, platform, fork):
     fork.CHROME_STRING_FILES = present
     fork.rename_chrome(work)
     fork.CHROME_STRING_FILES = saved
+    saved = fork.ADDRESS_STRING_FILES
+    fork.ADDRESS_STRING_FILES = [f for f in saved if (work / f).exists()]
+    fork.rename_addresses(work)
+    fork.ADDRESS_STRING_FILES = saved
+    if (work / fork.STRING_FILES[0]).exists() and present:
+        fork.without_google_account(work)
     fork.rename_incognito(work, [f for f in fork.INCOGNITO_STRING_FILES if (work / f).exists()])
     if platform == "android":
         brand = load(ROOT / "tools" / "android" / "brand.py", "brand")
