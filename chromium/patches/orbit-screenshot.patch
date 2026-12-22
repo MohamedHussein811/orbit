@@ -1,0 +1,206 @@
+diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -96,6 +96,8 @@
+ 
+ #define IDC_ORBIT_WORKSPACES            34068
+ #define IDC_ORBIT_FOCUS_MODE            34069
++#define IDC_ORBIT_SCREENSHOT            34070
++#define IDC_ORBIT_FULL_PAGE_SCREENSHOT  34077
+ 
+ // Web app window commands
+ #define IDC_COPY_URL                    34071
+diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
+--- a/chrome/browser/ui/actions/chrome_action_id.h
++++ b/chrome/browser/ui/actions/chrome_action_id.h
+@@ -59,6 +59,8 @@
+   E(kActionNameWindow, IDC_NAME_WINDOW) \
+   E(kActionOrbitWorkspaces, IDC_ORBIT_WORKSPACES) \
+   E(kActionOrbitFocusMode, IDC_ORBIT_FOCUS_MODE) \
++  E(kActionOrbitScreenshot, IDC_ORBIT_SCREENSHOT) \
++  E(kActionOrbitFullPageScreenshot, IDC_ORBIT_FULL_PAGE_SCREENSHOT) \
+   E(kActionOpenInPwaWindow, IDC_OPEN_IN_PWA_WINDOW) \
+   E(kActionMoveTabToNewWindow, IDC_MOVE_TAB_TO_NEW_WINDOW) \
+   /* Web app window commands */ \
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -145,6 +145,7 @@
+ #include "chrome/browser/ui/location_bar/location_bar.h"
+ #include "chrome/browser/ui/omnibox/ai_mode_page_action_controller.h"
+ #include "chrome/browser/ui/orbit/focus_mode.h"
++#include "chrome/browser/ui/orbit/page_screenshot.h"
+ #include "chrome/browser/ui/page_action/page_action_controller.h"
+ #include "chrome/browser/ui/page_action/page_action_triggers.h"
+ #include "chrome/browser/ui/page_info/page_info_dialog.h"
+@@ -3199,6 +3200,52 @@
+           .SetText(orbit::FocusMode::Label())
+           .Build());
+ 
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                orbit::TakeScreenshot(
++                    bwi->GetTabStripModel()->GetActiveWebContents(),
++                    orbit::ScreenshotArea::kVisible);
++              },
++              bwi))
++          .SetActionId(kActionOrbitScreenshot)
++          .SetText(orbit::ScreenshotLabel(orbit::ScreenshotArea::kVisible))
++          .SetTooltipText(
++              orbit::ScreenshotLabel(orbit::ScreenshotArea::kVisible))
++          .SetImage(ui::ImageModel::FromVectorIcon(
++              features::IsRoundedIconsEnabled() ? kScreenshotRegionIcon
++                                                : kSharingHubScreenshotOldIcon,
++              ui::kColorIcon))
++          .SetProperty(actions::kActionItemPinnableKey,
++                       std::underlying_type_t<actions::ActionPinnableState>(
++                           actions::ActionPinnableState::kPinnable))
++          .Build());
++
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                orbit::TakeScreenshot(
++                    bwi->GetTabStripModel()->GetActiveWebContents(),
++                    orbit::ScreenshotArea::kFullPage);
++              },
++              bwi))
++          .SetActionId(kActionOrbitFullPageScreenshot)
++          .SetText(orbit::ScreenshotLabel(orbit::ScreenshotArea::kFullPage))
++          .SetTooltipText(
++              orbit::ScreenshotLabel(orbit::ScreenshotArea::kFullPage))
++          .SetImage(ui::ImageModel::FromVectorIcon(
++              features::IsRoundedIconsEnabled() ? kWebAssetIcon
++                                                : kNameWindowOldIcon,
++              ui::kColorIcon))
++          .SetProperty(actions::kActionItemPinnableKey,
++                       std::underlying_type_t<actions::ActionPinnableState>(
++                           actions::ActionPinnableState::kPinnable))
++          .Build());
++
+   // orbit://workspaces, a page of Orbit's built-in extension.
+   root_action_item_->AddChild(
+       actions::ActionItem::Builder(
+diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -723,6 +723,8 @@
+   command_updater_->UpdateCommandEnabled(IDC_NAME_WINDOW, true);
+   command_updater_->UpdateCommandEnabled(IDC_ORBIT_WORKSPACES, true);
+   command_updater_->UpdateCommandEnabled(IDC_ORBIT_FOCUS_MODE, true);
++  command_updater_->UpdateCommandEnabled(IDC_ORBIT_SCREENSHOT, true);
++  command_updater_->UpdateCommandEnabled(IDC_ORBIT_FULL_PAGE_SCREENSHOT, true);
+   command_updater_->UpdateCommandEnabled(IDC_TOGGLE_VERTICAL_TABS, true);
+   command_updater_->UpdateCommandEnabled(IDC_VERTICAL_TABS_SEND_FEEDBACK, true);
+   command_updater_->UpdateCommandEnabled(
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -334,6 +334,7 @@
+       "//chrome/browser/ui/interaction",
+       "//chrome/browser/ui/lens",
+       "//chrome/browser/ui/orbit:focus_mode",
++      "//chrome/browser/ui/orbit:page_screenshot",
+       "//chrome/browser/ui/page_action",
+       "//chrome/browser/ui/page_info",
+       "//chrome/browser/ui/page_info:about_this_site_icon",
+diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
+--- a/chrome/browser/ui/toolbar/app_menu_model.cc
++++ b/chrome/browser/ui/toolbar/app_menu_model.cc
+@@ -74,6 +74,7 @@
+ #include "chrome/browser/ui/lens/lens_string_utils.h"
+ #include "chrome/browser/ui/managed_ui.h"
+ #include "chrome/browser/ui/orbit/focus_mode.h"
++#include "chrome/browser/ui/orbit/page_screenshot.h"
+ #include "chrome/browser/ui/profiles/profile_colors_util.h"
+ #include "chrome/browser/ui/profiles/profile_view_utils.h"
+ #include "chrome/browser/ui/safety_hub/menu_notification_service_factory.h"
+@@ -916,6 +917,20 @@
+       features::IsRoundedIconsEnabled() ? kDriveShortcutIcon
+                                         : kDriveShortcutChromeRefreshOldIcon);
+   SetElementIdentifierAt(GetItemCount() - 1, AppMenuModel::kCreateShortcutItem);
++  AddItemWithIcon(
++      IDC_ORBIT_SCREENSHOT,
++      orbit::ScreenshotLabel(orbit::ScreenshotArea::kVisible),
++      ui::ImageModel::FromVectorIcon(
++          features::IsRoundedIconsEnabled() ? kScreenshotRegionIcon
++                                            : kSharingHubScreenshotOldIcon,
++          ui::kColorMenuIcon, kDefaultIconSize));
++  AddItemWithIcon(
++      IDC_ORBIT_FULL_PAGE_SCREENSHOT,
++      orbit::ScreenshotLabel(orbit::ScreenshotArea::kFullPage),
++      ui::ImageModel::FromVectorIcon(
++          features::IsRoundedIconsEnabled() ? kWebAssetIcon
++                                            : kNameWindowOldIcon,
++          ui::kColorMenuIcon, kDefaultIconSize));
+   if (!sharing_hub::SharingIsDisabledByPolicy(browser->GetProfile()) ||
+       sharing_hub::DesktopScreenshotsFeatureEnabled(browser->GetProfile())) {
+     AddSeparator(ui::NORMAL_SEPARATOR);
+diff --git a/chrome/browser/ui/toolbar/BUILD.gn b/chrome/browser/ui/toolbar/BUILD.gn
+--- a/chrome/browser/ui/toolbar/BUILD.gn
++++ b/chrome/browser/ui/toolbar/BUILD.gn
+@@ -173,6 +173,7 @@
+       "//chrome/browser/ui/lens",
+       "//chrome/browser/ui/navigator",
+       "//chrome/browser/ui/orbit:focus_mode",
++      "//chrome/browser/ui/orbit:page_screenshot",
+       "//chrome/browser/ui/profiles",
+       "//chrome/browser/ui/safety_hub",
+       "//chrome/browser/ui/send_tab_to_self",
+diff --git a/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar.mojom b/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar.mojom
+--- a/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar.mojom
++++ b/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar.mojom
+@@ -37,6 +37,8 @@
+   kTtc,
+   kShowTabsFromOtherDevices,
+   kGlicSmartSelection,
++  kOrbitScreenshot,
++  kOrbitFullPageScreenshot,
+ };
+ 
+ // Unique identifiers for categories the actions can belong to.
+diff --git a/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc b/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc
+--- a/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc
++++ b/chrome/browser/ui/webui/side_panel/customize_chrome/customize_toolbar/customize_toolbar_handler.cc
+@@ -126,6 +126,12 @@
+       return side_panel::customize_chrome::mojom::ActionId::kTaskManager;
+     case kActionDevTools:
+       return side_panel::customize_chrome::mojom::ActionId::kDevTools;
++    case kActionOrbitScreenshot:
++      return side_panel::customize_chrome::mojom::ActionId::
++          kOrbitScreenshot;
++    case kActionOrbitFullPageScreenshot:
++      return side_panel::customize_chrome::mojom::ActionId::
++          kOrbitFullPageScreenshot;
+     case kActionShowChromeLabs:
+       return side_panel::customize_chrome::mojom::ActionId::kShowChromeLabs;
+     case kActionCopyUrl:
+@@ -196,6 +202,12 @@
+       return kActionTaskManager;
+     case side_panel::customize_chrome::mojom::ActionId::kDevTools:
+       return kActionDevTools;
++    case side_panel::customize_chrome::mojom::ActionId::
++        kOrbitScreenshot:
++      return kActionOrbitScreenshot;
++    case side_panel::customize_chrome::mojom::ActionId::
++        kOrbitFullPageScreenshot:
++      return kActionOrbitFullPageScreenshot;
+     case side_panel::customize_chrome::mojom::ActionId::kShowChromeLabs:
+       return kActionShowChromeLabs;
+     case side_panel::customize_chrome::mojom::ActionId::kCopyLink:
+@@ -421,6 +433,10 @@
+              side_panel::customize_chrome::mojom::CategoryId::kTools);
+   add_action(kActionSendTabToSelf,
+              side_panel::customize_chrome::mojom::CategoryId::kTools);
++  add_action(kActionOrbitScreenshot,
++             side_panel::customize_chrome::mojom::CategoryId::kTools);
++  add_action(kActionOrbitFullPageScreenshot,
++             side_panel::customize_chrome::mojom::CategoryId::kTools);
+   add_action(kActionTaskManager,
+              side_panel::customize_chrome::mojom::CategoryId::kTools);
+   add_action(kActionDevTools,

@@ -26,3 +26,26 @@ source_set("focus_mode") {
     "//ui/gfx/geometry",
   ]
 }
+
+source_set("page_screenshot") {
+  sources = [
+    "page_screenshot.cc",
+    "page_screenshot.h",
+  ]
+
+  public_deps = [ "//base" ]
+
+  deps = [
+    "//base:i18n",
+    "//components/download/public/common:public",
+    "//content/public/browser",
+    "//mojo/public/cpp/bindings",
+    "//net",
+    "//services/network/public/cpp",
+    "//services/network/public/mojom",
+    "//skia",
+    "//storage/browser",
+    "//ui/gfx/codec",
+    "//url",
+  ]
+}
