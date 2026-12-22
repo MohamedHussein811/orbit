@@ -7,6 +7,7 @@ import {
   COLOR_IDS,
   COLORS,
   ENGINE_KEYWORDS,
+  ENGINE_NAMES,
   engineForKeyword,
   defaultSettings,
   resolveTheme,
@@ -23,7 +24,7 @@ import {
 import { currentItem, DEFAULT_ITEM, GALLERY_CATEGORIES, itemsIn, mediaTypeOf, playsVideo, sanitizeGallery, thumbnailOf, type Gallery, type GalleryCategory, type GalleryItem, type GalleryMotion } from "../shared/gallery.ts";
 import { h, icon, iconButton } from "./dom.ts";
 import { loadCustomMedia, loadGalleryMedia, MAX_MEDIA_BYTES, MEDIA_TYPES, removeCustomMedia, saveCustomMedia, saveGalleryMedia, type GallerySlot } from "./media-store.ts";
-import { ENGINE_NAMES, mountBookmarks, mountNotes, mountSearch, mountStats, mountWeather, type WidgetContext } from "./widgets.ts";
+import { mountBookmarks, mountNotes, mountSearch, mountStats, mountWeather, type WidgetContext } from "./widgets.ts";
 import { installContextMenu } from "./context-menu.ts";
 import { isNewer, runningVersion, sanitizeRelease } from "../shared/updates.ts";
 import { browserEngine, browserStartup, canSetBrowserEngine, setBrowserEngine, setBrowserStartup, startupUrl, type StartupMode, type StartupSettings } from "../shared/search.ts";

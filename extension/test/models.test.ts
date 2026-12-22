@@ -141,6 +141,10 @@ test("privacy settings fall back to the protective default", () => {
   assert.equal(settings.fingerprinting, "standard");
   assert.equal(settings.webrtc, "default_public_interface_only");
   assert.deepEqual(settings.clearOnStart, ["cookies"]);
+  assert.equal(settings.privateSearch, "default");
+  assert.equal(settings.privateAutofill, true);
+  assert.equal(sanitizePrivacy({ privateSearch: "duckduckgo" }).privateSearch, "duckduckgo");
+  assert.equal(sanitizePrivacy({ privateSearch: "nope" }).privateSearch, "default");
   assert.equal(settings.historyDays, 0);
   assert.equal(sanitizePrivacy({ fingerprinting: "off" }).fingerprinting, "off");
 });

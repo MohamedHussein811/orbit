@@ -2,8 +2,8 @@
 
 import { h } from "../newtab/dom.ts";
 import { localizePage, t } from "../shared/i18n.ts";
-import { CLEARABLE_DATA, HISTORY_DAYS, sanitizePrivacy, SOCIAL_NETWORKS, type ClearableData, type FingerprintLevel, type OptionalList, type PrivacySettings, type SocialNetwork, type WebRtcPolicy } from "../shared/privacy.ts";
-import { resolveTheme } from "../shared/settings.ts";
+import { CLEARABLE_DATA, HISTORY_DAYS, orbitWebsiteSettings, sanitizePrivacy, SOCIAL_NETWORKS, type ClearableData, type FingerprintLevel, type OptionalList, type PrivacySettings, type SocialNetwork, type WebRtcPolicy } from "../shared/privacy.ts";
+import { ENGINE_NAMES, resolveTheme, SEARCH_ENGINE_IDS, type SearchEngine } from "../shared/settings.ts";
 import { normalizeHosts, type Message } from "../shared/shields.ts";
 
 const page = document.getElementById("page")!;
@@ -162,8 +162,20 @@ async function draw(): Promise<void> {
   const sites = section(t("sitesOffTitle"), null, siteList);
   sites.id = "sites-off";
 
+  // Choices the browser carries out are shown only where it has the setting.
+  const browser = orbitWebsiteSettings();
+  const direct = [
+    ...(browser.orbitDirectLinks ? [checkbox("directLinks", t("directOpen"), settings.directLinks, (checked) => void change({ directLinks: checked }))] : []),
+    ...(browser.orbitCleanCopiedLinks ? [checkbox("cleanCopied", t("cleanCopied"), settings.cleanCopied, (checked) => void change({ cleanCopied: checked }))] : []),
+  ];
   const onWindows = (await chrome.runtime.getPlatformInfo()).os === "win";
   const recall = section(t("recallTitle"), t("recallDetail"), checkbox("blockRecall", t("recallBlock"), settings.blockRecall, (checked) => void change({ blockRecall: checked })));
+  const privateWindows = [
+    ...(browser.orbitPrivateSearchEngine
+      ? [h("h3", {}, t("privateSearchLabel")), radioGroup("privateSearch", t("privateSearchLabel"), SEARCH_ENGINE_IDS.map((value: SearchEngine) => ({ value, label: value === "default" ? t("privateSearchSame") : ENGINE_NAMES[value] })), settings.privateSearch, (value) => void change({ privateSearch: value }))]
+      : []),
+    ...(browser.orbitPrivateAutofill ? [checkbox("privateAutofill", t("privateAutofillLabel"), settings.privateAutofill, (checked) => void change({ privateAutofill: checked }))] : []),
+  ];
 
   const forgotten = normalizeHosts(stored.forgetSites);
   const forgetList = forgotten.length
@@ -199,8 +211,9 @@ async function draw(): Promise<void> {
     section(t("fpTitle"), t("fpDetail"), radioGroup("fingerprinting", t("fpTitle"), FINGERPRINT_CHOICES.map((c) => ({ ...c, label: t(c.label), detail: t(c.detail) })), settings.fingerprinting, (value) => void change({ fingerprinting: value }))),
     section(t("rtcTitle"), t("rtcDetail"), radioGroup("webrtc", t("rtcTitle"), WEBRTC_CHOICES.map((c) => ({ ...c, label: t(c.label), detail: t(c.detail) })), settings.webrtc, (value) => void change({ webrtc: value }))),
     section(t("ampTitle"), t("ampDetail"), checkbox("leaveAmp", t("ampLeave"), settings.leaveAmp, (checked) => void change({ leaveAmp: checked }))),
-    section(t("directTitle"), t("directDetail"), checkbox("directLinks", t("directOpen"), settings.directLinks, (checked) => void change({ directLinks: checked })), checkbox("cleanCopied", t("cleanCopied"), settings.cleanCopied, (checked) => void change({ cleanCopied: checked }))),
-    ...(onWindows ? [recall] : []),
+    ...(direct.length ? [section(t("directTitle"), t("directDetail"), ...direct)] : []),
+    ...(onWindows && browser.orbitBlockRecall ? [recall] : []),
+    ...(privateWindows.length ? [section(t("privateTitle"), t("privateDetail"), ...privateWindows)] : []),
     section(t("optionalTitle"), t("optionalDetail"), checkboxes("optional", OPTIONAL_CHOICES.map(([value, label, detail]) => ({ value, label: t(label), ...(detail ? { detail: t(detail) } : {}) })), settings.optional, (optional) => void change({ optional }))),
     section(t("socialTitle"), t("socialDetail"), checkboxes("social", SOCIAL_NETWORKS.map((value) => ({ value, label: t(SOCIAL_LABELS[value]) })), settings.blockedSocial, (blockedSocial) => void change({ blockedSocial }))),
     section(t("clearTitle"), t("clearDetail"), clearBoxes),

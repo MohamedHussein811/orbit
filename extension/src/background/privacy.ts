@@ -1,6 +1,7 @@
 // Applies the choices on Orbit's privacy page to the browser.
 
-import { excludeMatches, historyCutoff, OPTIONAL_LISTS, removalOptions, sanitizePrivacy, SOCIAL_NETWORKS, type OptionalList, type PrivacySettings } from "../shared/privacy.ts";
+import { excludeMatches, historyCutoff, OPTIONAL_LISTS, orbitWebsiteSettings, removalOptions, sanitizePrivacy, SOCIAL_NETWORKS, type OptionalList, type PrivacySettings } from "../shared/privacy.ts";
+import { ENGINE_KEYWORDS } from "../shared/settings.ts";
 import { planScripts, type ScriptSpec } from "../shared/content-scripts.ts";
 import type { HidingExceptions } from "../shared/shields.ts";
 
@@ -24,15 +25,15 @@ export async function applyWebRtc(settings: PrivacySettings): Promise<void> {
   await chrome.privacy.network.webRTCIPHandlingPolicy.set({ value: settings.webrtc as chrome.privacy.IPHandlingPolicy });
 }
 
-type OrbitSetting = "orbitDirectLinks" | "orbitHideLanguages" | "orbitBlockRecall" | "orbitCleanCopiedLinks";
-
 /** Applies the choices the browser itself carries out, through settings Orbit adds to its privacy API. */
 export async function applyBrowserSettings(settings: PrivacySettings): Promise<void> {
-  const websites = chrome.privacy.websites as typeof chrome.privacy.websites & Partial<Record<OrbitSetting, chrome.types.ChromeSetting<boolean>>>;
+  const websites = orbitWebsiteSettings();
   await websites.orbitDirectLinks?.set({ value: settings.directLinks });
   await websites.orbitHideLanguages?.set({ value: settings.fingerprinting !== "off" });
   await websites.orbitBlockRecall?.set({ value: settings.blockRecall });
   await websites.orbitCleanCopiedLinks?.set({ value: settings.cleanCopied });
+  await websites.orbitPrivateSearchEngine?.set({ value: settings.privateSearch === "default" ? "" : ENGINE_KEYWORDS[settings.privateSearch] });
+  await websites.orbitPrivateAutofill?.set({ value: settings.privateAutofill });
 }
 
 /** Turns the threat lists, the AMP rules, the optional lists and the social blocks on or off. */

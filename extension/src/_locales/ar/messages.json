@@ -1078,5 +1078,20 @@
   },
   "socialLinkedin": {
     "message": "حظر أزرار LinkedIn ومنشوراته المضمّنة"
+  },
+  "privateTitle": {
+    "message": "النوافذ الخاصة"
+  },
+  "privateDetail": {
+    "message": "خيارات للنوافذ الخاصة وحدها. إذا كانت إحداها مفتوحة عند اختيار محرك البحث فأغلق كل النوافذ الخاصة ليبدأ العمل به."
+  },
+  "privateSearchLabel": {
+    "message": "محرك البحث"
+  },
+  "privateSearchSame": {
+    "message": "مثل النوافذ الأخرى"
+  },
+  "privateAutofillLabel": {
+    "message": "عرض كلمات المرور والعناوين والبطاقات المحفوظة"
   }
 }
