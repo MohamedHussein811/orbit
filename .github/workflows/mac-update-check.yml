@@ -1,0 +1,36 @@
+name: Mac updater check
+
+# Runs the Mac updater's install step on a real macOS machine with two published releases.
+
+on:
+  push:
+    branches: [exp/mac-update, design]
+    paths:
+      - chromium/overlay/chrome/browser/orbit_update_install_mac.*
+      - tools/mac-update-test/**
+      - .github/workflows/mac-update-check.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get two signed releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir images
+          gh release download v1.0.9 --pattern '*-mac-arm64.dmg' --dir images
+          gh release download v1.0.10 --pattern '*-mac-arm64.dmg' --dir images
+          ls -l images
+          sw_vers
+      - name: Replace a running app
+        run: tools/mac-update-test/run.sh images 157.9.8103.78 157.10.8103.78
