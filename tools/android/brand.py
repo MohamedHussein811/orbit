@@ -65,6 +65,18 @@ ORBIT_MESSAGES = (
         "اختر ما يظهر في القائمة",
     ),
     (
+        "IDS_ORBIT_SETTINGS_SITES_OFF",
+        "Settings > Privacy and security: opens the list of sites where Orbit Shields is off. [CHAR_LIMIT=NONE]",
+        "Sites with Shields off",
+        "مواقع أُوقفت لها الدروع",
+    ),
+    (
+        "IDS_ORBIT_SETTINGS_SITES_OFF_SUMMARY",
+        "Settings > Privacy and security: under Sites with Shields off. [CHAR_LIMIT=NONE]",
+        "See the list and turn Orbit Shields back on",
+        "اعرض القائمة وأعد تشغيل Orbit Shields",
+    ),
+    (
         "IDS_ORBIT_UPDATE_CHECKING",
         "Settings > About: the browser is asking its release server whether a newer version exists. [CHAR_LIMIT=NONE]",
         "Checking for updates…",

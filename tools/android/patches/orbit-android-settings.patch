@@ -155,6 +155,20 @@ diff --git a/chrome/android/java/res/xml/main_preferences.xml b/chrome/android/j
          android:title="@string/prefs_about_chrome"/>
  
  </PreferenceScreen>
+diff --git a/chrome/android/java/res/xml/privacy_preferences.xml b/chrome/android/java/res/xml/privacy_preferences.xml
+--- a/chrome/android/java/res/xml/privacy_preferences.xml
++++ b/chrome/android/java/res/xml/privacy_preferences.xml
+@@ -47,6 +47,10 @@
+         android:key="content_settings"
+         android:title="@string/prefs_site_settings"
+         android:fragment="org.chromium.components.browser_ui.site_settings.SiteSettings" />
++    <org.chromium.components.browser_ui.settings.ChromeBasePreference
++        android:key="orbit_sites_off"
++        android:title="@string/orbit_settings_sites_off"
++        android:summary="@string/orbit_settings_sites_off_summary" />
+ 
+     <org.chromium.components.browser_ui.settings.ChromeBasePreferenceCategory
+         android:key="security_section"
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
@@ -178,6 +192,31 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/appearance/sett
          // LINT.IfChange(InitPrefToolbarShortcut)
          new AdaptiveToolbarStatePredictor(
                          context,
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacySettings.java
+@@ -97,6 +97,9 @@
+     private static final String PREF_SECURE_DNS = "secure_dns";
+     private static final String PREF_USAGE_STATS = "usage_stats_reporting";
+     private static final String PREF_SAFE_BROWSING = "safe_browsing";
++    private static final String PREF_ORBIT_SITES_OFF = "orbit_sites_off";
++    private static final String ORBIT_SITES_OFF_URL =
++            "chrome-extension://kceipbaiojomdibnboffoieecidpfdck/privacy/privacy.html#sites-off";
+     private static final String PREF_PASSWORD_LEAK_DETECTION = "password_leak_detection";
+     private static final String PREF_SYNC_AND_SERVICES_LINK = "sync_and_services_link";
+     private static final String PREF_PRIVACY_GUIDE = "privacy_guide";
+@@ -182,6 +185,11 @@
+ 
+         maybeShowAdvancedProtectionSection();
+ 
++        findPreference(PREF_ORBIT_SITES_OFF)
++                .setOnPreferenceClickListener(
++                        preference ->
++                                MainSettings.openOrbitPage(getContext(), ORBIT_SITES_OFF_URL));
++
+         Preference safeBrowsingPreference = findPreference(PREF_SAFE_BROWSING);
+         safeBrowsingPreference.setSummary(
+                 SafeBrowsingSettingsFragment.getSafeBrowsingSummaryString(
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
@@ -243,7 +282,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSe
      }
  
 +    /** Opens an Orbit page in a new tab of the browser. */
-+    private static boolean openOrbitPage(Context context, String url) {
++    public static boolean openOrbitPage(Context context, String url) {
 +        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
 +        intent.setClass(context, ChromeLauncherActivity.class);
 +        intent.putExtra(Browser.EXTRA_APPLICATION_ID, context.getPackageName());
