@@ -6,7 +6,7 @@
 
 #import "chrome/browser/orbit_update_install_mac.h"
 
-int main(int argc, const char* argv[]) {
+int main(int argc, const char**) {
   @autoreleasepool {
     NSArray<NSString*>* arguments = NSProcessInfo.processInfo.arguments;
     if (argc == 3 && [arguments[1] isEqualToString:@"can-replace"]) {
