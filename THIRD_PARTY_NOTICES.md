@@ -17,6 +17,10 @@ Shields ships rules compiled from these lists. `filters/rules/meta.json` records
 - Malicious URL Blocklist, by Ming Di Leom (https://gitlab.com/malware-filter/urlhaus-filter), CC0 1.0, from URLhaus data by abuse.ch. Not endorsed by abuse.ch.
 - Phishing URL Blocklist, by Ming Di Leom (https://gitlab.com/malware-filter/phishing-filter), used under CC BY-SA 4.0, from OpenPhish, IPThreat and PhishTank data. Not endorsed by those sources.
 
+## Tracking redirects
+
+The table of links that pass through a tracker (`chromium/overlay/chrome/browser/orbit_direct_links_rules.h`) is generated from Brave's debounce list (https://github.com/brave/adblock-lists), used under the Mozilla Public License 2.0.
+
 ## Fonts
 
 Orbit's built-in pages use Readex Pro, copyright 2018 The Readex Pro Project Authors (https://github.com/ThomasJockin/readexpro), under the SIL Open Font License 1.1. The license is in `extension/src/shared/fonts/OFL.txt`.

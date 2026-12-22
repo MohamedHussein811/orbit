@@ -23,6 +23,12 @@ export async function applyWebRtc(settings: PrivacySettings): Promise<void> {
   await chrome.privacy.network.webRTCIPHandlingPolicy.set({ value: settings.webrtc as chrome.privacy.IPHandlingPolicy });
 }
 
+/** Opens known tracking redirects at their destination. Orbit adds this setting to the browser's privacy API. */
+export async function applyDirectLinks(settings: PrivacySettings): Promise<void> {
+  const websites = chrome.privacy.websites as typeof chrome.privacy.websites & { orbitDirectLinks?: chrome.types.ChromeSetting<boolean> };
+  await websites.orbitDirectLinks?.set({ value: settings.directLinks });
+}
+
 /** Turns the threat lists and the AMP rules on or off. */
 export async function applyRulesets(settings: PrivacySettings): Promise<void> {
   const wanted: Record<string, boolean> = { threats: settings.threats, amp: settings.leaveAmp };

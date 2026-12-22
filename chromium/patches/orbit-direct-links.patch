@@ -1,0 +1,84 @@
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1018,6 +1018,9 @@
+     "chrome_resource_bundle_helper.h",
+     "chrome_runtime_mutable_features.cc",
+     "file_select_helper.cc",
++    "orbit_direct_links.cc",
++    "orbit_direct_links.h",
++    "orbit_direct_links_rules.h",
+     "font_family_cache.cc",
+     "font_family_cache.h",
+     "global_features.cc",
+diff --git a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+--- a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
++++ b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+@@ -25,6 +25,7 @@
+ #include "chrome/browser/interstitials/enterprise_util.h"
+ #include "chrome/browser/lookalikes/lookalike_url_navigation_throttle.h"
+ #include "chrome/browser/omnibox/geolocation_navigation_throttle.h"
++#include "chrome/browser/orbit_direct_links.h"
+ #include "chrome/browser/plugins/pdf_iframe_navigation_throttle.h"
+ #include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
+ #include "chrome/browser/policy/policy_util.h"
+@@ -308,6 +309,8 @@
+     // NavigationThrottleRegistry::AddThrottle().
+     page_load_metrics::MetricsNavigationThrottle::CreateAndAdd(registry);
+ 
++    orbit::MaybeAddDirectLinksThrottle(registry);
++
+     // Appends the X-Geo header to the navigation request if needed.
+     if (auto throttle =
+             GeolocationNavigationThrottle::MaybeCreateThrottleFor(registry)) {
+diff --git a/chrome/browser/extensions/pref_mapping.cc b/chrome/browser/extensions/pref_mapping.cc
+--- a/chrome/browser/extensions/pref_mapping.cc
++++ b/chrome/browser/extensions/pref_mapping.cc
+@@ -85,6 +85,8 @@
+      APIPermissionID::kPrivacy, APIPermissionID::kPrivacy},
+     {"adMeasurementEnabled", prefs::kPrivacySandboxM1AdMeasurementEnabled,
+      APIPermissionID::kPrivacy, APIPermissionID::kPrivacy},
++    {"orbitDirectLinks", prefs::kOrbitDirectLinks, APIPermissionID::kPrivacy,
++     APIPermissionID::kPrivacy},
+     {"translationServiceEnabled", translate::prefs::kOfferTranslateEnabled,
+      APIPermissionID::kPrivacy, APIPermissionID::kPrivacy},
+     {"webRTCIPHandlingPolicy", prefs::kWebRTCIPHandlingPolicy,
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -2162,6 +2162,7 @@
+ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
+                           const std::string& locale) {
+   TRACE_EVENT0("browser", "chrome::RegisterProfilePrefs");
++  registry->RegisterBooleanPref(prefs::kOrbitDirectLinks, true);
+   registry->RegisterBooleanPref(prefs::kOrbitCloseWindowWithLastTab, true);
+   registry->RegisterBooleanPref(prefs::kOrbitWarnBeforeClosingTabs, false);
+   registry->RegisterBooleanPref(prefs::kOrbitFullscreenReminder, true);
+diff --git a/chrome/common/extensions/api/privacy.json b/chrome/common/extensions/api/privacy.json
+--- a/chrome/common/extensions/api/privacy.json
++++ b/chrome/common/extensions/api/privacy.json
+@@ -159,6 +159,11 @@
+             "value": ["referrersEnabled", {"type":"boolean"}],
+             "description": "If enabled, Chrome sends <code>referer</code> headers with your requests. Yes, the name of this preference doesn't match the misspelled header. No, we're not going to change it. The value of this preference is of type boolean, and the default value is <code>true</code>."
+           },
++          "orbitDirectLinks": {
++            "$ref": "types.ChromeSetting",
++            "value": ["orbitDirectLinks", {"type":"boolean"}],
++            "description": "If enabled, Orbit opens the page a known tracking redirect leads to without contacting the tracker. The value of this preference is of type boolean, and the default value is <code>true</code>."
++          },
+           "doNotTrackEnabled": {
+             "$ref": "types.ChromeSetting",
+             "value": ["doNotTrackEnabled", {"type":"boolean"}],
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -3201,6 +3201,9 @@
+     "orbit.warn_before_closing_tabs";
+ inline constexpr char kOrbitFullscreenReminder[] = "orbit.fullscreen_reminder";
+ 
++// Orbit: links that pass through a tracker open their destination directly.
++inline constexpr char kOrbitDirectLinks[] = "orbit.direct_links";
++
+ }  // namespace prefs
+ 
+ #endif  // CHROME_COMMON_PREF_NAMES_H_

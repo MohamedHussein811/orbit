@@ -23,12 +23,14 @@ export interface PrivacySettings {
   threats: boolean;
   /** Opens the publisher's page instead of its AMP copy. */
   leaveAmp: boolean;
+  /** Opens the page a known tracking redirect leads to without contacting the tracker. */
+  directLinks: boolean;
   /** Shows how many items Shields blocked on its button. */
   showCount: boolean;
 }
 
 export function defaultPrivacy(): PrivacySettings {
-  return { version: 1, fingerprinting: "standard", webrtc: "default_public_interface_only", clearOnStart: [], historyDays: 0, checkUpdates: true, threats: true, leaveAmp: true, showCount: true };
+  return { version: 1, fingerprinting: "standard", webrtc: "default_public_interface_only", clearOnStart: [], historyDays: 0, checkUpdates: true, threats: true, leaveAmp: true, directLinks: true, showCount: true };
 }
 
 export function sanitizePrivacy(raw: unknown): PrivacySettings {
@@ -44,6 +46,7 @@ export function sanitizePrivacy(raw: unknown): PrivacySettings {
     checkUpdates: source.checkUpdates !== false,
     threats: source.threats !== false,
     leaveAmp: source.leaveAmp !== false,
+    directLinks: source.directLinks !== false,
     showCount: source.showCount !== false,
   };
 }

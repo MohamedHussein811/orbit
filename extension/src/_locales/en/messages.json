@@ -973,5 +973,14 @@
   },
   "countShow": {
     "message": "Show the number of blocked items on the Shields button"
+  },
+  "directTitle": {
+    "message": "Tracking links"
+  },
+  "directDetail": {
+    "message": "Some links go through a tracker that records the click and then sends you on. Orbit reads the page's address from the link and opens it, so the tracker is never contacted."
+  },
+  "directOpen": {
+    "message": "Skip known trackers in links"
   }
 }
