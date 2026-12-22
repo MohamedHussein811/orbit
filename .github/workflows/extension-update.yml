@@ -1,0 +1,96 @@
+name: Extension update
+
+# Builds and signs the built-in extension on its own, for new Shields rules between browser
+# releases, and tries it in the released Orbit named in RELEASE. Publishes nothing: the files to add
+# to that release are kept as the orbit-extension-update artifact.
+
+on:
+  push:
+    branches: ["fix/shields-*"]
+
+permissions:
+  contents: read
+
+env:
+  RELEASE: v1.0.10
+
+jobs:
+  extension:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+
+      - name: Build and sign the extension
+        env:
+          ORBIT_EXTENSION_KEY: ${{ secrets.ORBIT_EXTENSION_KEY }}
+        run: |
+          node tools/build-extension.mjs "$RUNNER_TEMP/extension"
+          build=$(git rev-list --count HEAD -- extension filters tools/build-extension.mjs tools/chromium/pack-extension.mjs)
+          node tools/chromium/pack-extension.mjs "$RUNNER_TEMP/extension" packed "$build"
+
+      - name: Get the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$RELEASE" --dir release --pattern '*-linux-x64.tar.xz' --pattern orbit-extension-updates.xml --pattern latest.json --pattern SHA256SUMS.txt
+          (cd release && sha256sum -c SHA256SUMS.txt --ignore-missing)
+          mkdir orbit && tar -C orbit -xf release/*-linux-x64.tar.xz --strip-components=1
+          ls orbit orbit/resources/orbit_extensions
+
+      - name: Write the update's files
+        run: |
+          id=$(basename orbit/resources/orbit_extensions/*.json .json)
+          test -f "packed/$id.json"
+          old=$(jq -r .external_version "orbit/resources/orbit_extensions/$id.json")
+          new=$(jq -r .external_version "packed/$id.json")
+          [ "$new" != "$old" ] && [ "$(printf '%s\n%s\n' "$old" "$new" | sort -V | tail -1)" = "$new" ]
+          mkdir update
+          cp packed/orbit.crx "update/orbit-extension-$new.crx"
+          sed -e "s/version=\"$old\"/version=\"$new\"/" -e "s/orbit-extension\.crx/orbit-extension-$new.crx/" release/orbit-extension-updates.xml > update/orbit-extension-updates.xml
+          jq --arg new "$new" '.extensionVersion = $new' release/latest.json > update/latest.json
+          grep -v -E '  (orbit-extension-updates\.xml|latest\.json)$' release/SHA256SUMS.txt > sums.txt
+          (cd update && sha256sum -- *) >> sums.txt
+          LC_ALL=C sort -k2 sums.txt > update/SHA256SUMS.txt
+          cat update/orbit-extension-updates.xml update/latest.json update/SHA256SUMS.txt
+          echo "NEW_VERSION=$new" >> "$GITHUB_ENV"
+
+      - name: Try the update in the release
+        run: |
+          sudo chown root:root orbit/chrome-sandbox
+          sudo chmod 4755 orbit/chrome-sandbox
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=github.com -addext subjectAltName=DNS:github.com -keyout "$RUNNER_TEMP/test.key" -out "$RUNNER_TEMP/test.pem" 2> /dev/null
+          export TEST_KEY="$RUNNER_TEMP/test.key" TEST_CERT="$RUNNER_TEMP/test.pem"
+          node tools/chromium/check-extension-update.mjs "$PWD/orbit" "$PWD/update/orbit-extension-$NEW_VERSION.crx" "$NEW_VERSION" "$PWD/update/orbit-extension-updates.xml"
+
+      - name: Try the published update, once the release offers it
+        run: |
+          curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/orbit-extension-updates.xml" > live.xml
+          cat live.xml
+          if ! cmp live.xml update/orbit-extension-updates.xml; then echo "not published yet"; exit 0; fi
+          export LIVE=1 TEST_KEY="$RUNNER_TEMP/test.key" TEST_CERT="$RUNNER_TEMP/test.pem"
+          node tools/chromium/check-extension-update.mjs "$PWD/orbit" "$PWD/update/orbit-extension-$NEW_VERSION.crx" "$NEW_VERSION" "$PWD/update/orbit-extension-updates.xml"
+
+      - name: Run the release's own browser check with the new extension
+        run: |
+          id=$(basename orbit/resources/orbit_extensions/*.json .json)
+          cp packed/orbit.crx "packed/$id.json" orbit/resources/orbit_extensions/
+          node tools/chromium/check-browser.mjs "$PWD/orbit/chrome" "$id" --password-store=basic
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: orbit-extension-update
+          path: update/*
+          if-no-files-found: error
+          retention-days: 30

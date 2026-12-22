@@ -96,6 +96,12 @@ Run the **Release** workflow by hand with a tag (`vX.Y.Z`) and the run ids of gr
 - `Packages`, `Packages.gz`, `Release`, `InRelease`, `Release.gpg`: a flat apt repository signed with `ORBIT_APT_KEY` (`tools/apt-repo.sh`), served from `releases/latest/download/`,
 - `SHA256SUMS.txt` for every file.
 
+### Shields rules between releases
+
+To send new Shields rules without a browser release, branch `fix/shields-<version>` from the released tag, change only what the fix needs, rebuild the rules (`node tools/filters.mjs update`) and set `RELEASE` in `.github/workflows/extension-update.yml`. Pushing the branch builds and signs the extension and tries the update in the released browser (`tools/chromium/check-extension-update.mjs`); it publishes nothing. Then add the files of its `orbit-extension-update` artifact to that release, `orbit-extension-updates.xml` last, and run the workflow again to check the published update. The next browser release must have a higher extension version (the commit count).
+
+### Android files in a release
+
 With `android_run` (a green **Orbit browser (Android arm64)** build of the same commit), the release also carries `Orbit-<version>-android-arm64.apk`: `tools/android/sign.sh` signs the build's App Bundle with the Android upload key and has bundletool build one universal APK from it, about half the size of Chromium's own APK. With `android_x64_run` (a green **Orbit browser (Android)** x64 build of the same commit) it also carries `Orbit-<version>-android-x64.apk` for x86_64 devices such as Chromebooks. The feed lists each APK with its version code, and the signed bundles are kept as the `orbit-android-bundles` artifact.
 
 ## Phones
