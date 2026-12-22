@@ -217,6 +217,18 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/setting
          Preference safeBrowsingPreference = findPreference(PREF_SAFE_BROWSING);
          safeBrowsingPreference.setSummary(
                  SafeBrowsingSettingsFragment.getSafeBrowsingSummaryString(
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/UniversalOptOutSettings.java b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/UniversalOptOutSettings.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/UniversalOptOutSettings.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/UniversalOptOutSettings.java
+@@ -43,7 +43,7 @@
+ 
+     @VisibleForTesting
+     static final String UNIVERSAL_OPT_OUT_LEARN_MORE_URL =
+-            "https://support.google.com/chrome?p=opt_out_request";
++            "https://globalprivacycontrol.org/";
+ 
+     private final SettableMonotonicObservableSupplier<String> mPageTitle =
+             ObservableSuppliers.createMonotonic();
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java b/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java

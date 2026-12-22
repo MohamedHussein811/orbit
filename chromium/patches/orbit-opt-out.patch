@@ -1,0 +1,59 @@
+diff --git a/chrome/common/url_constants.h b/chrome/common/url_constants.h
+--- a/chrome/common/url_constants.h
++++ b/chrome/common/url_constants.h
+@@ -213,7 +213,7 @@
+ 
+ // "Learn more" URL for Universal Opt-Out.
+ inline constexpr char16_t kUniversalOptOutLearnMoreURL[] =
+-    u"https://support.google.com/chrome?p=opt_out_request";
++    u"https://globalprivacycontrol.org/";
+ 
+ // The URL for the "Learn more" page for interrupted downloads.
+ inline constexpr char kDownloadInterruptedLearnMoreURL[] =
+diff --git a/components/universal_optout/features.cc b/components/universal_optout/features.cc
+--- a/components/universal_optout/features.cc
++++ b/components/universal_optout/features.cc
+@@ -26,7 +26,7 @@
+ BASE_FEATURE(kUniversalOptOutExtensionSilent,
+              base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+-BASE_FEATURE(kUniversalOptOutSettings, base::FEATURE_DISABLED_BY_DEFAULT);
++BASE_FEATURE(kUniversalOptOutSettings, base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kUniversalOptOutUpdateOnGeoLocationChanged,
+              base::FEATURE_ENABLED_BY_DEFAULT);
+@@ -62,8 +62,9 @@
+ const base::FeatureParam<std::string> kTargetLocations{
+     &kUniversalOptOut, "target_locations", "us-ca"};
+ 
++// Orbit offers the switch in every region.
+ const base::FeatureParam<bool> kForceEligible{&kUniversalOptOut,
+-                                              "force_eligible", false};
++                                              "force_eligible", true};
+ 
+ const base::FeatureParam<base::TimeDelta> kEligibilityWindow{
+     &kUniversalOptOut, "eligibility_window", base::Days(30)};
+diff --git a/components/universal_optout/prefs.cc b/components/universal_optout/prefs.cc
+--- a/components/universal_optout/prefs.cc
++++ b/components/universal_optout/prefs.cc
+@@ -12,7 +12,7 @@
+ void RegisterProfilePrefs(PrefRegistrySimple* registry) {
+   registry->RegisterDictionaryPref(prefs::kUniversalOptOutEligibilityHistory);
+   registry->RegisterBooleanPref(prefs::kUniversalOptOutEligible, false);
+-  registry->RegisterBooleanPref(prefs::kUniversalOptOutEnabled, false);
++  registry->RegisterBooleanPref(prefs::kUniversalOptOutEnabled, true);
+ }
+ 
+ }  // namespace universal_optout::prefs
+diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -3825,7 +3825,7 @@
+     {
+       // Gates the navigator.globalPrivacyControl JavaScript API.
+       name: "GlobalPrivacyControlApi",
+-      status: "experimental",
++      status: "stable",
+     },
+     {
+       name: "GlobalPrivacyControlForce",

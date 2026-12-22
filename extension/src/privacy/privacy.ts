@@ -50,6 +50,11 @@ function radioGroup<T extends string | number>(name: string, label: string, choi
   );
 }
 
+function checkbox(name: string, label: string, checked: boolean, onChange: (checked: boolean) => void): HTMLElement {
+  const box = h("input", { type: "checkbox", name, checked, onchange: () => onChange(box.checked) });
+  return h("div", { class: "choices" }, h("label", { class: "choice" }, box, h("span", { class: "choice-label" }, label)));
+}
+
 async function save(settings: PrivacySettings): Promise<void> {
   const message: Message = { type: "set-privacy", settings };
   await chrome.runtime.sendMessage(message);
@@ -139,27 +144,25 @@ async function draw(): Promise<void> {
   const sites = section(t("sitesOffTitle"), null, siteList);
   sites.id = "sites-off";
 
+  const onWindows = (await chrome.runtime.getPlatformInfo()).os === "win";
+  const recall = section(t("recallTitle"), t("recallDetail"), checkbox("blockRecall", t("recallBlock"), settings.blockRecall, (checked) => void change({ blockRecall: checked })));
+
   page.replaceChildren(
     h("header", { class: "page-head" }, h("img", { src: "../icons/orbit-48.png", alt: "", width: 40, height: 40 }), h("div", {}, h("h1", {}, t("privacyTitle")), h("p", { class: "notice" }, t("privacyIntro")))),
     safeBrowsing,
     section(t("fpTitle"), t("fpDetail"), radioGroup("fingerprinting", t("fpTitle"), FINGERPRINT_CHOICES.map((c) => ({ ...c, label: t(c.label), detail: t(c.detail) })), settings.fingerprinting, (value) => void change({ fingerprinting: value }))),
     section(t("rtcTitle"), t("rtcDetail"), radioGroup("webrtc", t("rtcTitle"), WEBRTC_CHOICES.map((c) => ({ ...c, label: t(c.label), detail: t(c.detail) })), settings.webrtc, (value) => void change({ webrtc: value }))),
+    section(t("ampTitle"), t("ampDetail"), checkbox("leaveAmp", t("ampLeave"), settings.leaveAmp, (checked) => void change({ leaveAmp: checked }))),
+    section(t("directTitle"), t("directDetail"), checkbox("directLinks", t("directOpen"), settings.directLinks, (checked) => void change({ directLinks: checked }))),
+    ...(onWindows ? [recall] : []),
     section(t("clearTitle"), t("clearDetail"), clearBoxes),
     section(t("historyTitle"), t("historyDetail"), radioGroup("historyDays", t("historyTitle"), historyChoices, settings.historyDays, (value) => void change({ historyDays: value }))),
+    section(t("countTitle"), null, checkbox("showCount", t("countShow"), settings.showCount, (checked) => void change({ showCount: checked }))),
     sites,
     section(
       t("updatesTitle"),
       t("updatesDetail"),
-      h(
-        "div",
-        { class: "choices" },
-        h(
-          "label",
-          { class: "choice" },
-          h("input", { type: "checkbox", name: "checkUpdates", checked: settings.checkUpdates, onchange: (event: Event) => void change({ checkUpdates: (event.target as HTMLInputElement).checked }) }),
-          h("span", { class: "choice-label" }, t("updatesCheck")),
-        ),
-      ),
+      checkbox("checkUpdates", t("updatesCheck"), settings.checkUpdates, (checked) => void change({ checkUpdates: checked })),
     ),
     section(
       t("listsTitle"),

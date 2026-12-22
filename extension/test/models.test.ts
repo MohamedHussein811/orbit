@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { defaultLayout, moveWidget, sanitizeLayout, updateWidget } from "../src/shared/layout.ts";
 import { currentItem, DEFAULT_ITEM, itemsIn, mediaTypeOf, NASA_BLACK_HOLE, playsVideo, sanitizeGallery, thumbnailOf } from "../src/shared/gallery.ts";
 import { createNote, dropEmptyNotes, noteSummary, patchNote, sanitizeNotes, sortNotes, upsertNote } from "../src/shared/notes.ts";
+import { AMP_RETURN_MS, AmpExits, publisherPage } from "../src/shared/amp.ts";
 import { excludeMatches, historyCutoff, removalOptions, sanitizePrivacy } from "../src/shared/privacy.ts";
 import { engineForKeyword, resolveTheme, sanitizeSettings, searchUrl } from "../src/shared/settings.ts";
 import { addBlockedHost, allowRule, ALLOW_ID_BASE, blockedList, categoryOfMatch, cosmeticCss, cosmeticShard, emptyBlockedHosts, hostSuffixes, MAX_BLOCKED_HOSTS, normalizeHosts, siteOf } from "../src/shared/shields.ts";
@@ -328,4 +329,22 @@ test("gallery videos keep a valid play range and drop a bad one", () => {
     assert.equal(dropped.start, undefined);
   }
   assert.equal(thumbnailOf(kept), "https://cdn.pixabay.com/video/2022/11/22/1-774507949_tiny.jpg");
+});
+
+test("an AMP copy leads to the page its publisher names", () => {
+  assert.equal(publisherPage("https://amp.site.test/a#x", "https://www.site.test/a#top"), "https://www.site.test/a");
+  assert.equal(publisherPage("https://www.site.test/a/amp", "/a"), "https://www.site.test/a");
+  assert.equal(publisherPage("https://www.site.test/a?amp=1", "https://www.site.test/a"), "https://www.site.test/a");
+  assert.equal(publisherPage("https://www.site.test/a#x", "https://www.site.test/a"), null);
+  assert.equal(publisherPage("https://www.site.test/a", "https://www.site.test/a"), null);
+  for (const bad of [null, "", "javascript:alert(1)", "data:text/html,x", "https://user:pass@site.test/", "https://"]) assert.equal(publisherPage("https://amp.site.test/", bad), null);
+});
+
+test("a tab sent straight back to the AMP copy stays there", () => {
+  const exits = new AmpExits();
+  assert.equal(exits.allow(1, "https://site.test/a", NOW), true);
+  assert.equal(exits.allow(2, "https://site.test/a", NOW), true);
+  assert.equal(exits.allow(1, "https://site.test/a", NOW + 1000), false);
+  assert.equal(exits.allow(1, "https://site.test/b", NOW + 2000), true);
+  assert.equal(exits.allow(1, "https://site.test/b", NOW + 2000 + AMP_RETURN_MS + 1), true);
 });

@@ -9,6 +9,7 @@ const COSMETIC_ID = "orbit-cosmetic";
 const YOUTUBE_ID = "orbit-youtube";
 const PROMOS_ID = "orbit-promos";
 const GOOGLE_PROMO_ID = "orbit-google-promo";
+const AMP_ID = "orbit-amp";
 const YOUTUBE_MATCHES = ["*://youtube.com/*", "*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"];
 const SCRIPTLET_PREFIX = "orbit-scriptlets-";
 const SCRIPTS_VERSION_KEY = "scriptsVersion";
@@ -22,11 +23,26 @@ export async function applyWebRtc(settings: PrivacySettings): Promise<void> {
   await chrome.privacy.network.webRTCIPHandlingPolicy.set({ value: settings.webrtc as chrome.privacy.IPHandlingPolicy });
 }
 
-/** Turns the threat lists on or off. */
-export async function applyThreats(settings: PrivacySettings): Promise<void> {
+type OrbitSetting = "orbitDirectLinks" | "orbitHideLanguages" | "orbitBlockRecall";
+
+/** Applies the choices the browser itself carries out, through settings Orbit adds to its privacy API. */
+export async function applyBrowserSettings(settings: PrivacySettings): Promise<void> {
+  const websites = chrome.privacy.websites as typeof chrome.privacy.websites & Partial<Record<OrbitSetting, chrome.types.ChromeSetting<boolean>>>;
+  await websites.orbitDirectLinks?.set({ value: settings.directLinks });
+  await websites.orbitHideLanguages?.set({ value: settings.fingerprinting !== "off" });
+  await websites.orbitBlockRecall?.set({ value: settings.blockRecall });
+}
+
+/** Turns the threat lists and the AMP rules on or off. */
+export async function applyRulesets(settings: PrivacySettings): Promise<void> {
+  const wanted: Record<string, boolean> = { threats: settings.threats, amp: settings.leaveAmp };
   const enabled = await chrome.declarativeNetRequest.getEnabledRulesets();
-  if (enabled.includes("threats") === settings.threats) return;
-  await chrome.declarativeNetRequest.updateEnabledRulesets(settings.threats ? { enableRulesetIds: ["threats"] } : { disableRulesetIds: ["threats"] });
+  const changed = Object.keys(wanted).filter((id) => enabled.includes(id) !== wanted[id]);
+  if (changed.length === 0) return;
+  await chrome.declarativeNetRequest.updateEnabledRulesets({
+    enableRulesetIds: changed.filter((id) => wanted[id]),
+    disableRulesetIds: changed.filter((id) => !wanted[id]),
+  });
 }
 
 /** Sites in |hostsOff| have Shields off, so they get their real values. */
@@ -101,6 +117,20 @@ function siteFixScripts(hostsOff: readonly string[]): ScriptSpec[] {
   ];
 }
 
+/** Opens the publisher's page from an AMP copy. */
+function ampScripts(settings: PrivacySettings, hostsOff: readonly string[]): ScriptSpec[] {
+  if (!settings.leaveAmp) return [];
+  return [
+    {
+      id: AMP_ID,
+      js: ["sites/amp.js"],
+      matches: ["http://*/*", "https://*/*"],
+      excludeMatches: excludeMatches(hostsOff),
+      runAt: "document_start",
+    },
+  ];
+}
+
 interface ScriptletIndex {
   shards: Array<{ name: string; hosts?: string[]; everywhere?: boolean }>;
 }
@@ -155,7 +185,7 @@ async function registerScripts(scripts: ScriptSpec[]): Promise<void> {
 /** Fingerprinting protection, cosmetic filtering, site fixes and scriptlets, registered with the
  * browser. A new extension version registers everything again, since the files may have changed. */
 export async function applyContentScripts(settings: PrivacySettings, hostsOff: readonly string[]): Promise<void> {
-  const wanted = [...fingerprintScripts(settings, hostsOff), ...(await genericHidingScripts(hostsOff)), ...siteFixScripts(hostsOff), ...(await scriptletScripts(hostsOff))];
+  const wanted = [...fingerprintScripts(settings, hostsOff), ...(await genericHidingScripts(hostsOff)), ...siteFixScripts(hostsOff), ...ampScripts(settings, hostsOff), ...(await scriptletScripts(hostsOff))];
   const version = chrome.runtime.getManifest().version;
   const [registered, stored] = await Promise.all([chrome.scripting.getRegisteredContentScripts(), chrome.storage.local.get(SCRIPTS_VERSION_KEY)]);
   const plan =

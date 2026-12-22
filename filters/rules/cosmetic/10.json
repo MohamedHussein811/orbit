@@ -60,6 +60,7 @@
 "ganjingworld.com":{"hide":[".ggAdZone_gg-banner-ad_zone__wK3kF",".topAdsSection_wrapper__cgH4h"]},
 "girlshot.net":{"hide":["#extra-bottom"]},
 "goldgay.tv":{"hide":[".b-main-nav__link[data-banner-id]",".b-random-column",".b-secondary-column__rnd",".js-uvb-spot",".uvb-random"]},
+"hard3r.com":{"hide":[".fq-natcard","a[rel*=\"sponsored\"]"]},
 "hawaiireporter.com":{"hide":[".wpa"]},
 "healthleadersmedia.com":{"hide":[".adv-con"]},
 "heavyfetish.com":{"hide":[".banner",".sponsor",".table"]},

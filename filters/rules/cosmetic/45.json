@@ -90,6 +90,7 @@
 "lifestyle.bg":{"hide":[".mc-layout__bannerContent"]},
 "lifestyleasia.com":{"hide":[".btt-top-add-section"]},
 "lolvvv.com":{"hide":["iframe[src]"]},
+"m1lfs.com":{"hide":[".fq-natcard","a[rel*=\"sponsored\"]"]},
 "makeitmeme.com":{"hide":["div[class^=\"_adContainer_\"]"]},
 "mallorca.com":{"hide":["a[data-ad]"]},
 "mangaball.com":{"hide":["div.w-full.flex-col.items-center:has(span.uppercase > span + svg)"]},
@@ -120,6 +121,7 @@
 "pornmaki.com":{"hide":[".promotionbox"]},
 "pornstargold.com":{"hide":["#basePopping","#popup",".et_bloom_popup"]},
 "pornvideoq.com":{"hide":["#playerOverlay",".h250"]},
+"povrz.com":{"hide":[".fq-natcard","a[rel*=\"sponsored\"]"]},
 "propellerads.com":{"hide":["HTML"]},
 "publicananker.com":{"hide":["#link1s-generate","#link1s-link","#link1s-wait1"],"style":[["#link1s-snp","display:block!important"]]},
 "puzzle-loop.com":{"hide":["#MainContainer + [id]:has(> #bannerSide)","#MainContainer > [id]:has(> [id^=\"btIn\"] > #bannerTop)","#MainContainer > [id^=\"bannerTopSpacer\"]","div[id]:has(> #bannerSide)","div[id]:has(> #bannerTop)"]},
@@ -187,7 +189,7 @@
 "xporno.tv":{"hide":["div[class^=\"block_ads_\"]"]},
 "xxxstream.me":{"hide":[".btn-lg.btn-block.btn"]},
 "xxxxsx.com":{"hide":[".ps","^responseheader(location)"]},
-"youtube.com":{"hide":["#contents > ytd-rich-item-renderer:has(> ytd-ad-slot-renderer)","#description-inner > ytd-merch-shelf-renderer > #main.ytd-merch-shelf-renderer","#shopping-timely-shelf","#shorts-inner-container > .ytd-shorts:has(> .ytd-reel-video-renderer > ytd-ad-slot-renderer)","#sticker-layer",".grid.ytd-browse > #primary > .style-scope > .ytd-rich-grid-renderer > .ytd-rich-grid-renderer > .ytd-ad-slot-renderer",".ytd-rich-item-renderer.style-scope > .ytd-rich-item-renderer > .ytd-ad-slot-renderer.style-scope",".ytd-section-list-renderer > .ytd-item-section-renderer > ytd-search-pyv-renderer.ytd-item-section-renderer",".ytd-two-column-browse-results-renderer > ytd-rich-grid-renderer > #masthead-ad.ytd-rich-grid-renderer",".ytd-watch-flexy > .ytd-watch-next-secondary-results-renderer > ytd-ad-slot-renderer.ytd-watch-next-secondary-results-renderer",".ytd-watch-flexy > ytd-merch-shelf-renderer > #main.ytd-merch-shelf-renderer",".ytp-suggested-action > .ytp-suggested-action-badge","yt-overlay-product-sticker","ytd-item-section-renderer > .ytd-item-section-renderer > ytd-ad-slot-renderer.style-scope","ytd-rich-item-renderer:has(> #content > ytd-ad-slot-renderer)"],"show":["#player-ads",".video-ads"]},
+"youtube.com":{"hide":["#contents > ytd-rich-item-renderer:has(> ytd-ad-slot-renderer)","#description-inner > ytd-merch-shelf-renderer > #main.ytd-merch-shelf-renderer","#shopping-timely-shelf","#shorts-inner-container > .ytd-shorts:has(> .ytd-reel-video-renderer > ytd-ad-slot-renderer)","#sticker-layer",".grid.ytd-browse > #primary > .style-scope > .ytd-rich-grid-renderer > .ytd-rich-grid-renderer > .ytd-ad-slot-renderer",".ytd-rich-item-renderer.style-scope > .ytd-rich-item-renderer > .ytd-ad-slot-renderer.style-scope",".ytd-section-list-renderer > .ytd-item-section-renderer > ytd-search-pyv-renderer.ytd-item-section-renderer",".ytd-two-column-browse-results-renderer > ytd-rich-grid-renderer > #masthead-ad.ytd-rich-grid-renderer",".ytd-watch-flexy > .ytd-watch-next-secondary-results-renderer > ytd-ad-slot-renderer.ytd-watch-next-secondary-results-renderer",".ytd-watch-flexy > ytd-merch-shelf-renderer > #main.ytd-merch-shelf-renderer",".ytp-suggested-action > .ytp-suggested-action-badge",".ytp-timely-shelf-overlay","yt-overlay-product-sticker","ytd-item-section-renderer > .ytd-item-section-renderer > ytd-ad-slot-renderer.style-scope","ytd-rich-item-renderer:has(> #content > ytd-ad-slot-renderer)"],"show":["#player-ads",".video-ads"]},
 "zemail.me":{"hide":["div[wire\\:name=\"ad-banner\"]"]},
 "zpaste.net":{"hide":["#sponsors",".uk-animation-shake","a[onclick*=\"window.open\"]","center > center > button[class][style]","div > center > button[class][style]"]}
 }
