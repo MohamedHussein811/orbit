@@ -11,7 +11,7 @@ import { closedSites, forgetName, forgottenSite, originsOf, sanitizeOrigins } fr
 import { excludeMatches, historyCutoff, removalOptions, sanitizePrivacy } from "../src/shared/privacy.ts";
 import { engineForKeyword, resolveTheme, sanitizeSettings, searchUrl } from "../src/shared/settings.ts";
 import { addBlockedHost, allowRule, ALLOW_ID_BASE, blockedList, categoryOfMatch, cosmeticCss, cosmeticShard, emptyBlockedHosts, hostSuffixes, MAX_BLOCKED_HOSTS, normalizeHosts, siteOf } from "../src/shared/shields.ts";
-import { addCount, dayKey, emptyStats, pruneStats, sanitizeStats, summarize } from "../src/shared/stats.ts";
+import { addCount, dayKey, emptyStats, pruneStats, recap, sanitizeStats, summarize } from "../src/shared/stats.ts";
 import { forecastUrl, geocodeUrl, weatherConditionKey, isFresh, parseForecast, parsePlaces, roundCoordinate, WEATHER_CACHE_MS } from "../src/shared/weather.ts";
 
 const NOW = new Date(2026, 10, 9, 12).getTime();
@@ -415,4 +415,14 @@ test("picked elements belong to a site and its subdomains", () => {
   assert.deepEqual(withoutHides(map, "m.a.example"), {});
   assert.deepEqual([isSelector("a{}"), isSelector("x /* y"), isSelector(""), isSelector('[title="a"]')], [false, false, false, true]);
   assert.deepEqual(sanitizeHides({ "a.example": ["p", 3, "p", "}"], "b c": ["p"], "c.example": "p" }), { "a.example": ["p"] });
+});
+
+test("the recap adds up everything since counting began", () => {
+  const now = new Date(2026, 11, 22, 12).getTime();
+  const stats = sanitizeStats({ since: now - 10 * 86_400_000, days: { "2026-12-20": { ads: 30, trackers: 10 }, "2026-12-22": { ads: 5 }, "2026-11-30": { threats: 5 } }, archived: { ads: 50 } });
+  const { total, counts, perDay, busiest, months } = recap(stats, now);
+  assert.deepEqual([total, counts, perDay], [100, { ads: 85, trackers: 10, threats: 5 }, 10]);
+  assert.deepEqual(busiest, { day: "2026-12-20", total: 40 });
+  assert.deepEqual(months, [{ month: "2026-12", total: 45 }, { month: "2026-11", total: 5 }]);
+  assert.deepEqual([recap(emptyStats(now), now).busiest, recap(emptyStats(now), now).perDay], [null, 0]);
 });

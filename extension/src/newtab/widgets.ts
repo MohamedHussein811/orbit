@@ -146,7 +146,7 @@ export function mountStats(root: HTMLElement, context: WidgetContext): void {
   root.append(
     h("div", { class: "widget-head" }, h("h2", {}, t("widgetProtection")), select),
     h("dl", { class: "meters" }, ...CATEGORIES.map((category) => rows[category].row)),
-    h("div", { class: "foot foot-end" }, footEnd),
+    h("div", { class: "foot" }, h("a", { class: "link", href: "../privacy/privacy.html#recap" }, t("recapOpen")), footEnd),
   );
   const changed = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
     if (!root.isConnected) {

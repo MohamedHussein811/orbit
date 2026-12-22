@@ -223,6 +223,13 @@
         "urlhaus",
         "phishing"
       ]
+    },
+    "tracking-pages": {
+      "format": "pages",
+      "lists": [
+        "easyprivacy",
+        "ublockPrivacy"
+      ]
     }
   },
   "scriptlets": [

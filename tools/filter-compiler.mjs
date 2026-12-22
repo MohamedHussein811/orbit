@@ -471,6 +471,44 @@ export function compileHosts(texts, { redirect }) {
   return { rules, stats };
 }
 
+/** Orbit's warning page for a page the lists block. It asks the background script for the address. */
+const LISTED_PAGE = "/blocked/blocked.html?listed";
+
+/**
+ * Compiles the hostnames a list blocks outright (`||host^` with no options) into rules that warn
+ * before such a site opens as a page.
+ */
+export function compilePages(texts) {
+  const hosts = new Set();
+  for (const text of texts) {
+    for (const line of text.split(/\r?\n/)) {
+      const host = /^\|\|([a-z0-9-]+(?:\.[a-z0-9-]+)+)\^$/.exec(line.trim())?.[1];
+      if (host) hosts.add(host);
+    }
+  }
+  const sorted = [...hosts].sort();
+  const rules = [];
+  for (let i = 0; i < sorted.length; i += DOMAIN_CHUNK) {
+    rules.push({
+      id: rules.length + 1,
+      priority: PRIORITY.block,
+      action: { type: "redirect", redirect: { extensionPath: LISTED_PAGE } },
+      condition: { requestDomains: sorted.slice(i, i + DOMAIN_CHUNK), resourceTypes: ["main_frame"] },
+    });
+  }
+  return { rules, stats: { hosts: sorted.length } };
+}
+
+/** Splits off the page loads a filter blocks, which get the warning page instead of an error. */
+function withWarningPage(type, condition) {
+  if (type !== "block" || !condition.resourceTypes?.includes("main_frame")) return [{ type, condition }];
+  const others = condition.resourceTypes.filter((other) => other !== "main_frame");
+  return [
+    { type: "redirect", condition: { ...condition, resourceTypes: ["main_frame"] }, page: true },
+    ...(others.length ? [{ type, condition: { ...condition, resourceTypes: others } }] : []),
+  ];
+}
+
 /**
  * Compiles list text into DNR rules. Rules for whole hostnames that share the same conditions are
  * merged into one rule with a domain list, which keeps the ruleset small.
@@ -514,15 +552,18 @@ export function compileFilters(texts, { firstId = 1, firstAllowId = ALLOW_ID_BAS
         }
       }
       const priority = redirect ? PRIORITY.redirect : parsed.options.important ? PRIORITY.important : parsed.allow ? PRIORITY.allow : PRIORITY.block;
-      if (parsed.host && !parsed.options.caseSensitive) {
-        const key = JSON.stringify([type, priority, condition, redirect]);
-        if (!groups.has(key)) groups.set(key, { type, priority, condition, redirect, hosts: new Set() });
-        groups.get(key).hosts.add(parsed.host);
-      } else {
-        if (parsed.regex) condition.regexFilter = parsed.regex;
-        else if (parsed.pattern) condition.urlFilter = parsed.pattern;
-        if (parsed.options.caseSensitive) condition.isUrlFilterCaseSensitive = true;
-        single.set(JSON.stringify([type, priority, condition, redirect]), { type, priority, condition, redirect });
+      for (const part of withWarningPage(type, condition)) {
+        const entry = { type: part.type, priority, condition: part.condition, redirect: part.page ? LISTED_PAGE : redirect && RESOURCE_PATH + redirect };
+        if (parsed.host && !parsed.options.caseSensitive) {
+          const key = JSON.stringify(entry);
+          if (!groups.has(key)) groups.set(key, { ...entry, hosts: new Set() });
+          groups.get(key).hosts.add(parsed.host);
+        } else {
+          if (parsed.regex) entry.condition.regexFilter = parsed.regex;
+          else if (parsed.pattern) entry.condition.urlFilter = parsed.pattern;
+          if (parsed.options.caseSensitive) entry.condition.isUrlFilterCaseSensitive = true;
+          single.set(JSON.stringify(entry), entry);
+        }
       }
     }
   }
@@ -531,7 +572,7 @@ export function compileFilters(texts, { firstId = 1, firstAllowId = ALLOW_ID_BAS
   // Redirects count as blocks: the page never gets the file it asked for.
   const add = ({ type, priority, condition, redirect }) => {
     const isAllow = type === "allow" || type === "allowAllRequests";
-    const action = redirect ? { type, redirect: { extensionPath: RESOURCE_PATH + redirect } } : { type };
+    const action = redirect ? { type, redirect: { extensionPath: redirect } } : { type };
     rules.push({ id: isAllow ? firstAllowId++ : firstId++, priority, action, condition });
   };
   for (const group of groups.values()) {

@@ -7,7 +7,7 @@ import { addCount, emptyCounts, emptyStats, pruneStats, sanitizeStats, type Cate
 import { AmpExits, publisherPage } from "../shared/amp.ts";
 import { forgottenSite } from "../shared/forget.ts";
 import { sanitizePrivacy, type OptionalList } from "../shared/privacy.ts";
-import { addBlockedHost, allowRule, blockedList, categoryOfMatch, emptyBlockedHosts, cosmeticCss, cosmeticShard, hostSuffixes, normalizeHosts, siteOf, type BlockedHosts, type Message, type SiteCosmetic, type TabState } from "../shared/shields.ts";
+import { addBlockedHost, ALLOW_ID_BASE, allowRule, blockedList, categoryOfMatch, emptyBlockedHosts, cosmeticCss, cosmeticShard, hostSuffixes, normalizeHosts, siteOf, type BlockedHosts, type Message, type SiteCosmetic, type TabState } from "../shared/shields.ts";
 import { forgetAtStartup, forgetNow, forgetSites, setForget, watchOpenTabs } from "./forget.ts";
 import { applyBrowserSettings, applyContentScripts, applyRulesets, applyWebRtc, readHidingExceptions, readPrivacy, runStartupCleanup } from "./privacy.ts";
 import { applySiteRules, privateSiteOptions, siteLevels, siteOptions } from "./site-options.ts";
@@ -19,6 +19,8 @@ import { browserStartup } from "../shared/search.ts";
 import { planStartup, type OpenTab } from "../shared/startup.ts";
 
 const FLUSH_DELAY_MS = 500;
+/** Rulesets made from filter lists, which can stop whole pages. */
+const LISTED_RULESETS = /^(ads|trackers|tracking-pages|optional-.+|_dynamic)$/;
 const DYNAMIC_ALLOW_RULE = 1;
 const SESSION_PRIVATE_RULE = 1;
 const SESSION_CONTINUE_RULE = 2;
@@ -63,7 +65,24 @@ function countsForTab(request: chrome.declarativeNetRequest.RequestDetails): boo
   return !current || current === request.documentId;
 }
 
+// Addresses of pages the lists stopped, for the warning page in the same tab to ask for.
+const listedPages = new Map<number, { url: string; asked?: (url: string) => void }>();
+const LISTED_WAIT_MS = 1500;
+
+function listedAddress(tabId: number): Promise<string | null> {
+  const known = listedPages.get(tabId)?.url;
+  if (known) return Promise.resolve(known);
+  return new Promise((resolve) => {
+    listedPages.set(tabId, { url: "", asked: resolve });
+    setTimeout(() => resolve(null), LISTED_WAIT_MS);
+  });
+}
+
 chrome.declarativeNetRequest.onRuleMatchedDebug.addListener(({ request, rule }) => {
+  if (request.type === "main_frame" && request.tabId >= 0 && rule.ruleId < ALLOW_ID_BASE && LISTED_RULESETS.test(rule.rulesetId)) {
+    listedPages.get(request.tabId)?.asked?.(request.url);
+    listedPages.set(request.tabId, { url: request.url });
+  }
   const category = categoryOfMatch(rule.rulesetId, rule.ruleId);
   if (!category) return;
   pending[category]++;
@@ -324,6 +343,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
+  listedPages.delete(tabId);
   void clearTab(tabId);
 });
 
@@ -485,6 +505,8 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
     case "forget-now":
       await forgetNow(message.host);
       return { ok: true };
+    case "listed-address":
+      return sender.tab?.id === undefined ? null : listedAddress(sender.tab.id);
     case "continue-to-site":
       await continueToSite(message.host);
       return { ok: true };

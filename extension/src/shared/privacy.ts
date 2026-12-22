@@ -37,6 +37,8 @@ export interface PrivacySettings {
   leaveAmp: boolean;
   /** Opens the page a known tracking redirect leads to without contacting the tracker. */
   directLinks: boolean;
+  /** Warns before a known tracking site opens as a page. */
+  warnTracking: boolean;
   /** Takes tracking parameters out of an address a page copies. */
   cleanCopied: boolean;
   /** Keeps pages out of Microsoft Recall, on Windows. */
@@ -52,7 +54,7 @@ export interface PrivacySettings {
 }
 
 export function defaultPrivacy(): PrivacySettings {
-  return { version: 1, fingerprinting: "standard", webrtc: "default_public_interface_only", clearOnStart: [], historyDays: 0, checkUpdates: true, threats: true, optional: [], blockedSocial: [], leaveAmp: true, directLinks: true, cleanCopied: true, blockRecall: true, privateSearch: "default", privateAutofill: true, privateHides: true, showCount: true };
+  return { version: 1, fingerprinting: "standard", webrtc: "default_public_interface_only", clearOnStart: [], historyDays: 0, checkUpdates: true, threats: true, optional: [], blockedSocial: [], leaveAmp: true, directLinks: true, warnTracking: false, cleanCopied: true, blockRecall: true, privateSearch: "default", privateAutofill: true, privateHides: true, showCount: true };
 }
 
 /** The known items of a stored list, each once and in their usual order. */
@@ -75,6 +77,7 @@ export function sanitizePrivacy(raw: unknown): PrivacySettings {
     blockedSocial: listed(SOCIAL_NETWORKS, source.blockedSocial),
     leaveAmp: source.leaveAmp !== false,
     directLinks: source.directLinks !== false,
+    warnTracking: source.warnTracking === true,
     cleanCopied: source.cleanCopied !== false,
     blockRecall: source.blockRecall !== false,
     privateSearch: SEARCH_ENGINE_IDS.includes(source.privateSearch as SearchEngine) ? (source.privateSearch as SearchEngine) : "default",

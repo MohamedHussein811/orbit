@@ -7,7 +7,7 @@ import type { Category } from "./stats.ts";
 /** Compiled allow rules start at this ID (see tools/filter-compiler.mjs). They do not count as blocks. */
 export const ALLOW_ID_BASE = 1_000_000;
 
-const RULESET_CATEGORY: Record<string, Category> = { ads: "ads", trackers: "trackers", threats: "threats" };
+const RULESET_CATEGORY: Record<string, Category> = { ads: "ads", trackers: "trackers", "tracking-pages": "trackers", threats: "threats" };
 
 /** Returns what a matched rule counts as, or null if it blocked nothing. */
 export function categoryOfMatch(rulesetId: string, ruleId: number): Category | null {
@@ -109,6 +109,7 @@ export type Message =
   | { type: "set-forget"; host: string; enabled: boolean }
   | { type: "forget-now"; host: string }
   | { type: "continue-to-site"; host: string }
+  | { type: "listed-address" }
   | { type: "reset-stats" }
   | { type: "open-intent" }
   | { type: "leave-amp"; canonical: string; url: string }

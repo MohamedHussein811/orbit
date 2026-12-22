@@ -94,12 +94,36 @@ export function summarize(state: StatsState, period: Period, now: number): Count
   return total;
 }
 
-/** Daily series for a chart, oldest first, with empty days filled in. */
-export function series(state: StatsState, days: number, now: number): Array<{ day: string; counts: Counts }> {
-  const out: Array<{ day: string; counts: Counts }> = [];
-  for (let i = days - 1; i >= 0; i--) {
-    const day = dayKey(now - i * DAY_MS);
-    out.push({ day, counts: state.days[day] ?? emptyCounts() });
-  }
-  return out;
+const sum = (counts: Counts) => CATEGORIES.reduce((total, category) => total + counts[category], 0);
+
+export interface Recap {
+  total: number;
+  counts: Counts;
+  since: number;
+  perDay: number;
+  /** Of the days still kept one by one. */
+  busiest: { day: string; total: number } | null;
+  /** The last 12 months that have counts, newest first, as "2026-12". */
+  months: Array<{ month: string; total: number }>;
+}
+
+/** What Shields blocked since counting began. */
+export function recap(state: StatsState, now: number): Recap {
+  const counts = summarize(state, "all", now);
+  const total = sum(counts);
+  const days = Object.entries(state.days).map(([day, blocked]) => ({ day, total: sum(blocked) }));
+  const months = new Map<string, number>();
+  for (const { day, total: blocked } of days) if (blocked > 0) months.set(day.slice(0, 7), (months.get(day.slice(0, 7)) ?? 0) + blocked);
+  const busiest = days.reduce<Recap["busiest"]>((best, day) => (day.total > (best?.total ?? 0) ? day : best), null);
+  return {
+    total,
+    counts,
+    since: state.since,
+    perDay: Math.round(total / Math.max(1, Math.ceil((now - state.since) / DAY_MS))),
+    busiest,
+    months: [...months]
+      .sort(([a], [b]) => (a < b ? 1 : -1))
+      .slice(0, 12)
+      .map(([month, blocked]) => ({ month, total: blocked })),
+  };
 }

@@ -6,6 +6,7 @@ import { localizePage, t } from "../shared/i18n.ts";
 import { CLEARABLE_DATA, HISTORY_DAYS, orbitWebsiteSettings, sanitizePrivacy, SOCIAL_NETWORKS, type ClearableData, type FingerprintLevel, type OptionalList, type PrivacySettings, type SocialNetwork, type WebRtcPolicy } from "../shared/privacy.ts";
 import { ENGINE_NAMES, resolveTheme, SEARCH_ENGINE_IDS, type SearchEngine } from "../shared/settings.ts";
 import { normalizeHosts, type Message } from "../shared/shields.ts";
+import { CATEGORIES, recap, sanitizeStats } from "../shared/stats.ts";
 import { NO_OPTIONS, sanitizeSiteOptions, type SiteOptions } from "../shared/site-options.ts";
 
 const page = document.getElementById("page")!;
@@ -111,8 +112,39 @@ function browserLink(url: string, label: string): HTMLElement {
   return h("button", { type: "button", class: "row-link", onclick: () => void chrome.tabs.create({ url }) }, h("span", {}, label), h("span", { class: "chevron", "aria-hidden": "true" }));
 }
 
+const dateOf = (key: string) => new Date(`${key.length === 7 ? `${key}-01` : key}T12:00:00`);
+
+function recapSection(stats: unknown): HTMLElement {
+  const now = Date.now();
+  const { total, counts, since, perDay, busiest, months } = recap(sanitizeStats(stats, now), now);
+  const number = (value: number) => value.toLocaleString(locale());
+  const largest = Math.max(1, ...months.map((month) => month.total));
+  const pane = section(
+    t("recapTitle"),
+    t("recapDetail"),
+    h("p", { class: "recap-total" }, h("strong", {}, number(total)), " ", t("recapSince", new Date(since).toLocaleDateString(locale(), { year: "numeric", month: "long", day: "numeric" }))),
+    h("dl", { class: "recap-counts" }, ...CATEGORIES.map((category) => h("div", {}, h("dt", {}, t(category)), h("dd", {}, number(counts[category]))))),
+    ...(total > 0 ? [h("p", { class: "notice" }, [t("recapPerDay", number(perDay)), ...(busiest ? [t("recapBusiest", dateOf(busiest.day).toLocaleDateString(locale(), { year: "numeric", month: "long", day: "numeric" }), number(busiest.total))] : [])].join(" "))] : []),
+    ...(months.length > 1
+      ? [
+          h(
+            "ol",
+            { class: "recap-months" },
+            ...months.map(({ month, total: blocked }) => {
+              const fill = h("span", { class: "recap-fill" });
+              fill.style.setProperty("--share", `${(blocked / largest) * 100}%`);
+              return h("li", {}, h("span", {}, dateOf(month).toLocaleDateString(locale(), { year: "numeric", month: "long" })), h("span", { class: "recap-track", "aria-hidden": "true" }, fill), h("span", { class: "recap-number" }, number(blocked)));
+            }),
+          ),
+        ]
+      : []),
+  );
+  pane.id = "recap";
+  return pane;
+}
+
 async function draw(): Promise<void> {
-  const [stored, { privateSitesOff, privateSiteOptions }] = await Promise.all([chrome.storage.local.get(["privacy", "sitesOff", "forgetSites", "siteOptions", "siteHides"]), chrome.storage.session.get(["privateSitesOff", "privateSiteOptions"])]);
+  const [stored, { privateSitesOff, privateSiteOptions }] = await Promise.all([chrome.storage.local.get(["privacy", "sitesOff", "forgetSites", "siteOptions", "siteHides", "stats"]), chrome.storage.session.get(["privateSitesOff", "privateSiteOptions"])]);
   let settings = sanitizePrivacy(stored.privacy);
   const sitesOff = [
     ...normalizeHosts(stored.sitesOff).map((host) => ({ host, incognito: false })),
@@ -236,6 +268,7 @@ async function draw(): Promise<void> {
   const direct = [
     ...(browser.orbitDirectLinks ? [checkbox("directLinks", t("directOpen"), settings.directLinks, (checked) => void change({ directLinks: checked }))] : []),
     ...(browser.orbitCleanCopiedLinks ? [checkbox("cleanCopied", t("cleanCopied"), settings.cleanCopied, (checked) => void change({ cleanCopied: checked }))] : []),
+    checkbox("warnTracking", t("warnTracking"), settings.warnTracking, (checked) => void change({ warnTracking: checked })),
   ];
   const onWindows = (await chrome.runtime.getPlatformInfo()).os === "win";
   const recall = section(t("recallTitle"), t("recallDetail"), checkbox("blockRecall", t("recallBlock"), settings.blockRecall, (checked) => void change({ blockRecall: checked })));
@@ -280,7 +313,7 @@ async function draw(): Promise<void> {
     section(t("fpTitle"), t("fpDetail"), radioGroup("fingerprinting", t("fpTitle"), FINGERPRINT_CHOICES.map((c) => ({ ...c, label: t(c.label), detail: t(c.detail) })), settings.fingerprinting, (value) => void change({ fingerprinting: value }))),
     section(t("rtcTitle"), t("rtcDetail"), radioGroup("webrtc", t("rtcTitle"), WEBRTC_CHOICES.map((c) => ({ ...c, label: t(c.label), detail: t(c.detail) })), settings.webrtc, (value) => void change({ webrtc: value }))),
     section(t("ampTitle"), t("ampDetail"), checkbox("leaveAmp", t("ampLeave"), settings.leaveAmp, (checked) => void change({ leaveAmp: checked }))),
-    ...(direct.length ? [section(t("directTitle"), t("directDetail"), ...direct)] : []),
+    section(t("directTitle"), browser.orbitDirectLinks ? t("directDetail") : null, ...direct),
     ...(onWindows && browser.orbitBlockRecall ? [recall] : []),
     ...(privateWindows.length ? [section(t("privateTitle"), t("privateDetail"), ...privateWindows)] : []),
     section(t("optionalTitle"), t("optionalDetail"), checkboxes("optional", OPTIONAL_CHOICES.map(([value, label, detail]) => ({ value, label: t(label), ...(detail ? { detail: t(detail) } : {}) })), settings.optional, (optional) => void change({ optional }))),
@@ -288,6 +321,7 @@ async function draw(): Promise<void> {
     section(t("clearTitle"), t("clearDetail"), clearBoxes),
     section(t("forgetTitle"), t("forgetDetail"), forgetList),
     section(t("historyTitle"), t("historyDetail"), radioGroup("historyDays", t("historyTitle"), historyChoices, settings.historyDays, (value) => void change({ historyDays: value }))),
+    recapSection(stored.stats),
     section(t("countTitle"), null, checkbox("showCount", t("countShow"), settings.showCount, (checked) => void change({ showCount: checked }))),
     sites,
     section(t("ownOptionsTitle"), null, optionsList),

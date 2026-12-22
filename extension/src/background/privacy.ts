@@ -41,7 +41,7 @@ export async function applyBrowserSettings(settings: PrivacySettings): Promise<v
 
 /** Turns the threat lists, the AMP rules, the optional lists and the social blocks on or off. */
 export async function applyRulesets(settings: PrivacySettings): Promise<void> {
-  const wanted: Record<string, boolean> = { threats: settings.threats, amp: settings.leaveAmp };
+  const wanted: Record<string, boolean> = { threats: settings.threats, amp: settings.leaveAmp, "tracking-pages": settings.warnTracking };
   for (const list of OPTIONAL_LISTS) if (list !== "shorts") wanted[`optional-${list}`] = settings.optional.includes(list);
   for (const network of SOCIAL_NETWORKS) wanted[`social-${network}`] = settings.blockedSocial.includes(network);
   const enabled = await chrome.declarativeNetRequest.getEnabledRulesets();

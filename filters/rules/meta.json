@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-22T16:01:14.775Z",
+  "generated": "2026-12-22T16:25:29.770Z",
   "lists": {
     "easylist": {
       "name": "EasyList",
@@ -7,8 +7,8 @@
       "attribution": "The EasyList authors (https://easylist.to/)",
       "homepage": "https://easylist.to/",
       "url": "https://easylist.to/easylist/easylist.txt",
-      "sha256": "1117680d3ee10d3c13c493b0523740ca91175b5efd47581d0ea6e67d57f16cff",
-      "bytes": 2207388
+      "sha256": "af577eb042eebfd6c0ad9b529ab9a7922f88cf2a2d06bbc77c3dc755684d4b9e",
+      "bytes": 2207458
     },
     "easyprivacy": {
       "name": "EasyPrivacy",
@@ -16,8 +16,8 @@
       "attribution": "The EasyList authors (https://easylist.to/)",
       "homepage": "https://easylist.to/",
       "url": "https://easylist.to/easylist/easyprivacy.txt",
-      "sha256": "0a944d2cd60f28b37a92dc5f33dff829f4cfa50b58096c692fb0af3d01a08b28",
-      "bytes": 1533610
+      "sha256": "b56f4132f2e388870d21b530196d4c12aea79bd617a83d2b85b6178a4041b1bf",
+      "bytes": 1533649
     },
     "listear": {
       "name": "Liste AR",
@@ -25,7 +25,7 @@
       "attribution": "The Liste AR authors, distributed with EasyList (https://easylist.to/)",
       "homepage": "https://code.google.com/p/liste-ar-adblock/",
       "url": "https://easylist-downloads.adblockplus.org/Liste_AR.txt",
-      "sha256": "f9e9c9e83473cf0ae801ca79ff6066fc1daa5233f5504cbd6fc4a18c26294190",
+      "sha256": "1d8bdf7e4c5e82dbb863017d0b2fde2eefc5fa7e68894e75af263b41adc06be8",
       "bytes": 61639
     },
     "ublock": {
@@ -202,9 +202,9 @@
   },
   "rulesets": {
     "ads": {
-      "rules": 11432,
-      "lines": 117075,
-      "compiled": 68052,
+      "rules": 11675,
+      "lines": 117078,
+      "compiled": 68055,
       "skipped": {
         "pattern": 18,
         "option": 4602,
@@ -217,8 +217,8 @@
     },
     "trackers": {
       "rules": 10296,
-      "lines": 59014,
-      "compiled": 58092,
+      "lines": 59016,
+      "compiled": 58094,
       "skipped": {
         "too-broad": 1,
         "option": 280,
@@ -243,6 +243,10 @@
       "skipped": {
         "path": 290092
       }
+    },
+    "tracking-pages": {
+      "rules": 11,
+      "hosts": 43807
     }
   },
   "cosmetic": {
@@ -328,7 +332,7 @@
     "files": 46
   },
   "popups": {
-    "hosts": 53449,
+    "hosts": 53452,
     "scoped": 37
   },
   "scriptlets": {

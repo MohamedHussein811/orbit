@@ -1180,5 +1180,32 @@
   },
   "cookiesAre": {
     "message": "Cookies: $1"
+  },
+  "listedTitle": {
+    "message": "Page on a blocking list"
+  },
+  "listedExplain": {
+    "message": "This address is on a public list of advertising and tracking sites. It may only pass you on to another page. You can go back, or continue if you trust it."
+  },
+  "warnTracking": {
+    "message": "Warn before opening a known tracking site"
+  },
+  "recapOpen": {
+    "message": "See the recap"
+  },
+  "recapTitle": {
+    "message": "What Shields blocked"
+  },
+  "recapDetail": {
+    "message": "Orbit keeps one total for each day on this device. It never keeps which sites or addresses the blocks came from."
+  },
+  "recapSince": {
+    "message": "blocked since $1"
+  },
+  "recapPerDay": {
+    "message": "About $1 a day."
+  },
+  "recapBusiest": {
+    "message": "Busiest day: $1, with $2."
   }
 }

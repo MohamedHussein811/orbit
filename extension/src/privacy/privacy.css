@@ -174,3 +174,65 @@ body {
 :root[dir="rtl"] .chevron {
   transform: rotate(-45deg);
 }
+
+.recap-total strong {
+  font-size: 2.25rem;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.recap-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0.75rem 0;
+}
+
+.recap-counts dt,
+.recap-months {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.recap-counts dd {
+  margin: 0;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-months {
+  display: grid;
+  gap: 0.4rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recap-months li {
+  display: grid;
+  grid-template-columns: 9rem 1fr 4.5rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.recap-track {
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--control);
+  overflow: hidden;
+}
+
+.recap-fill {
+  display: block;
+  width: var(--share, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.recap-number {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}

@@ -54,6 +54,7 @@
       { "id": "trackers", "enabled": true, "path": "rules/trackers.json" },
       { "id": "params", "enabled": true, "path": "rules/params.json" },
       { "id": "threats", "enabled": true, "path": "rules/threats.json" },
+      { "id": "tracking-pages", "enabled": false, "path": "rules/tracking-pages.json" },
       { "id": "amp", "enabled": true, "path": "amp/rules.json" },
       { "id": "optional-cookies", "enabled": false, "path": "rules/optional/cookies.json" },
       { "id": "optional-newsletters", "enabled": false, "path": "rules/optional/newsletters.json" },
