@@ -1,0 +1,28 @@
+# Copyright 2026 NovaTech. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+assert(!is_android)
+
+source_set("focus_mode") {
+  sources = [
+    "focus_mode.cc",
+    "focus_mode.h",
+  ]
+
+  public_deps = [
+    "//base",
+    "//ui/base/unowned_user_data",
+    "//ui/events",
+    "//ui/views",
+  ]
+
+  deps = [
+    "//base:i18n",
+    "//chrome/browser/ui/browser_window",
+    "//ui/compositor",
+    "//ui/display",
+    "//ui/gfx/animation",
+    "//ui/gfx/geometry",
+  ]
+}
