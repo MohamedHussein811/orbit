@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-22T15:35:36.294Z",
+  "generated": "2026-12-22T16:01:14.775Z",
   "lists": {
     "easylist": {
       "name": "EasyList",
@@ -7,8 +7,8 @@
       "attribution": "The EasyList authors (https://easylist.to/)",
       "homepage": "https://easylist.to/",
       "url": "https://easylist.to/easylist/easylist.txt",
-      "sha256": "fa66f675fc1cfea71c4aecc7728be53d7782dfbe960aaa9b7b40e638cd14c219",
-      "bytes": 2207293
+      "sha256": "1117680d3ee10d3c13c493b0523740ca91175b5efd47581d0ea6e67d57f16cff",
+      "bytes": 2207388
     },
     "easyprivacy": {
       "name": "EasyPrivacy",
@@ -16,7 +16,7 @@
       "attribution": "The EasyList authors (https://easylist.to/)",
       "homepage": "https://easylist.to/",
       "url": "https://easylist.to/easylist/easyprivacy.txt",
-      "sha256": "b85fdb4609552b669f5561f9626c0b91bda7a0c13684a0c8b01ffd5abd04f859",
+      "sha256": "0a944d2cd60f28b37a92dc5f33dff829f4cfa50b58096c692fb0af3d01a08b28",
       "bytes": 1533610
     },
     "listear": {
@@ -25,7 +25,7 @@
       "attribution": "The Liste AR authors, distributed with EasyList (https://easylist.to/)",
       "homepage": "https://code.google.com/p/liste-ar-adblock/",
       "url": "https://easylist-downloads.adblockplus.org/Liste_AR.txt",
-      "sha256": "32b2a29b0607a247eec4406cfed8a20c83290ef1d08de99e182d5eb4763c6fdc",
+      "sha256": "f9e9c9e83473cf0ae801ca79ff6066fc1daa5233f5504cbd6fc4a18c26294190",
       "bytes": 61639
     },
     "ublock": {
@@ -34,8 +34,8 @@
       "attribution": "The uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "url": "https://ublockorigin.github.io/uAssets/filters/filters.txt",
-      "sha256": "2d0dc5abd2e825bdbf26fe3caa5a634c7fcb928d998dbc34b5f8f1366e84215b",
-      "bytes": 2374783
+      "sha256": "9e16951757889373b3b38373482a161f7c23142b9cc6d10267690bade11cda43",
+      "bytes": 2374782
     },
     "ublockBadware": {
       "name": "uBlock filters – Badware risks",
@@ -52,8 +52,8 @@
       "attribution": "The uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "url": "https://ublockorigin.github.io/uAssets/filters/privacy.txt",
-      "sha256": "3577d47059779641c521b6243eea0f63336efa7d37a9d155761814d2c6719249",
-      "bytes": 192055
+      "sha256": "9279a53f4cf28075b2d67f85404fefc8d0541c38f09d015ed26448589a5a69b9",
+      "bytes": 192046
     },
     "ublockQuickFixes": {
       "name": "uBlock filters – Quick fixes",
@@ -61,8 +61,8 @@
       "attribution": "The uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
       "homepage": "https://github.com/uBlockOrigin/uAssets",
       "url": "https://ublockorigin.github.io/uAssets/filters/quick-fixes.txt",
-      "sha256": "902591178112177babc3e880ad872c03dc7dda677c2ae020cad10ef1dabd7788",
-      "bytes": 98234
+      "sha256": "48e254486dc85a428f8bacb72b8ec1667bddc3f997552f9f7b07b18e1488275a",
+      "bytes": 98784
     },
     "ublockUnbreak": {
       "name": "uBlock filters – Unbreak",
@@ -99,18 +99,117 @@
       "file": "filters/orbit.txt",
       "sha256": "1dec5b65105efecd67e6f5f10f72b849ca8bd9711e630810a235f03c6911f089",
       "bytes": 810
+    },
+    "easylistCookies": {
+      "name": "EasyList Cookie Notices",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "homepage": "https://easylist.to/",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-cookies.txt",
+      "sha256": "86d2126c9bc6d47214be8290e62d0f0da69ada520f21f5ea1e6ee9e05457d1c4",
+      "bytes": 1223306
+    },
+    "ublockCookies": {
+      "name": "uBlock filters Cookie Notices",
+      "license": "GPL-3.0",
+      "attribution": "The uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
+      "homepage": "https://github.com/uBlockOrigin/uAssets",
+      "url": "https://ublockorigin.github.io/uAssets/filters/annoyances-cookies.txt",
+      "sha256": "aa167518c1b019c7e3238b69d9c0d9c968ea96625f594b3f02628f607ce0ed3b",
+      "bytes": 378355
+    },
+    "easylistNewsletters": {
+      "name": "EasyList Newsletter Notices",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "homepage": "https://easylist.to/",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-newsletters.txt",
+      "sha256": "0f4b3c80b48950f8c2d70cabeebe53a82750a93fadb92ba8d8561f97248ada4d",
+      "bytes": 305678
+    },
+    "easylistSocial": {
+      "name": "EasyList Social Widgets",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "homepage": "https://easylist.to/",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-social.txt",
+      "sha256": "f64d9aeaa2b045938180da3c0db44a1d4b789264dcbb888d76e3a30289a037fd",
+      "bytes": 409867
+    },
+    "easylistChat": {
+      "name": "EasyList Chat Widgets",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "homepage": "https://easylist.to/",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-chat.txt",
+      "sha256": "7a7edfe85e871bef9abfb8405103c095ed93f5d8f48a7214ad411186766af0e3",
+      "bytes": 10240
+    },
+    "easylistAi": {
+      "name": "EasyList Anti AI Suggestions",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "homepage": "https://easylist.to/",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-ai.txt",
+      "sha256": "817d014d63745b66a096e52053cd4109bb392aed4c28d39c0383de5d212f3f65",
+      "bytes": 14919
+    },
+    "easylistNotifications": {
+      "name": "EasyList Notifications",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "homepage": "https://easylist.to/",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-notifications.txt",
+      "sha256": "c6190815d38e840be3945c7f7996512b691820b3968231fa56d4038c41578d02",
+      "bytes": 77307
+    },
+    "easylistAnnoyances": {
+      "name": "EasyList Annoyances",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "homepage": "https://easylist.to/",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-annoyances.txt",
+      "sha256": "23f9eda4a2d31657a41fc34d9a7448fe2e20781ab267e6f3b931d2c2de8dbc29",
+      "bytes": 165380
+    },
+    "ublockAnnoyances": {
+      "name": "uBlock filters Other Annoyances",
+      "license": "GPL-3.0",
+      "attribution": "The uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
+      "homepage": "https://github.com/uBlockOrigin/uAssets",
+      "url": "https://ublockorigin.github.io/uAssets/filters/annoyances-others.txt",
+      "sha256": "7f17a083e772270b205acbe294c484b3ae71180811c2841c09d9b039a4a236fc",
+      "bytes": 396638
+    },
+    "adguardUrl": {
+      "name": "AdGuard URL Tracking filter",
+      "license": "GPL-3.0",
+      "attribution": "The AdGuard filter authors (https://github.com/AdguardTeam/AdguardFilters)",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters",
+      "url": "https://filters.adtidy.org/extension/ublock/filters/17.txt",
+      "sha256": "81a1656c31512e081012af2ed2b4415971b576a3b9d4633e45aa235b9cce324c",
+      "bytes": 180902
+    },
+    "orbitParams": {
+      "name": "Orbit campaign tags",
+      "license": "MPL-2.0",
+      "attribution": "NovaTech",
+      "homepage": "https://github.com/MohamedHussein811/orbit/blob/main/filters/orbit-params.txt",
+      "file": "filters/orbit-params.txt",
+      "sha256": "f556c22083d2a519bc71af4defdc945956d8618015b0d0dcad35df2b545c7709",
+      "bytes": 486
     }
   },
   "rulesets": {
     "ads": {
       "rules": 11432,
-      "lines": 117072,
-      "compiled": 68048,
+      "lines": 117075,
+      "compiled": 68052,
       "skipped": {
         "pattern": 18,
-        "option": 4601,
-        "cosmetic": 43609,
-        "badfilter": 252,
+        "option": 4602,
+        "cosmetic": 43608,
+        "badfilter": 251,
         "redirect-rule": 445,
         "regex": 51,
         "removeparam": 48
@@ -118,8 +217,8 @@
     },
     "trackers": {
       "rules": 10296,
-      "lines": 59013,
-      "compiled": 58091,
+      "lines": 59014,
+      "compiled": 58092,
       "skipped": {
         "too-broad": 1,
         "option": 280,
@@ -132,7 +231,7 @@
       }
     },
     "params": {
-      "rules": 257,
+      "rules": 258,
       "lines": 257,
       "compiled": 257,
       "skipped": {}
@@ -151,13 +250,75 @@
     "sites": 11859,
     "hide": 29417,
     "unhide": 691,
-    "style": 630,
+    "style": 631,
     "genericSkipped": 389,
-    "skipped": 12224
+    "skipped": 12222
   },
   "hidingExceptions": {
     "generic": 1251,
     "specific": 3
+  },
+  "optional": {
+    "cookies": {
+      "rules": 1840,
+      "generic": 14497,
+      "sites": 19964,
+      "lists": [
+        "easylistCookies",
+        "ublockCookies"
+      ]
+    },
+    "newsletters": {
+      "rules": 170,
+      "generic": 1170,
+      "sites": 5225,
+      "lists": [
+        "easylistNewsletters"
+      ]
+    },
+    "social": {
+      "rules": 595,
+      "generic": 9717,
+      "sites": 5189,
+      "lists": [
+        "easylistSocial"
+      ]
+    },
+    "chat": {
+      "rules": 73,
+      "generic": 12,
+      "sites": 15,
+      "lists": [
+        "easylistChat"
+      ]
+    },
+    "ai": {
+      "rules": 12,
+      "generic": 4,
+      "sites": 152,
+      "lists": [
+        "easylistAi"
+      ]
+    },
+    "annoyances": {
+      "rules": 815,
+      "generic": 1022,
+      "sites": 4471,
+      "lists": [
+        "easylistAnnoyances",
+        "easylistNotifications",
+        "ublockAnnoyances"
+      ]
+    },
+    "params": {
+      "rules": 2812,
+      "generic": 0,
+      "sites": 3,
+      "lists": [
+        "adguardUrl",
+        "orbitParams"
+      ]
+    }
   },
   "resources": {
     "name": "uBlock Origin resources",
@@ -167,13 +328,13 @@
     "files": 46
   },
   "popups": {
-    "hosts": 53445,
+    "hosts": 53449,
     "scoped": 37
   },
   "scriptlets": {
-    "calls": 4956,
+    "calls": 4954,
     "sites": 23463,
-    "compiled": 9925,
+    "compiled": 9923,
     "unsupported": 438,
     "generic": 0,
     "skipped": 62

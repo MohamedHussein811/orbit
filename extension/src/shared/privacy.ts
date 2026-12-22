@@ -12,6 +12,14 @@ export type ClearableData = (typeof CLEARABLE_DATA)[number];
 /** Allowed values for automatic history cleanup, in days. Zero keeps history until it is deleted by hand. */
 export const HISTORY_DAYS = [0, 7, 30, 90, 365] as const;
 
+/** Filter lists the person can turn on (rules/optional), and "shorts", which is Orbit's own. */
+export const OPTIONAL_LISTS = ["cookies", "newsletters", "annoyances", "social", "chat", "ai", "shorts", "params"] as const;
+export type OptionalList = (typeof OPTIONAL_LISTS)[number];
+
+/** Networks whose sign-in buttons and embedded posts can be blocked on other sites. */
+export const SOCIAL_NETWORKS = ["facebook", "x", "linkedin"] as const;
+export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
+
 export interface PrivacySettings {
   version: 1;
   fingerprinting: FingerprintLevel;
@@ -21,10 +29,14 @@ export interface PrivacySettings {
   checkUpdates: boolean;
   /** Blocks known dangerous sites with the threat lists (Orbit's Safe Browsing). */
   threats: boolean;
+  optional: OptionalList[];
+  blockedSocial: SocialNetwork[];
   /** Opens the publisher's page instead of its AMP copy. */
   leaveAmp: boolean;
   /** Opens the page a known tracking redirect leads to without contacting the tracker. */
   directLinks: boolean;
+  /** Takes tracking parameters out of an address a page copies. */
+  cleanCopied: boolean;
   /** Keeps pages out of Microsoft Recall, on Windows. */
   blockRecall: boolean;
   /** Shows how many items Shields blocked on its button. */
@@ -32,23 +44,30 @@ export interface PrivacySettings {
 }
 
 export function defaultPrivacy(): PrivacySettings {
-  return { version: 1, fingerprinting: "standard", webrtc: "default_public_interface_only", clearOnStart: [], historyDays: 0, checkUpdates: true, threats: true, leaveAmp: true, directLinks: true, blockRecall: true, showCount: true };
+  return { version: 1, fingerprinting: "standard", webrtc: "default_public_interface_only", clearOnStart: [], historyDays: 0, checkUpdates: true, threats: true, optional: [], blockedSocial: [], leaveAmp: true, directLinks: true, cleanCopied: true, blockRecall: true, showCount: true };
+}
+
+/** The known items of a stored list, each once and in their usual order. */
+function listed<T extends string>(known: readonly T[], raw: unknown): T[] {
+  return Array.isArray(raw) ? known.filter((item) => raw.includes(item)) : [];
 }
 
 export function sanitizePrivacy(raw: unknown): PrivacySettings {
   const source = (raw ?? {}) as Partial<PrivacySettings>;
   const defaults = defaultPrivacy();
-  const clear = Array.isArray(source.clearOnStart) ? source.clearOnStart.filter((item) => CLEARABLE_DATA.includes(item)) : [];
   return {
     version: 1,
     fingerprinting: FINGERPRINT_LEVELS.includes(source.fingerprinting as FingerprintLevel) ? (source.fingerprinting as FingerprintLevel) : defaults.fingerprinting,
     webrtc: WEBRTC_POLICIES.includes(source.webrtc as WebRtcPolicy) ? (source.webrtc as WebRtcPolicy) : defaults.webrtc,
-    clearOnStart: [...new Set(clear)],
+    clearOnStart: listed(CLEARABLE_DATA, source.clearOnStart),
     historyDays: (HISTORY_DAYS as readonly number[]).includes(source.historyDays as number) ? (source.historyDays as number) : 0,
     checkUpdates: source.checkUpdates !== false,
     threats: source.threats !== false,
+    optional: listed(OPTIONAL_LISTS, source.optional),
+    blockedSocial: listed(SOCIAL_NETWORKS, source.blockedSocial),
     leaveAmp: source.leaveAmp !== false,
     directLinks: source.directLinks !== false,
+    cleanCopied: source.cleanCopied !== false,
     blockRecall: source.blockRecall !== false,
     showCount: source.showCount !== false,
   };

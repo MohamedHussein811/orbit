@@ -369,7 +369,7 @@ test("removeparam without a name clears the query of the site's addresses", () =
   const rule = param("||a.example^$removeparam");
   assert.deepEqual(rule.action.redirect, { transform: { query: "" } });
   assert.equal(rule.condition.urlFilter, "||a.example^");
-  assert.deepEqual(param("$removeparam,domain=a.example").condition.initiatorDomains, ["a.example"]);
+  assert.deepEqual(compileParams(["$removeparam,domain=a.example"]).rules.map((r) => r.condition.requestDomains ?? r.condition.initiatorDomains), [["a.example"], ["a.example"]]);
   assert.deepEqual(compileParams(["$removeparam"]).rules, []);
 });
 
@@ -406,4 +406,13 @@ test("a page filter spares the sites it leaves out", () => {
   assert.ok(rule.condition.resourceTypes.includes("main_frame"));
   assert.deepEqual(rule.condition.excludedRequestDomains, ["gift.example"]);
   assert.deepEqual(rule.condition.excludedInitiatorDomains, ["gift.example"]);
+});
+
+test("a parameter filter for a site cleans the site's own addresses", () => {
+  const { rules } = compileParams(["$removeparam=si,domain=video.example"]);
+  assert.deepEqual(rules.map((rule) => [rule.condition.resourceTypes, rule.condition.requestDomains, rule.condition.initiatorDomains]), [
+    [["main_frame"], ["video.example"], undefined],
+    [["image", "sub_frame", "xmlhttprequest"], undefined, ["video.example"]],
+  ]);
+  assert.equal(compileParams(["||cdn.example^$removeparam=x,domain=video.example"]).rules.length, 1);
 });

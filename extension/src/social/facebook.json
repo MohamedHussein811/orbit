@@ -1,0 +1,43 @@
+[
+  {
+    "id": 1,
+    "priority": 4,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "requestDomains": [
+        "facebook.com",
+        "facebook.net",
+        "fbsbx.com"
+      ],
+      "excludedInitiatorDomains": [
+        "facebook.com",
+        "facebook.net",
+        "fbcdn.net",
+        "fbsbx.com",
+        "instagram.com",
+        "messenger.com",
+        "meta.com",
+        "oculus.com",
+        "threads.com",
+        "threads.net",
+        "whatsapp.com",
+        "workplace.com"
+      ],
+      "resourceTypes": [
+        "font",
+        "image",
+        "media",
+        "object",
+        "other",
+        "ping",
+        "script",
+        "stylesheet",
+        "sub_frame",
+        "websocket",
+        "xmlhttprequest"
+      ]
+    }
+  }
+]

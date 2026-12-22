@@ -1,6 +1,6 @@
 // Applies the choices on Orbit's privacy page to the browser.
 
-import { excludeMatches, historyCutoff, removalOptions, sanitizePrivacy, type PrivacySettings } from "../shared/privacy.ts";
+import { excludeMatches, historyCutoff, OPTIONAL_LISTS, removalOptions, sanitizePrivacy, SOCIAL_NETWORKS, type OptionalList, type PrivacySettings } from "../shared/privacy.ts";
 import { planScripts, type ScriptSpec } from "../shared/content-scripts.ts";
 import type { HidingExceptions } from "../shared/shields.ts";
 
@@ -10,6 +10,7 @@ const YOUTUBE_ID = "orbit-youtube";
 const PROMOS_ID = "orbit-promos";
 const GOOGLE_PROMO_ID = "orbit-google-promo";
 const AMP_ID = "orbit-amp";
+const OPTIONAL_PREFIX = "orbit-optional-";
 const YOUTUBE_MATCHES = ["*://youtube.com/*", "*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"];
 const SCRIPTLET_PREFIX = "orbit-scriptlets-";
 const SCRIPTS_VERSION_KEY = "scriptsVersion";
@@ -23,7 +24,7 @@ export async function applyWebRtc(settings: PrivacySettings): Promise<void> {
   await chrome.privacy.network.webRTCIPHandlingPolicy.set({ value: settings.webrtc as chrome.privacy.IPHandlingPolicy });
 }
 
-type OrbitSetting = "orbitDirectLinks" | "orbitHideLanguages" | "orbitBlockRecall";
+type OrbitSetting = "orbitDirectLinks" | "orbitHideLanguages" | "orbitBlockRecall" | "orbitCleanCopiedLinks";
 
 /** Applies the choices the browser itself carries out, through settings Orbit adds to its privacy API. */
 export async function applyBrowserSettings(settings: PrivacySettings): Promise<void> {
@@ -31,11 +32,14 @@ export async function applyBrowserSettings(settings: PrivacySettings): Promise<v
   await websites.orbitDirectLinks?.set({ value: settings.directLinks });
   await websites.orbitHideLanguages?.set({ value: settings.fingerprinting !== "off" });
   await websites.orbitBlockRecall?.set({ value: settings.blockRecall });
+  await websites.orbitCleanCopiedLinks?.set({ value: settings.cleanCopied });
 }
 
-/** Turns the threat lists and the AMP rules on or off. */
+/** Turns the threat lists, the AMP rules, the optional lists and the social blocks on or off. */
 export async function applyRulesets(settings: PrivacySettings): Promise<void> {
   const wanted: Record<string, boolean> = { threats: settings.threats, amp: settings.leaveAmp };
+  for (const list of OPTIONAL_LISTS) if (list !== "shorts") wanted[`optional-${list}`] = settings.optional.includes(list);
+  for (const network of SOCIAL_NETWORKS) wanted[`social-${network}`] = settings.blockedSocial.includes(network);
   const enabled = await chrome.declarativeNetRequest.getEnabledRulesets();
   const changed = Object.keys(wanted).filter((id) => enabled.includes(id) !== wanted[id]);
   if (changed.length === 0) return;
@@ -131,6 +135,36 @@ function ampScripts(settings: PrivacySettings, hostsOff: readonly string[]): Scr
   ];
 }
 
+/** Hiding rules for every site, by optional list, with the sites each leaves alone. */
+type OptionalIndex = Partial<Record<OptionalList, { css: boolean; except: string[] }>>;
+
+let optionalIndex: Promise<OptionalIndex> | null = null;
+
+function readOptionalIndex(): Promise<OptionalIndex> {
+  optionalIndex ??= fetch(chrome.runtime.getURL("rules/optional/index.json"))
+    .then((response) => response.json() as Promise<OptionalIndex>)
+    .catch(() => ({}));
+  return optionalIndex;
+}
+
+async function optionalScripts(settings: PrivacySettings, hostsOff: readonly string[]): Promise<ScriptSpec[]> {
+  if (settings.optional.length === 0) return [];
+  const index = await readOptionalIndex();
+  return settings.optional.flatMap((list) => {
+    if (list !== "shorts" && !index[list]?.css) return [];
+    return [
+      {
+        id: `${OPTIONAL_PREFIX}${list}`,
+        css: [list === "shorts" ? "sites/shorts.css" : `rules/optional/${list}.css`],
+        matches: list === "shorts" ? YOUTUBE_MATCHES : ["http://*/*", "https://*/*"],
+        excludeMatches: excludeMatches([...hostsOff, ...(index[list]?.except ?? [])]),
+        allFrames: true,
+        runAt: "document_start",
+      },
+    ];
+  });
+}
+
 interface ScriptletIndex {
   shards: Array<{ name: string; hosts?: string[]; everywhere?: boolean }>;
 }
@@ -185,7 +219,7 @@ async function registerScripts(scripts: ScriptSpec[]): Promise<void> {
 /** Fingerprinting protection, cosmetic filtering, site fixes and scriptlets, registered with the
  * browser. A new extension version registers everything again, since the files may have changed. */
 export async function applyContentScripts(settings: PrivacySettings, hostsOff: readonly string[]): Promise<void> {
-  const wanted = [...fingerprintScripts(settings, hostsOff), ...(await genericHidingScripts(hostsOff)), ...siteFixScripts(hostsOff), ...ampScripts(settings, hostsOff), ...(await scriptletScripts(hostsOff))];
+  const wanted = [...fingerprintScripts(settings, hostsOff), ...(await genericHidingScripts(hostsOff)), ...siteFixScripts(hostsOff), ...ampScripts(settings, hostsOff), ...(await optionalScripts(settings, hostsOff)), ...(await scriptletScripts(hostsOff))];
   const version = chrome.runtime.getManifest().version;
   const [registered, stored] = await Promise.all([chrome.scripting.getRegisteredContentScripts(), chrome.storage.local.get(SCRIPTS_VERSION_KEY)]);
   const plan =

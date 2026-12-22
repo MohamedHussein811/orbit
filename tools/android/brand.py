@@ -65,6 +65,12 @@ ORBIT_MESSAGES = (
         "اختر ما يظهر في القائمة",
     ),
     (
+        "IDS_ORBIT_COPY_CLEAN_LINK",
+        "Menu of a held link: copies the link without its tracking parameters. [CHAR_LIMIT=30]",
+        "Copy clean link",
+        "نسخ رابط نظيف",
+    ),
+    (
         "IDS_ORBIT_SETTINGS_SITES_OFF",
         "Settings > Privacy and security: opens the list of sites where Orbit Shields is off. [CHAR_LIMIT=NONE]",
         "Sites with Shields off",

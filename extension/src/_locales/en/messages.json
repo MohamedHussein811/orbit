@@ -978,7 +978,7 @@
     "message": "Tracking links"
   },
   "directDetail": {
-    "message": "Some links go through a tracker that records the click and then sends you on. Orbit reads the page's address from the link and opens it, so the tracker is never contacted."
+    "message": "Some links go through a tracker that records the click and then sends you on. Orbit reads the page's address from the link and opens it, so the tracker is never contacted. To copy a link without its tracking parts yourself, pick \"Copy clean link\" in the link's menu."
   },
   "directOpen": {
     "message": "Skip known trackers in links"
@@ -991,5 +991,92 @@
   },
   "recallBlock": {
     "message": "Keep Orbit out of Recall"
+  },
+  "forgetOnClose": {
+    "message": "Forget this site when I close it"
+  },
+  "forgetNow": {
+    "message": "Forget this site now"
+  },
+  "forgetOnCloseNote": {
+    "message": "When its last tab closes, Orbit clears this site's cookies and data. You will need to sign in again."
+  },
+  "forgetDone": {
+    "message": "This site's cookies and data are cleared."
+  },
+  "forgetFailed": {
+    "message": "That did not work. Try again."
+  },
+  "forgetTitle": {
+    "message": "Sites Orbit forgets"
+  },
+  "forgetDetail": {
+    "message": "When the last tab of one of these sites closes, Orbit clears its cookies, stored data and cached files. Cookies go for the whole site: forgetting mail.example.com also signs you out of example.com. Add a site from the Shields button while you are on it."
+  },
+  "forgetNone": {
+    "message": "No sites yet."
+  },
+  "forgetStop": {
+    "message": "Stop forgetting"
+  },
+  "cleanCopied": {
+    "message": "Clean links when a site's Copy button copies them"
+  },
+  "optionalTitle": {
+    "message": "More to hide"
+  },
+  "optionalDetail": {
+    "message": "Extra lists for things that are not ads or trackers. All are off until you choose them. If a site stops working with one of them, turn Shields off for that site."
+  },
+  "optionalCookies": {
+    "message": "Cookie notices"
+  },
+  "optionalCookiesDetail": {
+    "message": "Hides the notice without answering it. Some sites wait for an answer before they work."
+  },
+  "optionalNewsletters": {
+    "message": "Newsletter sign-up boxes"
+  },
+  "optionalAnnoyances": {
+    "message": "Pop-ups and banners"
+  },
+  "optionalAnnoyancesDetail": {
+    "message": "App download banners, requests to turn on notifications and other interruptions."
+  },
+  "optionalSocial": {
+    "message": "Social media buttons and widgets"
+  },
+  "optionalChat": {
+    "message": "Chat boxes"
+  },
+  "optionalAi": {
+    "message": "AI suggestions"
+  },
+  "optionalAiDetail": {
+    "message": "AI answers and assistants that sites and search engines add to their pages."
+  },
+  "optionalShorts": {
+    "message": "YouTube Shorts"
+  },
+  "optionalParams": {
+    "message": "More tracking parts of addresses"
+  },
+  "optionalParamsDetail": {
+    "message": "Removes many more tracking parameters from the addresses you open."
+  },
+  "socialTitle": {
+    "message": "Social media on other sites"
+  },
+  "socialDetail": {
+    "message": "Sign-in buttons and embedded posts tell these networks which pages you visit. Blocking them can stop you from signing in to a site with that account. The networks' own sites are not affected."
+  },
+  "socialFacebook": {
+    "message": "Block Facebook buttons and embedded posts"
+  },
+  "socialX": {
+    "message": "Block embedded posts from X"
+  },
+  "socialLinkedin": {
+    "message": "Block LinkedIn buttons and embedded posts"
   }
 }

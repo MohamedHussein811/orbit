@@ -167,6 +167,38 @@ async function writeResources(source, meta) {
 /** One rule per line, so git stores small changes between updates as small differences. */
 const ruleFile = (rules) => `[\n${rules.map((rule) => JSON.stringify(rule)).join(",\n")}\n]\n`;
 
+const hidingCss = (selectors) => selectors.map((selector) => `${selector}{display:none!important}\n`).join("");
+const shardFile = (shard) => `{\n${Object.entries(shard).map(([key, entry]) => `${JSON.stringify(key)}:${JSON.stringify(entry)}`).join(",\n")}\n}\n`;
+
+/**
+ * Lists the person can turn on: one ruleset and one stylesheet for each choice. Hiding rules for
+ * single sites share the shard files of rules/optional/cosmetic, by choice and then by host.
+ */
+function writeOptional(choices, texts, meta) {
+  const dir = path.join(RULES_DIR, "optional");
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(path.join(dir, "cosmetic"), { recursive: true });
+  const shards = [];
+  const index = {};
+  meta.optional = {};
+  for (const [choice, lists] of Object.entries(choices)) {
+    const inputs = lists.map((id) => texts[id]);
+    const { rules } = choice === "params" ? compileParams(inputs) : compileFilters(inputs);
+    fs.writeFileSync(path.join(dir, `${choice}.json`), ruleFile(rules));
+    const cosmetic = compileCosmetic(inputs);
+    if (cosmetic.generic.length) fs.writeFileSync(path.join(dir, `${choice}.css`), hidingCss(cosmetic.generic));
+    index[choice] = { css: cosmetic.generic.length > 0, except: compileHidingExceptions(inputs).generic };
+    cosmetic.shards.forEach((shard, n) => {
+      if (Object.keys(shard).length) (shards[n] ??= {})[choice] = shard;
+      else shards[n] ??= {};
+    });
+    meta.optional[choice] = { rules: rules.length, generic: cosmetic.generic.length, sites: cosmetic.shards.reduce((total, shard) => total + Object.keys(shard).length, 0), lists };
+    console.error(`compiled optional ${choice}:`, JSON.stringify(meta.optional[choice]));
+  }
+  shards.forEach((shard, n) => fs.writeFileSync(path.join(dir, "cosmetic", `${n}.json`), shardFile(shard)));
+  fs.writeFileSync(path.join(dir, "index.json"), `${JSON.stringify(index)}\n`);
+}
+
 async function update() {
   const sources = JSON.parse(fs.readFileSync(SOURCES, "utf8"));
   const meta = { generated: new Date().toISOString(), lists: {}, rulesets: {} };
@@ -192,13 +224,12 @@ async function update() {
   const cosmeticInputs = sources.cosmetic.map((id) => texts[id]);
   const cosmetic = compileCosmetic(cosmeticInputs);
   // One rule per selector, so one selector the browser rejects cannot cancel the others.
-  fs.writeFileSync(path.join(RULES_DIR, "cosmetic-generic.css"), cosmetic.generic.map((selector) => `${selector}{display:none!important}\n`).join(""));
+  fs.writeFileSync(path.join(RULES_DIR, "cosmetic-generic.css"), hidingCss(cosmetic.generic));
   const shardDir = path.join(RULES_DIR, "cosmetic");
   fs.rmSync(shardDir, { recursive: true, force: true });
   fs.mkdirSync(shardDir, { recursive: true });
   cosmetic.shards.forEach((shard, index) => {
-    const lines = Object.entries(shard).map(([host, entry]) => `${JSON.stringify(host)}:${JSON.stringify(entry)}`);
-    fs.writeFileSync(path.join(shardDir, `${index}.json`), `{\n${lines.join(",\n")}\n}\n`);
+    fs.writeFileSync(path.join(shardDir, `${index}.json`), shardFile(shard));
   });
   meta.cosmetic = { generic: cosmetic.generic.length, sites: cosmetic.shards.reduce((total, shard) => total + Object.keys(shard).length, 0), ...cosmetic.stats };
   console.error("compiled cosmetic:", JSON.stringify(meta.cosmetic));
@@ -206,6 +237,7 @@ async function update() {
   fs.writeFileSync(path.join(RULES_DIR, "hiding-exceptions.json"), `${JSON.stringify(hiding)}\n`);
   meta.hidingExceptions = { generic: hiding.generic.length, specific: hiding.specific.length };
   console.error("compiled hiding exceptions:", JSON.stringify(meta.hidingExceptions));
+  writeOptional(sources.optional, texts, meta);
   await writeResources(sources.resources, meta);
   const popups = compilePopups(sources.popups.map((id) => texts[id]));
   fs.writeFileSync(path.join(RULES_DIR, "popups.json"), `${JSON.stringify(popups)}
