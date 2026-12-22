@@ -1,3 +1,43 @@
+diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts b/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
+--- a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
++++ b/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
+@@ -54,6 +54,12 @@
+       @click="${this.onSiteSettingsLinkRowClick_}"
+       role-description="$i18n{subpageArrowRoleDescription}">
+   </cr-link-row>
++  <cr-link-row id="orbitSitesOffLinkRow" external
++      start-icon="settings20:chrome-product" class="hr"
++      label="$i18n{orbitSitesOffLabel}"
++      sub-label="$i18n{orbitSitesOffSubLabel}"
++      @click="${this.onOrbitSitesOffClick_}">
++  </cr-link-row>
+   <cr-toast id="deleteBrowsingDataToast" duration="5000">
+     <div>${this.dbdDeletionConfirmationToastLabel_}</div>
+   </cr-toast>
+diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page.ts b/chrome/browser/resources/settings/privacy_page/privacy_page.ts
+--- a/chrome/browser/resources/settings/privacy_page/privacy_page.ts
++++ b/chrome/browser/resources/settings/privacy_page/privacy_page.ts
+@@ -23,6 +23,7 @@
+ import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
+ import {assert, assertNotReached, assertNotReachedCase} from 'chrome://resources/js/assert.js';
+ import {focusWithoutInk} from 'chrome://resources/js/focus_without_ink.js';
++import {OpenWindowProxyImpl} from 'chrome://resources/js/open_window_proxy.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+ import {loadTimeData} from '../i18n_setup.js';
+@@ -147,6 +148,12 @@
+     focusWithoutInk(toFocus);
+   }
+ 
++  protected onOrbitSitesOffClick_() {
++    OpenWindowProxyImpl.getInstance().openUrl(
++        'chrome-extension://kceipbaiojomdibnboffoieecidpfdck/privacy/' +
++        'privacy.html#sites-off');
++  }
++
+   protected onSiteSettingsLinkRowClick_() {
+     this.interactedWithPage_();
+ 
 diff --git a/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts b/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
 --- a/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
 +++ b/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
@@ -36,7 +76,7 @@ diff --git a/chrome/browser/resources/settings/privacy_page/security/security_pa
 diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
 --- a/chrome/browser/ui/webui/settings/settings_ui.cc
 +++ b/chrome/browser/ui/webui/settings/settings_ui.cc
-@@ -505,6 +505,25 @@
+@@ -505,6 +505,35 @@
    AddLocalizedStrings(html_source, profile);
    AddSecurityData(html_source);
  
@@ -58,6 +98,16 @@ diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui
 +               u"\u0647\u0630\u0627 \u0627\u0644\u062c\u0647\u0627\u0632"
 +             : u"Orbit Shields blocks malware and phishing sites with lists kept "
 +               u"on this device");
++  html_source->AddString(
++      "orbitSitesOffLabel",
++      arabic
++          ? u"\u0645\u0648\u0627\u0642\u0639 \u0623\u064f\u0648\u0642\u0641\u062a \u0644\u0647\u0627 \u0627\u0644\u062f\u0631\u0648\u0639"
++          : u"Sites with Shields off");
++  html_source->AddString(
++      "orbitSitesOffSubLabel",
++      arabic
++          ? u"\u0627\u0639\u0631\u0636 \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0648\u0623\u0639\u062f \u062a\u0634\u063a\u064a\u0644 Orbit Shields"
++          : u"See the list and turn Orbit Shields back on");
 +
    ManagedUIHandler::Initialize(web_ui, html_source);
  

@@ -64,9 +64,12 @@ function browserLink(url: string, label: string): HTMLElement {
 }
 
 async function draw(): Promise<void> {
-  const stored = await chrome.storage.local.get(["privacy", "sitesOff"]);
+  const [stored, { privateSitesOff }] = await Promise.all([chrome.storage.local.get(["privacy", "sitesOff"]), chrome.storage.session.get("privateSitesOff")]);
   let settings = sanitizePrivacy(stored.privacy);
-  const sitesOff = normalizeHosts(stored.sitesOff);
+  const sitesOff = [
+    ...normalizeHosts(stored.sitesOff).map((host) => ({ host, incognito: false })),
+    ...normalizeHosts(privateSitesOff).map((host) => ({ host, incognito: true })),
+  ];
   const change = async (patch: Partial<PrivacySettings>) => {
     settings = sanitizePrivacy({ ...settings, ...patch });
     await save(settings);
@@ -95,18 +98,18 @@ async function draw(): Promise<void> {
     ? h(
         "div",
         { class: "site-list" },
-        ...sitesOff.map((host) =>
+        ...sitesOff.map(({ host, incognito }) =>
           h(
             "div",
             { class: "site-row" },
-            h("span", { dir: "ltr" }, host),
+            h("span", {}, h("bdi", { dir: "ltr" }, host), incognito ? h("small", { class: "site-private" }, t("sitesOffPrivate")) : null),
             h(
               "button",
               {
                 type: "button",
                 class: "button quiet",
                 onclick: async () => {
-                  const message: Message = { type: "set-shields", host, enabled: true, incognito: false };
+                  const message: Message = { type: "set-shields", host, enabled: true, incognito };
                   await chrome.runtime.sendMessage(message);
                   await draw();
                 },
@@ -133,6 +136,9 @@ async function draw(): Promise<void> {
   );
   safeBrowsing.id = "safe-browsing";
 
+  const sites = section(t("sitesOffTitle"), null, siteList);
+  sites.id = "sites-off";
+
   page.replaceChildren(
     h("header", { class: "page-head" }, h("img", { src: "../icons/orbit-48.png", alt: "", width: 40, height: 40 }), h("div", {}, h("h1", {}, t("privacyTitle")), h("p", { class: "notice" }, t("privacyIntro")))),
     safeBrowsing,
@@ -140,7 +146,7 @@ async function draw(): Promise<void> {
     section(t("rtcTitle"), t("rtcDetail"), radioGroup("webrtc", t("rtcTitle"), WEBRTC_CHOICES.map((c) => ({ ...c, label: t(c.label), detail: t(c.detail) })), settings.webrtc, (value) => void change({ webrtc: value }))),
     section(t("clearTitle"), t("clearDetail"), clearBoxes),
     section(t("historyTitle"), t("historyDetail"), radioGroup("historyDays", t("historyTitle"), historyChoices, settings.historyDays, (value) => void change({ historyDays: value }))),
-    section(t("sitesOffTitle"), null, siteList),
+    sites,
     section(
       t("updatesTitle"),
       t("updatesDetail"),

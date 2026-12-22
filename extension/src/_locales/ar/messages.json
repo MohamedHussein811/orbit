@@ -398,6 +398,9 @@
   "sitesOffTitle": {
     "message": "مواقع أُوقفت لها الدروع"
   },
+  "sitesOffPrivate": {
+    "message": "النوافذ الخاصة، حتى إغلاقها"
+  },
   "turnShieldsOn": {
     "message": "تشغيل الدروع"
   },

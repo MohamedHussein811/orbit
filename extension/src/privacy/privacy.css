@@ -102,6 +102,10 @@ body {
   border-bottom: 1px solid var(--line);
 }
 
+.site-private {
+  margin-inline-start: 0.6rem;
+}
+
 .site-row:last-child {
   border-bottom: 0;
 }
