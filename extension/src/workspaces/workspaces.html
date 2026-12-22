@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title data-i18n="workspacesTitle">Workspaces</title>
+<link rel="icon" href="../icons/orbit-32.png">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="workspaces.css">
+<script src="../newtab/theme-boot.js"></script>
+</head>
+<body>
+<main class="page">
+<header class="page-head">
+<img src="../icons/orbit-48.png" alt="" width="40" height="40">
+<div>
+<h1 data-i18n="workspacesTitle">Workspaces</h1>
+<p class="notice" data-i18n="workspacesIntro">Save the windows and tabs you have open, and open them again later. They stay on this device.</p>
+</div>
+</header>
+<form id="save" class="pane save-form">
+<input type="text" id="name" maxlength="80" autocomplete="off" data-i18n-placeholder="workspaceName" data-i18n-label="workspaceName">
+<button type="submit" class="button primary" data-i18n="workspaceSave">Save open windows</button>
+<p id="open-now" class="notice"></p>
+</form>
+<p id="status" class="notice status" role="status"></p>
+<ul id="list" class="workspace-list"></ul>
+</main>
+<script type="module" src="workspaces.js"></script>
+</body>
+</html>

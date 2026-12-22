@@ -1279,5 +1279,74 @@
   },
   "shieldsStateOff": {
     "message": "متوقفة في هذا الموقع"
+  },
+  "workspacesTitle": {
+    "message": "مساحات العمل"
+  },
+  "workspacesIntro": {
+    "message": "احفظ النوافذ وعلامات التبويب المفتوحة، وافتحها من جديد لاحقًا. تبقى محفوظة على هذا الجهاز."
+  },
+  "workspacesEmpty": {
+    "message": "لا توجد مساحات عمل محفوظة بعد."
+  },
+  "workspaceName": {
+    "message": "الاسم"
+  },
+  "workspaceSave": {
+    "message": "حفظ النوافذ المفتوحة"
+  },
+  "workspaceOpenNow": {
+    "message": "المفتوح الآن: $1"
+  },
+  "workspaceNothing": {
+    "message": "لا توجد صفحات مفتوحة لحفظها."
+  },
+  "workspaceSize": {
+    "message": "النوافذ: $1. علامات التبويب: $2."
+  },
+  "workspaceSaved": {
+    "message": "حُفظت في $1."
+  },
+  "workspaceSavedNow": {
+    "message": "حُفظت «$1»."
+  },
+  "workspaceOpen": {
+    "message": "فتح"
+  },
+  "workspaceSwitch": {
+    "message": "فتح وإغلاق النوافذ الأخرى"
+  },
+  "workspaceReplace": {
+    "message": "استبدال بالنوافذ المفتوحة"
+  },
+  "workspaceReplaced": {
+    "message": "تحتوي «$1» الآن على النوافذ المفتوحة."
+  },
+  "workspaceRename": {
+    "message": "إعادة التسمية"
+  },
+  "workspaceDelete": {
+    "message": "حذف"
+  },
+  "workspaceDeleted": {
+    "message": "حُذفت «$1»."
+  },
+  "workspaceTabs": {
+    "message": "عرض علامات التبويب"
+  },
+  "workspaceOpening": {
+    "message": "جارٍ الفتح…"
+  },
+  "workspaceOpened": {
+    "message": "فُتحت «$1»."
+  },
+  "workspaceRefused": {
+    "message": "تم الفتح. صفحات لا يمكن للمتصفح فتحها من جديد: $1."
+  },
+  "workspaceFailed": {
+    "message": "لم تُفتح مساحة العمل هذه."
+  },
+  "undo": {
+    "message": "تراجع"
   }
 }

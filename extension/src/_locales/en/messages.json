@@ -1279,5 +1279,74 @@
   },
   "shieldsStateOff": {
     "message": "Off on this site"
+  },
+  "workspacesTitle": {
+    "message": "Workspaces"
+  },
+  "workspacesIntro": {
+    "message": "Save the windows and tabs you have open, and open them again later. They stay on this device."
+  },
+  "workspacesEmpty": {
+    "message": "No saved workspaces yet."
+  },
+  "workspaceName": {
+    "message": "Name"
+  },
+  "workspaceSave": {
+    "message": "Save open windows"
+  },
+  "workspaceOpenNow": {
+    "message": "Open now: $1"
+  },
+  "workspaceNothing": {
+    "message": "There are no open pages to save."
+  },
+  "workspaceSize": {
+    "message": "Windows: $1. Tabs: $2."
+  },
+  "workspaceSaved": {
+    "message": "Saved on $1."
+  },
+  "workspaceSavedNow": {
+    "message": "Saved “$1”."
+  },
+  "workspaceOpen": {
+    "message": "Open"
+  },
+  "workspaceSwitch": {
+    "message": "Open and close other windows"
+  },
+  "workspaceReplace": {
+    "message": "Replace with open windows"
+  },
+  "workspaceReplaced": {
+    "message": "“$1” now holds the open windows."
+  },
+  "workspaceRename": {
+    "message": "Rename"
+  },
+  "workspaceDelete": {
+    "message": "Delete"
+  },
+  "workspaceDeleted": {
+    "message": "Deleted “$1”."
+  },
+  "workspaceTabs": {
+    "message": "Show tabs"
+  },
+  "workspaceOpening": {
+    "message": "Opening…"
+  },
+  "workspaceOpened": {
+    "message": "Opened “$1”."
+  },
+  "workspaceRefused": {
+    "message": "Opened. Pages the browser cannot open again: $1."
+  },
+  "workspaceFailed": {
+    "message": "This workspace did not open."
+  },
+  "undo": {
+    "message": "Undo"
   }
 }

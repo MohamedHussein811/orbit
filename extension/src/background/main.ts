@@ -13,6 +13,7 @@ import { forgetAtStartup, forgetNow, forgetSites, setForget, watchOpenTabs } fro
 import { applyBrowserSettings, applyContentScripts, applyRulesets, applyWebRtc, readHidingExceptions, readPrivacy, runStartupCleanup } from "./privacy.ts";
 import { applySiteRules, privateSiteOptions, siteLevels, siteOptions } from "./site-options.ts";
 import { checkForUpdate, scheduleUpdateCheck, UPDATE_ALARM } from "./updates.ts";
+import { openWorkspace } from "./workspaces.ts";
 import { isDefault, optionsFor, sanitizeOptions, siteWithin, withOptions, type SiteOptions } from "../shared/site-options.ts";
 import { seedDefaultShortcuts } from "../shared/default-shortcuts.ts";
 import { t } from "../shared/i18n.ts";
@@ -550,6 +551,8 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
     case "update-filter-lists":
       await updateLists(true).then(applySites);
       return { ok: true };
+    case "open-workspace":
+      return openWorkspace(message.id, message.closeOthers);
     case "reset-stats":
       await flush();
       await serialized(() => chrome.storage.local.set({ stats: emptyStats() }));

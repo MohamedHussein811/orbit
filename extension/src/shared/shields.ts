@@ -128,6 +128,7 @@ export type Message =
   | { type: "add-filter-list"; url: string }
   | { type: "change-filter-list"; url: string; change: "on" | "off" | "remove" }
   | { type: "update-filter-lists" }
+  | { type: "open-workspace"; id: string; closeOthers: boolean }
   | { type: "open-intent" }
   | { type: "leave-amp"; canonical: string; url: string }
   | { type: "set-privacy"; settings: PrivacySettings };
