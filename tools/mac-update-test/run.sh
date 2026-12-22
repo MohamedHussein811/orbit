@@ -27,6 +27,13 @@ hdiutil detach "$work/mount" > /dev/null
 check "older version installed" "$(version_of "$app")" "$old"
 check "a signed app can be replaced" "$("$tool" can-replace "$app")" yes
 
+echo "      signing rule: $(codesign -d -r- "$app" 2> /dev/null)"
+codesign -dvv "$app" 2>&1 | grep "^Identifier\|^TeamIdentifier\|^Signature" | sed 's/^/      /'
+marks() { xattr -r "$1" 2> /dev/null | awk '{print $NF}' | sort | uniq -c | tr '\n' ' '; }
+strict() { codesign --verify --deep --strict "$1" 2>&1 | head -1; }
+echo "      file marks after ditto: $(marks "$app")"
+echo "      strict check after ditto: $(strict "$app")"
+
 echo "--- refusals leave the app as it was"
 before=$(codesign -dvvv "$app" 2>&1 | grep ^CDHash=)
 chmod u-w "$app"; check "an app this user cannot write" "$("$tool" can-replace "$app")" no; chmod u+w "$app"
@@ -38,6 +45,8 @@ make_image() { hdiutil create -volname Orbit -srcfolder "$1" -ov -format UDZO "$
 mkdir "$work/changed"
 hdiutil attach -nobrowse -readonly -mountpoint "$work/mount" "$(image "$new")" > /dev/null
 ditto "$work/mount/Orbit.app" "$work/changed/Orbit.app"
+echo "      file marks in the newer image: $(marks "$work/mount/Orbit.app")"
+echo "      strict check in the newer image: $(strict "$work/mount/Orbit.app")"
 hdiutil detach "$work/mount" > /dev/null
 echo changed > "$work/changed/Orbit.app/Contents/Resources/changed.txt"
 make_image "$work/changed" "$work/changed.dmg"
@@ -45,7 +54,9 @@ echo "      changed app: $("$tool" replace "$work/changed.dmg" "$app" "$new" "$o
 check "a changed app is refused" "$(version_of "$app")" "$old"
 
 rm "$work/changed/Orbit.app/Contents/Resources/changed.txt"
-codesign --force --deep --sign - "$work/changed/Orbit.app" 2> /dev/null
+xattr -cr "$work/changed/Orbit.app"
+codesign --force --deep --sign - "$work/changed/Orbit.app" 2>&1 | tail -2
+check "the test app has another signer" "$(codesign -dvv "$work/changed/Orbit.app" 2>&1 | grep ^Signature)" "Signature=adhoc"
 make_image "$work/changed" "$work/other.dmg"
 echo "      other signer: $("$tool" replace "$work/other.dmg" "$app" "$new" "$old")"
 check "another signer is refused" "$(version_of "$app")" "$old"
@@ -93,7 +104,7 @@ if start first; then
 fi
 
 echo "--- the replaced app"
-codesign --verify --deep --strict --verbose=2 "$app" 2>&1 | tail -2
+echo "      file marks: $(marks "$app")"
 codesign --verify --deep --strict "$app" && echo "ok    signature, every nested part" || { echo "FAIL  signature"; failed=1; }
 spctl --assess -vv "$app" 2>&1 | grep -v "^origin"
 spctl --assess "$app" && echo "ok    Gatekeeper accepts it" || { echo "FAIL  Gatekeeper"; failed=1; }
