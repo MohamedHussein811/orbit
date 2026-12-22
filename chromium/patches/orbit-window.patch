@@ -310,42 +310,49 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
  
    layout.is_split_view = delegate().IsActiveTabSplit();
  
-@@ -1077,6 +1077,34 @@
+@@ -1077,6 +1077,41 @@
      }
    }
  
-+  // Orbit's rail sits on the leading edge, below the toolbar row.
++  // Orbit's rail sits on the leading edge, below the toolbar row. Vertical
++  // tabs have that edge, so with them it sits on the other one.
 +  if (IsParentedTo(views().orbit_rail, views().browser_view)) {
++    const bool rail_leading =
++        layout_data_->tab_strip_type == TabStripType::kHorizontal;
 +    const bool rail_visible =
-+        layout_data_->tab_strip_type == TabStripType::kHorizontal &&
++        layout_data_->tab_strip_type != TabStripType::kNone &&
 +        delegate().IsToolbarVisible() &&
 +        !is_fullscreen(layout_data_->window_state);
 +    gfx::Rect rail_bounds;
 +    if (rail_visible) {
 +      const int rail_width = views().orbit_rail->GetPreferredSize().width();
-+      rail_bounds = gfx::Rect(params.visual_client_area.x(),
-+                              params.visual_client_area.y(), rail_width,
-+                              params.visual_client_area.height());
-+      params.InsetHorizontal(rail_width, /*leading=*/true);
++      rail_bounds = gfx::Rect(
++          rail_leading ? params.visual_client_area.x()
++                       : params.visual_client_area.right() - rail_width,
++          params.visual_client_area.y(), rail_width,
++          params.visual_client_area.height());
++      params.InsetHorizontal(rail_width, rail_leading);
++      InsetHorizontal(unclipped_contents_region, rail_width, rail_leading);
 +    }
 +    layout.AddChild(views().orbit_rail, rail_bounds, rail_visible);
 +
 +    // Round the page's corner where it meets the rail and the toolbar row.
 +    if (IsParentedTo(views().orbit_rail_corner, views().browser_view)) {
++      const bool corner_visible = rail_visible && rail_leading;
 +      gfx::Rect corner_bounds;
-+      if (rail_visible) {
++      if (corner_visible) {
 +        corner_bounds =
 +            gfx::Rect(gfx::Point(rail_bounds.right(), rail_bounds.y()),
 +                      views().orbit_rail_corner->GetPreferredSize());
 +      }
-+      layout.AddChild(views().orbit_rail_corner, corner_bounds, rail_visible);
++      layout.AddChild(views().orbit_rail_corner, corner_bounds, corner_visible);
 +    }
 +  }
 +
    // Lay out the main area background.
    ProposedLayout* main_background_layout = nullptr;
    if (IsParentedTo(views().main_background_region, views().browser_view)) {
-@@ -1862,24 +1890,8 @@
+@@ -1862,24 +1897,8 @@
    CustomCornersBackground::Corners toolbar_corners;
    switch (layout_data_->tab_strip_type) {
      case TabStripType::kHorizontal: {

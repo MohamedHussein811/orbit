@@ -359,10 +359,10 @@ diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_imp
  
      // Possibly bump the leading margin of the top container out to cover the
      // caption buttons, leaving all of the child views in the same absolute
-@@ -1081,7 +1083,7 @@
-   if (IsParentedTo(views().orbit_rail, views().browser_view)) {
+@@ -1084,7 +1086,7 @@
+         layout_data_->tab_strip_type == TabStripType::kHorizontal;
      const bool rail_visible =
-         layout_data_->tab_strip_type == TabStripType::kHorizontal &&
+         layout_data_->tab_strip_type != TabStripType::kNone &&
 -        delegate().IsToolbarVisible() &&
 +        delegate().IsToolbarVisible() && !delegate().IsToolbarOverPage() &&
          !is_fullscreen(layout_data_->window_state);
