@@ -28,6 +28,7 @@ ENABLED_CONDITIONS = ("enable_extensions_core", "enable_arcore")
 INCOGNITO_STRING_FILES = (
     "chrome/browser/ui/android/strings/android_chrome_strings.grd",
     "chrome/android/features/tab_ui/java/strings/android_chrome_tab_ui_strings.grd",
+    "chrome/browser/tab_ui/android/java/strings/android_tab_ui_strings.grd",
     "components/browser_ui/strings/android/browser_ui_strings.grd",
 )
 PRIVACY_URL = "https://github.com/MohamedHussein811/orbit/blob/main/PRIVACY.md"
@@ -569,6 +570,25 @@ def add_orbit_messages(src):
     return [grd, xtb]
 
 
+def incognito_left(src, fork):
+    """Android grd files, and their parts, with Incognito in a message's text."""
+    left = []
+    for root in STRING_ROOTS:
+        for grd in sorted((src / root).rglob("*.grd")):
+            relative = grd.relative_to(src).as_posix()
+            if "/test" in relative or "testdata" in relative:
+                continue
+            text = grd.read_text(encoding="utf-8", errors="replace")
+            if 'type="android"' not in text:
+                continue
+            for path in [grd, *fork.grd_parts(grd)]:
+                body = path.read_text(encoding="utf-8", errors="replace")
+                body = re.sub(r"<ph\b.*?</ph>|<!--.*?-->", "", body, flags=re.DOTALL)
+                if re.search(r"<message [^>]*>[^<]*Incognito", body):
+                    left.append(path.relative_to(src).as_posix())
+    return left
+
+
 def brand_android_strings(src):
     """Renames "Chrome" and "Chromium" used as the browser's name in the Android string resources,
     with the same translation handling as the desktop strings (apply-fork.py)."""
@@ -600,6 +620,7 @@ def brand_android_strings(src):
                 kept.update(re.findall(r"(?:Google )?Chrom\w*(?: \w+)?", body))
     print(f"Android strings: {len(files)} grd files, {len(changed)} files changed")
     print(f"Android strings: names kept (other products): {sorted(kept)}")
+    print(f"Android strings: files that still say Incognito: {incognito_left(src, fork)}")
     return changed
 
 
