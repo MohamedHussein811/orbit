@@ -54,7 +54,7 @@ test("options map to conditions", () => {
 
 test("negated types become excluded types", () => {
   const rule = one("||x.example/y$~script,~image");
-  assert.deepEqual(rule.condition.excludedResourceTypes, ["image", "script"]);
+  assert.deepEqual(rule.condition.excludedResourceTypes, ["image", "main_frame", "script"]);
   assert.equal(rule.condition.resourceTypes, undefined);
 });
 
@@ -326,4 +326,19 @@ test(":style() restyles on its sites, :remove() hides, unsafe styles are refused
   assert.deepEqual(entry.hide, [".wall"]);
   assert.equal(stats.style, 1);
   assert.equal(stats.skipped, 2);
+});
+
+test("a filter covers whole pages only when it names them", () => {
+  const [ads] = compileFilters(["://ads.$~image,~xmlhttprequest,domain=~ads.example.com"]).rules;
+  assert.deepEqual(ads.condition.excludedResourceTypes, ["image", "main_frame", "xmlhttprequest"]);
+  assert.equal(ads.condition.excludedRequestDomains, undefined);
+  const [page] = compileFilters(["||bad.example^$document"]).rules;
+  assert.deepEqual(page.condition.resourceTypes, ["main_frame"]);
+});
+
+test("a page filter spares the sites it leaves out", () => {
+  const [rule] = compileFilters(["||gift*.example^$all,domain=~gift.example"]).rules;
+  assert.ok(rule.condition.resourceTypes.includes("main_frame"));
+  assert.deepEqual(rule.condition.excludedRequestDomains, ["gift.example"]);
+  assert.deepEqual(rule.condition.excludedInitiatorDomains, ["gift.example"]);
 });

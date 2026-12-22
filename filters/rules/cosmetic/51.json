@@ -89,6 +89,7 @@
 "is2btc.com":{"hide":[".overlay",".text-center.col-sm-12",".text-center.col-sm-3","div.col-sm-3:first-child","div.col-sm-3:nth-of-type(3)","div[class][style=\"width:300px;height:250px;display: inline-block;margin: 0 auto\"]","div[class][style=\"width:300px;height:600px;display: inline-block;margin: 0 auto\"]","ins[class][style=\"display:inline-block;width:728px;height:90px;\"]"]},
 "iwara.tv":{"hide":[".contentBlock__content"]},
 "japan-whores.com":{"hide":[".advertisement",".b-sidebar",".js-advConsole",".premium-thumb",".spot_large",".top-r-all",".vp-info","aside[style=\"padding: 5px 13px 5px 5px;\"]"]},
+"japrz.com":{"hide":[".fq-natcard","a[rel*=\"sponsored\"]"]},
 "journalistesfaxien.tn":{"hide":[".nbs-flexisel-container"]},
 "kidzone.ws":{"hide":["#adBanner"]},
 "kincardinenews.com":{"hide":[".featured-video"]},
@@ -180,6 +181,7 @@
 "wuxia.click":{"hide":["#chapterText + div.mantine-Container-root",".mantine-Center-root + br + div[class^=\"mantine-\"]:has(> .adsbygoogle)",".mantine-Container-root + .mantine-Container-root + br + br + div[class^=\"mantine-\"]:last-of-type:has([alt~=\"Ad\"])"]},
 "wvv-fmovies.com":{"hide":[".movie-detail-banner > div[style*=\"z-index\"]"]},
 "xbdeals.net":{"hide":["div[class^=\"ads-\"]"],"show":["a[href^=\"https://click.linksynergy.com/\"]"]},
+"xrpscan.com":{"hide":["[data-testid=\"banner-ad\"]"]},
 "xtapes.porn":{"hide":[".spot:has(> iframe[src=\"https://xtapes.porn/adapt.html\"])"]},
 "yporn.tv":{"hide":[".happy-inside-player"]},
 "zbporn.com":{"hide":[".box-f",".cs-link-holder",".head-spot",".p-ig",".view-aside-block"]}

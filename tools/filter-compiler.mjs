@@ -271,7 +271,13 @@ function conditionFor(parsed) {
   if (options.excludedRequestDomains.length) condition.excludedRequestDomains = [...new Set(options.excludedRequestDomains)].sort();
   if (options.methods.length) condition.requestMethods = [...new Set(options.methods)].sort();
   if (options.types.length) condition.resourceTypes = [...new Set(options.types)].sort();
-  else if (options.excludedTypes.length) condition.excludedResourceTypes = [...new Set(options.excludedTypes)].sort();
+  // A filter covers whole pages only when it names them, and Chromium's rules leave pages out only
+  // when no types are given at all.
+  else if (options.excludedTypes.length) condition.excludedResourceTypes = [...new Set([...options.excludedTypes, "main_frame"])].sort();
+  // For a whole page, a site a filter leaves out is the page itself, not the page before it.
+  if (condition.resourceTypes?.includes("main_frame") && condition.excludedInitiatorDomains) {
+    condition.excludedRequestDomains = [...new Set([...(condition.excludedRequestDomains ?? []), ...condition.excludedInitiatorDomains])].sort();
+  }
   return condition;
 }
 

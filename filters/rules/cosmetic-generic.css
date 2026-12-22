@@ -1331,6 +1331,7 @@
 #adsLREC{display:none!important}
 #adsLeft{display:none!important}
 #adsLinkFooter{display:none!important}
+#adsMiddle{display:none!important}
 #adsMobileFixed{display:none!important}
 #adsMpu{display:none!important}
 #adsPanel{display:none!important}
@@ -13368,7 +13369,6 @@
 [data-ad-module]{display:none!important}
 [data-ad-name]{display:none!important}
 [data-ad-width]{display:none!important}
-[data-asg-ins]{display:none!important}
 [data-block-type="ad"]{display:none!important}
 [data-cl-spot-id]{display:none!important}
 [data-content="advertisement"]{display:none!important}
@@ -13417,6 +13417,7 @@
 [href^="https://ad.admitad.com/"]{display:none!important}
 [href^="https://ad1.adfarm1.adition.com/"]{display:none!important}
 [href^="https://adult.xyz/"]{display:none!important}
+[href^="https://affil.trezor.io"]{display:none!important}
 [href^="https://awbbjmp.com/"]{display:none!important}
 [href^="https://charmingdatings.life/"]{display:none!important}
 [href^="https://exi8ef83z9.com/"]{display:none!important}

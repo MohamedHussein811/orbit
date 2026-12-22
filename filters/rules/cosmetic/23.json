@@ -115,6 +115,7 @@
 "nativenewsonline.net":{"hide":[".eb-init"]},
 "njavtv.com":{"hide":[".fixed.right-2.bottom-2"]},
 "nowsci.com":{"hide":[".black_overlay"]},
+"nudzr.com":{"hide":[".fq-natcard","a[rel*=\"sponsored\"]"]},
 "omniglot.com":{"hide":["#skyscraper",".flex-container"]},
 "onworks.net":{"hide":["#adonworksbot","#ja-container-prev-b","div[id^=\"ad\"]"]},
 "pembrokeobserver.com":{"hide":[".featured-video",".pmd-ad-content-placeholder","^script#admiral-script","^script[id^=\"pmd-ads-\"]"]},
