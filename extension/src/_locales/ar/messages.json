@@ -1270,5 +1270,14 @@
   },
   "customErrorOther": {
     "message": "لم يقبل المتصفح هذه المرشّحات. لم يتغيّر شيء."
+  },
+  "shieldsName": {
+    "message": "الدروع"
+  },
+  "shieldsStateOn": {
+    "message": "تعمل، والمحظور في هذه الصفحة: $1"
+  },
+  "shieldsStateOff": {
+    "message": "متوقفة في هذا الموقع"
   }
 }

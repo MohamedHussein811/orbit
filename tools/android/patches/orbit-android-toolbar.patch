@@ -285,7 +285,7 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButton.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButton.java
 --- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButton.java
 +++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButton.java
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,71 @@
 +// Copyright 2026 NovaTech. All rights reserved.
 +
 +package org.chromium.chrome.browser.toolbar.extensions;
@@ -293,6 +293,7 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 +import android.app.Activity;
 +
 +import org.chromium.base.ServiceLoaderUtil;
++import org.chromium.base.UnownedUserDataKey;
 +import org.chromium.base.supplier.NullableObservableSupplier;
 +import org.chromium.base.supplier.OneshotSupplier;
 +import org.chromium.build.annotations.Initializer;
@@ -302,6 +303,7 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 +import org.chromium.chrome.browser.tabmodel.TabModelSelector;
 +import org.chromium.chrome.browser.toolbar.optional_button.ButtonDataProvider;
 +import org.chromium.chrome.browser.ui.browser_window.ChromeAndroidTask;
++import org.chromium.content_public.browser.WebContents;
 +import org.chromium.ui.base.WindowAndroid;
 +
 +import java.util.function.Supplier;
@@ -314,6 +316,8 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 + */
 +@NullMarked
 +public interface OrbitShieldsButton extends ButtonDataProvider {
++    UnownedUserDataKey<OrbitShieldsButton> KEY = new UnownedUserDataKey<>();
++
 +    /** Returns the button, or null when extensions are not compiled. */
 +    static @Nullable OrbitShieldsButton maybeCreate(
 +            Activity activity,
@@ -325,8 +329,24 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 +        if (button == null) return null;
 +        button.initialize(
 +                activity, windowAndroid, taskSupplier, tabModelSelectorSupplier, currentTabSupplier);
++        KEY.attachToHost(windowAndroid.getUnownedUserDataHost(), button);
 +        return button;
 +    }
++
++    /** Returns the button in the toolbar of a window, or null when it has none. */
++    static @Nullable OrbitShieldsButton from(@Nullable WindowAndroid windowAndroid) {
++        if (windowAndroid == null) return null;
++        return KEY.retrieveDataFromHost(windowAndroid.getUnownedUserDataHost());
++    }
++
++    /**
++     * What Shields does on a page, as the extension wrote it: its name and, on the next line, its
++     * state. There is no second line where Shields rests.
++     */
++    @Nullable String getStatus(WebContents webContents);
++
++    /** Opens the Shields panel under the button. */
++    void openPanel();
 +
 +    /** Called once by {@link #maybeCreate}. */
 +    @Initializer
@@ -340,7 +360,7 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButtonImpl.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButtonImpl.java
 --- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButtonImpl.java
 +++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButtonImpl.java
-@@ -0,0 +1,305 @@
+@@ -0,0 +1,320 @@
 +// Copyright 2026 NovaTech. All rights reserved.
 +
 +package org.chromium.chrome.browser.toolbar.extensions;
@@ -505,10 +525,25 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 +    @Override
 +    public void destroy() {
 +        if (mDestroyed) return;
++        KEY.detachFromAllHosts(this);
 +        destroyBridge();
 +        mCurrentTabSupplier.removeObserver(mTabObserver);
 +        mDestroyed = true;
 +        mObservers.clear();
++    }
++
++    @Override
++    public @Nullable String getStatus(WebContents webContents) {
++        ExtensionsToolbarBridge bridge = mBridge;
++        if (bridge == null || !hasOrbitAction(bridge)) return null;
++        ExtensionAction action = bridge.getAction(ACTION_ID, webContents);
++        return action == null ? null : action.getTitle();
++    }
++
++    @Override
++    public void openPanel() {
++        View button = mActivity.findViewById(R.id.optional_toolbar_button);
++        if (button != null && mPopup == null) onClick(button);
 +    }
 +
 +    @Override

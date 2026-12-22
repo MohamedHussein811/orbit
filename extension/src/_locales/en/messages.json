@@ -1270,5 +1270,14 @@
   },
   "customErrorOther": {
     "message": "The browser did not accept these filters. Nothing was changed."
+  },
+  "shieldsName": {
+    "message": "Shields"
+  },
+  "shieldsStateOn": {
+    "message": "On, $1 blocked on this page"
+  },
+  "shieldsStateOff": {
+    "message": "Off on this site"
   }
 }

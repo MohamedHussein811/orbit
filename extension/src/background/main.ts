@@ -15,6 +15,7 @@ import { applySiteRules, privateSiteOptions, siteLevels, siteOptions } from "./s
 import { checkForUpdate, scheduleUpdateCheck, UPDATE_ALARM } from "./updates.ts";
 import { isDefault, optionsFor, sanitizeOptions, siteWithin, withOptions, type SiteOptions } from "../shared/site-options.ts";
 import { seedDefaultShortcuts } from "../shared/default-shortcuts.ts";
+import { t } from "../shared/i18n.ts";
 import { hidesFor, isSelector, sanitizeHides, withHide, withoutHides, type SiteHides } from "../shared/hides.ts";
 import { browserStartup } from "../shared/search.ts";
 import { planStartup, type OpenTab } from "../shared/startup.ts";
@@ -54,6 +55,7 @@ chrome.webNavigation.onCommitted.addListener(({ tabId, frameId, documentId, url 
   if (frameId !== 0 || tabId < 0) return;
   if (documentId) tabDocuments.set(tabId, documentId);
   void syncAction(tabId, url);
+  void showState(tabId);
   void hideOnSite(tabId, url);
 });
 
@@ -125,7 +127,7 @@ function flush(): Promise<void> {
       }
     }
     await chrome.storage.session.set({ tabCounts, tabHosts });
-    await Promise.all([...byTab.keys()].map((tabId) => showBadge(tabId, tabCounts[tabId]!)));
+    await Promise.all([...byTab.keys()].flatMap((tabId) => [showBadge(tabId, tabCounts[tabId]!), showState(tabId, tabCounts[tabId])]));
   });
 }
 
@@ -143,6 +145,18 @@ async function showBadge(tabId: number, counts: Counts): Promise<void> {
   const shown = total > 0 && (await readPrivacy()).showCount;
   const text = !shown ? "" : total > 999 ? "999+" : String(total);
   await chrome.action.setBadgeText({ tabId, text }).catch(() => {});
+}
+
+/** The title of a tab's Shields button: the name, then what Shields does there. The browser shows both
+ * in the site information bubble. */
+async function showState(tabId: number, counts?: Counts): Promise<void> {
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  const host = siteOf(tab?.url);
+  if (!tab || !host) return;
+  const off = siteWithin(host, [...(await hostsOff()), ...(tab.incognito ? await privateHostsOff() : [])]) !== null;
+  const { ads, trackers, threats } = counts ?? (await readStored()).tabCounts[tabId] ?? emptyCounts();
+  const state = off ? t("shieldsStateOff") : t("shieldsStateOn", (ads + trackers + threats).toLocaleString(chrome.i18n.getUILanguage()));
+  await chrome.action.setTitle({ tabId, title: `${t("shieldsName")}\n${state}` }).catch(() => {});
 }
 
 /** Shows or clears the count on every open tab after the setting changes. */
