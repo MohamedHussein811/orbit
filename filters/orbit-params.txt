@@ -1,0 +1,15 @@
+! Orbit: campaign tags for the "More tracking parts of addresses" choice.
+! Lists remove these with patterns, which Chromium's rules cannot express.
+$removeparam=utm_campaign
+$removeparam=utm_content
+$removeparam=utm_creative_format
+$removeparam=utm_id
+$removeparam=utm_marketing_tactic
+$removeparam=utm_medium
+$removeparam=utm_name
+$removeparam=utm_reader
+$removeparam=utm_referrer
+$removeparam=utm_social
+$removeparam=utm_source
+$removeparam=utm_source_platform
+$removeparam=utm_term

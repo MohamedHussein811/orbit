@@ -2,7 +2,7 @@
 
 import { h } from "../newtab/dom.ts";
 import { localizePage, t } from "../shared/i18n.ts";
-import { CLEARABLE_DATA, HISTORY_DAYS, sanitizePrivacy, type ClearableData, type FingerprintLevel, type PrivacySettings, type WebRtcPolicy } from "../shared/privacy.ts";
+import { CLEARABLE_DATA, HISTORY_DAYS, sanitizePrivacy, SOCIAL_NETWORKS, type ClearableData, type FingerprintLevel, type OptionalList, type PrivacySettings, type SocialNetwork, type WebRtcPolicy } from "../shared/privacy.ts";
 import { resolveTheme } from "../shared/settings.ts";
 import { normalizeHosts, type Message } from "../shared/shields.ts";
 
@@ -28,6 +28,19 @@ const CLEAR_LABELS: Record<ClearableData, string> = {
   downloads: "clearDownloads",
   formData: "clearFormData",
 };
+
+const OPTIONAL_CHOICES: ReadonlyArray<[OptionalList, string, string?]> = [
+  ["cookies", "optionalCookies", "optionalCookiesDetail"],
+  ["newsletters", "optionalNewsletters"],
+  ["annoyances", "optionalAnnoyances", "optionalAnnoyancesDetail"],
+  ["social", "optionalSocial"],
+  ["chat", "optionalChat"],
+  ["ai", "optionalAi", "optionalAiDetail"],
+  ["shorts", "optionalShorts"],
+  ["params", "optionalParams", "optionalParamsDetail"],
+];
+
+const SOCIAL_LABELS: Record<SocialNetwork, string> = { facebook: "socialFacebook", x: "socialX", linkedin: "socialLinkedin" };
 
 function historyLabel(days: number): string {
   if (days === 0) return t("historyKeep");
@@ -55,6 +68,26 @@ function checkbox(name: string, label: string, checked: boolean, onChange: (chec
   return h("div", { class: "choices" }, h("label", { class: "choice" }, box, h("span", { class: "choice-label" }, label)));
 }
 
+function checkboxes<T extends string>(group: string, items: ReadonlyArray<{ value: T; label: string; detail?: string }>, chosen: readonly T[], onChange: (chosen: T[]) => void): HTMLElement {
+  let current = [...chosen];
+  return h(
+    "div",
+    { class: "choices" },
+    ...items.map(({ value, label, detail }) => {
+      const box = h("input", {
+        type: "checkbox",
+        name: `${group}-${value}`,
+        checked: current.includes(value),
+        onchange: () => {
+          current = box.checked ? [...current, value] : current.filter((other) => other !== value);
+          onChange(current);
+        },
+      });
+      return h("label", { class: "choice" }, box, h("span", { class: "choice-text" }, h("span", { class: "choice-label" }, label), detail ? h("small", {}, detail) : null));
+    }),
+  );
+}
+
 async function save(settings: PrivacySettings): Promise<void> {
   const message: Message = { type: "set-privacy", settings };
   await chrome.runtime.sendMessage(message);
@@ -80,22 +113,7 @@ async function draw(): Promise<void> {
     await save(settings);
   };
 
-  const clearBoxes = h(
-    "div",
-    { class: "choices" },
-    ...CLEARABLE_DATA.map((item) => {
-      const box = h("input", {
-        type: "checkbox",
-        name: item,
-        checked: settings.clearOnStart.includes(item),
-        onchange: () => {
-          const next = box.checked ? [...settings.clearOnStart, item] : settings.clearOnStart.filter((other) => other !== item);
-          void change({ clearOnStart: next });
-        },
-      });
-      return h("label", { class: "choice" }, box, h("span", { class: "choice-label" }, t(CLEAR_LABELS[item])));
-    }),
-  );
+  const clearBoxes = checkboxes("clear", CLEARABLE_DATA.map((value) => ({ value, label: t(CLEAR_LABELS[value]) })), settings.clearOnStart, (clearOnStart) => void change({ clearOnStart }));
 
   const historyChoices = HISTORY_DAYS.map((days) => ({ value: days as number, label: historyLabel(days) }));
 
@@ -183,6 +201,8 @@ async function draw(): Promise<void> {
     section(t("ampTitle"), t("ampDetail"), checkbox("leaveAmp", t("ampLeave"), settings.leaveAmp, (checked) => void change({ leaveAmp: checked }))),
     section(t("directTitle"), t("directDetail"), checkbox("directLinks", t("directOpen"), settings.directLinks, (checked) => void change({ directLinks: checked })), checkbox("cleanCopied", t("cleanCopied"), settings.cleanCopied, (checked) => void change({ cleanCopied: checked }))),
     ...(onWindows ? [recall] : []),
+    section(t("optionalTitle"), t("optionalDetail"), checkboxes("optional", OPTIONAL_CHOICES.map(([value, label, detail]) => ({ value, label: t(label), ...(detail ? { detail: t(detail) } : {}) })), settings.optional, (optional) => void change({ optional }))),
+    section(t("socialTitle"), t("socialDetail"), checkboxes("social", SOCIAL_NETWORKS.map((value) => ({ value, label: t(SOCIAL_LABELS[value]) })), settings.blockedSocial, (blockedSocial) => void change({ blockedSocial }))),
     section(t("clearTitle"), t("clearDetail"), clearBoxes),
     section(t("forgetTitle"), t("forgetDetail"), forgetList),
     section(t("historyTitle"), t("historyDetail"), radioGroup("historyDays", t("historyTitle"), historyChoices, settings.historyDays, (value) => void change({ historyDays: value }))),

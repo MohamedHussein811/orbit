@@ -548,6 +548,18 @@ export function compileFilters(texts, { firstId = 1, firstAllowId = ALLOW_ID_BAS
 const PARAM_TYPES = ["image", "main_frame", "sub_frame", "xmlhttprequest"];
 
 /**
+ * `$removeparam=name,domain=site` cleans the site's own addresses too. A rule sees a page load as
+ * coming from the page before it, so page loads get a rule of their own that names the site.
+ */
+function byPage(condition, parsed) {
+  const { initiatorDomains, resourceTypes, ...rest } = condition;
+  if (!initiatorDomains || condition.requestDomains || !resourceTypes?.includes("main_frame") || parsed.pattern.startsWith("|")) return [condition];
+  const others = resourceTypes.filter((type) => type !== "main_frame");
+  const page = { ...rest, requestDomains: initiatorDomains, resourceTypes: ["main_frame"] };
+  return others.length ? [page, { ...condition, resourceTypes: others }] : [page];
+}
+
+/**
  * Compiles `$removeparam` filters into rules that take tracking parameters (gclid, fbclid, utm_*)
  * out of addresses before the request is sent. A filter without a name clears the whole query.
  * Exceptions (`@@...$removeparam`) become allow rules of the same lowest priority, so they keep
@@ -584,7 +596,7 @@ export function compileParams(texts, { firstId = 1, firstAllowId = ALLOW_ID_BASE
       const action = parsed.allow
         ? { type: "allow" }
         : { type: "redirect", redirect: { transform: name ? { queryTransform: { removeParams: [name] } } : { query: "" } } };
-      unique.set(JSON.stringify([action, condition]), { action, condition });
+      for (const part of byPage(condition, parsed)) unique.set(JSON.stringify([action, part]), { action, condition: part });
       stats.compiled++;
     }
   }

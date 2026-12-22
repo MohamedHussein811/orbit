@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "priority": 4,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "requestDomains": [
+        "linkedin.com",
+        "snap.licdn.com"
+      ],
+      "excludedInitiatorDomains": [
+        "linkedin.com",
+        "licdn.com"
+      ],
+      "resourceTypes": [
+        "font",
+        "image",
+        "media",
+        "object",
+        "other",
+        "ping",
+        "script",
+        "stylesheet",
+        "sub_frame",
+        "websocket",
+        "xmlhttprequest"
+      ]
+    }
+  }
+]
