@@ -1,3 +1,4 @@
+import { hidesFor, isSelector, sanitizeHides, withHide, withoutHides } from "../src/shared/hides.ts";
 import { NO_OPTIONS, optionsFor, privateRules, regularRules, sanitizeSiteOptions, sitesByLevel, withOptions } from "../src/shared/site-options.ts";
 import { reportUrl } from "../src/shared/report.ts";
 import assert from "node:assert/strict";
@@ -403,4 +404,15 @@ test("a site report names the site and never the page", () => {
   assert.equal(url.origin + url.pathname, "https://github.com/MohamedHussein811/orbit/issues/new");
   assert.equal(url.searchParams.get("title"), "Broken site: a.example");
   assert.match(url.searchParams.get("body")!, /Orbit: 1\.0\.11 \(win\)\nShields: on\nScripts: allowed/);
+});
+
+test("picked elements belong to a site and its subdomains", () => {
+  const map = withHide(withHide({}, "www.a.example", "#ad"), "m.a.example", ".box > p");
+  assert.deepEqual(map, { "a.example": ["#ad"], "m.a.example": [".box > p"] });
+  assert.deepEqual(hidesFor("m.a.example", map), [".box > p", "#ad"]);
+  assert.deepEqual(withHide(map, "a.example", "#ad"), map);
+  assert.deepEqual(withoutHides(map, "a.example", "#ad"), { "m.a.example": [".box > p"] });
+  assert.deepEqual(withoutHides(map, "m.a.example"), {});
+  assert.deepEqual([isSelector("a{}"), isSelector("x /* y"), isSelector(""), isSelector('[title="a"]')], [false, false, false, true]);
+  assert.deepEqual(sanitizeHides({ "a.example": ["p", 3, "p", "}"], "b c": ["p"], "c.example": "p" }), { "a.example": ["p"] });
 });

@@ -1107,16 +1107,16 @@
     "message": "Cookies"
   },
   "sameAsEverywhere": {
-    "message": "Same as everywhere ($1)"
+    "message": "Default ($1)"
   },
   "cookiesDefault": {
-    "message": "Block other sites' cookies"
+    "message": "Other sites' blocked"
   },
   "cookiesAllow": {
-    "message": "Allow all cookies"
+    "message": "All allowed"
   },
   "cookiesBlock": {
-    "message": "Block all cookies"
+    "message": "All blocked"
   },
   "optionsFailed": {
     "message": "The change could not be saved. Try again."
@@ -1138,5 +1138,47 @@
   },
   "reportSite": {
     "message": "Report a broken site"
+  },
+  "pickElement": {
+    "message": "Hide an element on this page"
+  },
+  "pickHint": {
+    "message": "Choose what to hide on this page."
+  },
+  "pickOne": {
+    "message": "1 element will be hidden."
+  },
+  "pickMany": {
+    "message": "$1 elements will be hidden."
+  },
+  "pickLarger": {
+    "message": "Larger"
+  },
+  "pickSmaller": {
+    "message": "Smaller"
+  },
+  "pickSimilar": {
+    "message": "Similar ones too"
+  },
+  "pickHide": {
+    "message": "Hide"
+  },
+  "showHidden": {
+    "message": "Show hidden elements again ($1)"
+  },
+  "hiddenTitle": {
+    "message": "Hidden elements"
+  },
+  "hiddenNone": {
+    "message": "Nothing is hidden. Choose \"Hide an element on this page\" from the Shields button while you are on a site."
+  },
+  "hiddenPrivate": {
+    "message": "Hide them in private windows too"
+  },
+  "hiddenShow": {
+    "message": "Show again"
+  },
+  "cookiesAre": {
+    "message": "Cookies: $1"
   }
 }

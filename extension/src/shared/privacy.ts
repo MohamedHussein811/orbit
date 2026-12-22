@@ -45,12 +45,14 @@ export interface PrivacySettings {
   privateSearch: SearchEngine;
   /** Offers saved passwords, addresses, cards and form entries in private windows. */
   privateAutofill: boolean;
+  /** Hides the elements picked in normal windows in private windows too. */
+  privateHides: boolean;
   /** Shows how many items Shields blocked on its button. */
   showCount: boolean;
 }
 
 export function defaultPrivacy(): PrivacySettings {
-  return { version: 1, fingerprinting: "standard", webrtc: "default_public_interface_only", clearOnStart: [], historyDays: 0, checkUpdates: true, threats: true, optional: [], blockedSocial: [], leaveAmp: true, directLinks: true, cleanCopied: true, blockRecall: true, privateSearch: "default", privateAutofill: true, showCount: true };
+  return { version: 1, fingerprinting: "standard", webrtc: "default_public_interface_only", clearOnStart: [], historyDays: 0, checkUpdates: true, threats: true, optional: [], blockedSocial: [], leaveAmp: true, directLinks: true, cleanCopied: true, blockRecall: true, privateSearch: "default", privateAutofill: true, privateHides: true, showCount: true };
 }
 
 /** The known items of a stored list, each once and in their usual order. */
@@ -77,6 +79,7 @@ export function sanitizePrivacy(raw: unknown): PrivacySettings {
     blockRecall: source.blockRecall !== false,
     privateSearch: SEARCH_ENGINE_IDS.includes(source.privateSearch as SearchEngine) ? (source.privateSearch as SearchEngine) : "default",
     privateAutofill: source.privateAutofill !== false,
+    privateHides: source.privateHides !== false,
     showCount: source.showCount !== false,
   };
 }

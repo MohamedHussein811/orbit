@@ -1,6 +1,7 @@
 // Orbit's privacy page: choices the browser's own settings do not offer, and links to those it does.
 
 import { h } from "../newtab/dom.ts";
+import { sanitizeHides } from "../shared/hides.ts";
 import { localizePage, t } from "../shared/i18n.ts";
 import { CLEARABLE_DATA, HISTORY_DAYS, orbitWebsiteSettings, sanitizePrivacy, SOCIAL_NETWORKS, type ClearableData, type FingerprintLevel, type OptionalList, type PrivacySettings, type SocialNetwork, type WebRtcPolicy } from "../shared/privacy.ts";
 import { ENGINE_NAMES, resolveTheme, SEARCH_ENGINE_IDS, type SearchEngine } from "../shared/settings.ts";
@@ -46,7 +47,7 @@ const SOCIAL_LABELS: Record<SocialNetwork, string> = { facebook: "socialFacebook
 function describeOptions({ blockScripts, cookies, fingerprinting }: SiteOptions): string {
   return [
     ...(blockScripts ? [t("scriptsBlocked")] : []),
-    ...(cookies === "allow" ? [t("cookiesAllow")] : cookies === "block" ? [t("cookiesBlock")] : []),
+    ...(cookies === "default" ? [] : [t("cookiesAre", t(cookies === "allow" ? "cookiesAllow" : "cookiesBlock"))]),
     ...(fingerprinting === "default" ? [] : [t("fingerprintingIs", t({ off: "fpOff", standard: "fpStandard", strict: "fpStrict" }[fingerprinting]))]),
   ].join(" · ");
 }
@@ -111,7 +112,7 @@ function browserLink(url: string, label: string): HTMLElement {
 }
 
 async function draw(): Promise<void> {
-  const [stored, { privateSitesOff, privateSiteOptions }] = await Promise.all([chrome.storage.local.get(["privacy", "sitesOff", "forgetSites", "siteOptions"]), chrome.storage.session.get(["privateSitesOff", "privateSiteOptions"])]);
+  const [stored, { privateSitesOff, privateSiteOptions }] = await Promise.all([chrome.storage.local.get(["privacy", "sitesOff", "forgetSites", "siteOptions", "siteHides"]), chrome.storage.session.get(["privateSitesOff", "privateSiteOptions"])]);
   let settings = sanitizePrivacy(stored.privacy);
   const sitesOff = [
     ...normalizeHosts(stored.sitesOff).map((host) => ({ host, incognito: false })),
@@ -202,6 +203,34 @@ async function draw(): Promise<void> {
       )
     : h("p", { class: "notice" }, t("ownOptionsNone"));
 
+  const hidden = Object.entries(sanitizeHides(stored.siteHides)).flatMap(([host, selectors]) => selectors.map((selector) => ({ host, selector })));
+  const hiddenList = hidden.length
+    ? h(
+        "div",
+        { class: "site-list" },
+        ...hidden.map(({ host, selector }) =>
+          h(
+            "div",
+            { class: "site-row" },
+            h("span", {}, h("bdi", { dir: "ltr" }, host), h("small", { class: "site-private", dir: "ltr" }, selector)),
+            h(
+              "button",
+              {
+                type: "button",
+                class: "button quiet",
+                onclick: async () => {
+                  const message: Message = { type: "show-elements", host, selector, incognito: false };
+                  await chrome.runtime.sendMessage(message);
+                  await draw();
+                },
+              },
+              t("hiddenShow"),
+            ),
+          ),
+        ),
+      )
+    : h("p", { class: "notice" }, t("hiddenNone"));
+
   // Choices the browser carries out are shown only where it has the setting.
   const browser = orbitWebsiteSettings();
   const direct = [
@@ -262,6 +291,7 @@ async function draw(): Promise<void> {
     section(t("countTitle"), null, checkbox("showCount", t("countShow"), settings.showCount, (checked) => void change({ showCount: checked }))),
     sites,
     section(t("ownOptionsTitle"), null, optionsList),
+    section(t("hiddenTitle"), null, hiddenList, checkbox("privateHides", t("hiddenPrivate"), settings.privateHides, (checked) => void change({ privateHides: checked }))),
     section(
       t("updatesTitle"),
       t("updatesDetail"),

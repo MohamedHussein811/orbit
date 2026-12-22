@@ -14,6 +14,7 @@ import { applySiteRules, privateSiteOptions, siteLevels, siteOptions } from "./s
 import { checkForUpdate, scheduleUpdateCheck, UPDATE_ALARM } from "./updates.ts";
 import { isDefault, optionsFor, sanitizeOptions, siteWithin, withOptions, type SiteOptions } from "../shared/site-options.ts";
 import { seedDefaultShortcuts } from "../shared/default-shortcuts.ts";
+import { hidesFor, isSelector, sanitizeHides, withHide, withoutHides, type SiteHides } from "../shared/hides.ts";
 import { browserStartup } from "../shared/search.ts";
 import { planStartup, type OpenTab } from "../shared/startup.ts";
 
@@ -172,10 +173,42 @@ async function readShard<T>(folder: string, index: number): Promise<T> {
 
 async function hideOnSite(tabId: number, url: string): Promise<void> {
   const host = siteOf(url);
-  if (!host) return;
-  const off = [...(await hostsOff()), ...(await privateHostsOff())];
+  if (!host || siteWithin(host, await allHostsOff())) return;
+  const entries = [...(await listHides(host)), { hide: await pickedHides(tabId, host) }];
+  const css = cosmeticCss(entries);
+  if (css) await chrome.scripting.insertCSS({ target: { tabId }, css, origin: "USER" }).catch(() => {});
+}
+
+/** Selectors picked by the person that apply to this tab. */
+async function pickedHides(tabId: number, host: string): Promise<string[]> {
+  const [tab, { siteHides }, { privateSiteHides }, { privateHides }] = await Promise.all([chrome.tabs.get(tabId).catch(() => null), chrome.storage.local.get("siteHides"), chrome.storage.session.get("privateSiteHides"), readPrivacy()]);
+  const regular = hidesFor(host, sanitizeHides(siteHides));
+  if (!tab?.incognito) return regular;
+  return [...hidesFor(host, sanitizeHides(privateSiteHides)), ...(privateHides ? regular : [])];
+}
+
+/** Changes the picked elements of normal windows, or of private ones until the last closes. */
+async function changeHides(incognito: boolean, change: (map: SiteHides) => SiteHides): Promise<void> {
+  const [area, key] = incognito ? ([chrome.storage.session, "privateSiteHides"] as const) : ([chrome.storage.local, "siteHides"] as const);
+  await serialized(async () => {
+    const stored = await area.get(key);
+    await area.set({ [key]: change(sanitizeHides(stored[key])) });
+  });
+}
+
+async function startPicker(tabId: number): Promise<void> {
+  const files = ["shared/tokens.css", "sites/picker.css"];
+  const [tokens, own] = await Promise.all(files.map((file) => fetch(chrome.runtime.getURL(file)).then((response) => response.text())));
+  const css = tokens!.replace(/:root(\[[^\]]*\])?/g, (_, theme?: string) => (theme ? `:host(${theme})` : ":host")) + own!;
+  const target = { tabId };
+  await chrome.scripting.executeScript({ target, func: (styles: string) => void ((globalThis as unknown as { orbitPickerCss: string }).orbitPickerCss = styles), args: [css] });
+  await chrome.scripting.executeScript({ target, files: ["sites/picker.js"] });
+}
+
+/** Hiding rules of the lists for one site. */
+async function listHides(host: string): Promise<SiteCosmetic[]> {
   const { specific } = await readHidingExceptions();
-  if (hostSuffixes(host).some((suffix) => off.includes(suffix) || specific.includes(suffix))) return;
+  if (siteWithin(host, specific)) return [];
   const { optional } = await readPrivacy();
   const entries: SiteCosmetic[] = [];
   for (const suffix of hostSuffixes(host)) {
@@ -189,8 +222,7 @@ async function hideOnSite(tabId: number, url: string): Promise<void> {
       if (extra) entries.push(extra);
     }
   }
-  if (entries.length === 0) return;
-  await chrome.scripting.insertCSS({ target: { tabId }, css: cosmeticCss(entries), origin: "USER" }).catch(() => {});
+  return entries;
 }
 
 // Pop-ups: the rule engine cannot see them, so a tab a page opens is closed when it goes to a host
@@ -373,7 +405,7 @@ chrome.windows.onRemoved.addListener(() => {
     const windows = await chrome.windows.getAll();
     if (windows.some((window) => window.incognito)) return;
     const [off, options] = [await privateHostsOff(), await privateSiteOptions()];
-    await chrome.storage.session.remove(["privateSitesOff", "privateSiteOptions", "privateSiteRules"]);
+    await chrome.storage.session.remove(["privateSitesOff", "privateSiteOptions", "privateSiteRules", "privateSiteHides"]);
     if (!off.length && !Object.keys(options).length) return;
     await applySessionRule(SESSION_PRIVATE_RULE, []);
     await applySites();
@@ -402,11 +434,11 @@ chrome.runtime.onMessage.addListener((message: Message, sender, respond) => {
     respond(target && tabId !== undefined && ampExits.allow(tabId, target, Date.now()) ? target : null);
     return false;
   }
-  handle(message).then(respond, (error: Error) => respond({ error: error.message }));
+  handle(message, sender).then(respond, (error: Error) => respond({ error: error.message }));
   return true;
 });
 
-async function handle(message: Message): Promise<unknown> {
+async function handle(message: Message, sender: chrome.runtime.MessageSender): Promise<unknown> {
   switch (message.type) {
     case "tab-state": {
       await flush();
@@ -421,6 +453,7 @@ async function handle(message: Message): Promise<unknown> {
         sitesOff: tab?.incognito ? [...regular, ...privateHosts] : regular,
         forget: forgottenSite(host, forgotten) !== null,
         options: optionsFor(host, tab?.incognito && siteWithin(host, Object.keys(privateOptions)) ? privateOptions : options),
+        hidden: host ? (await pickedHides(message.tabId, host)).length : 0,
         fingerprinting: privacy.fingerprinting,
       };
       return state;
@@ -430,6 +463,20 @@ async function handle(message: Message): Promise<unknown> {
       return { ok: true };
     case "set-site-options":
       await setSiteOptions(message.host, sanitizeOptions(message.options), message.incognito);
+      await restartPage(message.tabId);
+      return { ok: true };
+    case "pick-element":
+      await startPicker(message.tabId);
+      return { ok: true };
+    case "hide-element": {
+      const [tab, host] = [sender.tab, siteOf(sender.tab?.url)];
+      if (tab?.id === undefined || !host || !isSelector(message.selector)) throw new Error("nothing to hide");
+      await changeHides(tab.incognito, (map) => withHide(map, host, message.selector));
+      await hideOnSite(tab.id, tab.url!);
+      return { ok: true };
+    }
+    case "show-elements":
+      await changeHides(message.incognito, (map) => withoutHides(map, message.host, message.selector));
       await restartPage(message.tabId);
       return { ok: true };
     case "set-forget":

@@ -142,6 +142,18 @@ async function main(): Promise<void> {
   if (!tab.incognito) showForget(host, state.forget);
   const off = state.sitesOff.includes(host);
   if (!off) showOptions(tab, host, state);
+  byId("pick").hidden = off;
+  byId("pick").addEventListener("click", async () => {
+    await chrome.runtime.sendMessage({ type: "pick-element", tabId } satisfies Message);
+    window.close();
+  });
+  const showHidden = byId("show-hidden");
+  showHidden.hidden = off || state.hidden === 0;
+  showHidden.textContent = t("showHidden", state.hidden.toLocaleString(locale));
+  showHidden.addEventListener("click", async () => {
+    await chrome.runtime.sendMessage({ type: "show-elements", tabId, host, incognito: tab.incognito } satisfies Message);
+    showHidden.hidden = true;
+  });
   byId("report").hidden = false;
   byId("report").addEventListener("click", async () => {
     const [now, { privacy }, { os }] = await Promise.all([showCounts(tabId), chrome.storage.local.get("privacy"), chrome.runtime.getPlatformInfo()]);
@@ -160,7 +172,8 @@ async function main(): Promise<void> {
     const reply = (await chrome.runtime.sendMessage(message).catch((error: Error) => ({ error: error.message }))) as { ok?: boolean; error?: string } | undefined;
     toggle.disabled = false;
     if (reply?.ok) {
-      byId("site-options").hidden = !enabled;
+      byId("site-options").hidden = byId("pick").hidden = !enabled;
+      showHidden.hidden = !enabled || state.hidden === 0;
       if (enabled) showOptions(tab, host, await showCounts(tabId));
       return;
     }

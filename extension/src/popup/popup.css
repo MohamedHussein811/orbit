@@ -132,7 +132,7 @@ body.off #shield-check {
 }
 
 .option select {
-  max-width: 11rem;
+  max-width: 11.5rem;
   min-height: 2rem;
   padding: 0.25rem 0.5rem;
   font-size: 0.8125rem;
@@ -154,7 +154,7 @@ body.off #shield-check {
 
 .links {
   display: grid;
-  padding: 0.5rem 0.5rem 0.6rem;
+  padding: 0.5rem 0.75rem 0.6rem;
 }
 
 .row-button[hidden] {

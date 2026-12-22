@@ -103,6 +103,9 @@ export type Message =
   | { type: "tab-state"; tabId: number }
   | { type: "set-shields"; tabId?: number; host: string; enabled: boolean; incognito: boolean }
   | { type: "set-site-options"; tabId?: number; host: string; options: SiteOptions; incognito: boolean }
+  | { type: "pick-element"; tabId: number }
+  | { type: "hide-element"; selector: string }
+  | { type: "show-elements"; tabId?: number; host: string; selector?: string; incognito: boolean }
   | { type: "set-forget"; host: string; enabled: boolean }
   | { type: "forget-now"; host: string }
   | { type: "continue-to-site"; host: string }
@@ -148,6 +151,8 @@ export interface TabState {
   /** Whether this site is forgotten when its last tab closes. */
   forget: boolean;
   options: SiteOptions;
+  /** Elements the person hid on this site. */
+  hidden: number;
   /** The level used where the site has none of its own. */
   fingerprinting: FingerprintLevel;
 }

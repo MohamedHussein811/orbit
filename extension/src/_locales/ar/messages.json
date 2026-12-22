@@ -1107,16 +1107,16 @@
     "message": "ملفات الارتباط"
   },
   "sameAsEverywhere": {
-    "message": "كما في كل المواقع ($1)"
+    "message": "الافتراضي ($1)"
   },
   "cookiesDefault": {
-    "message": "حظر ملفات المواقع الأخرى"
+    "message": "حظر المواقع الأخرى"
   },
   "cookiesAllow": {
-    "message": "السماح بكل الملفات"
+    "message": "السماح للكل"
   },
   "cookiesBlock": {
-    "message": "حظر كل الملفات"
+    "message": "حظر الكل"
   },
   "optionsFailed": {
     "message": "تعذّر حفظ التغيير. حاول مرة أخرى."
@@ -1138,5 +1138,47 @@
   },
   "reportSite": {
     "message": "الإبلاغ عن موقع معطّل"
+  },
+  "pickElement": {
+    "message": "إخفاء عنصر في هذه الصفحة"
+  },
+  "pickHint": {
+    "message": "اختر ما تريد إخفاءه في هذه الصفحة."
+  },
+  "pickOne": {
+    "message": "سيُخفى عنصر واحد."
+  },
+  "pickMany": {
+    "message": "عدد العناصر التي ستُخفى: $1."
+  },
+  "pickLarger": {
+    "message": "أكبر"
+  },
+  "pickSmaller": {
+    "message": "أصغر"
+  },
+  "pickSimilar": {
+    "message": "والعناصر المشابهة أيضًا"
+  },
+  "pickHide": {
+    "message": "إخفاء"
+  },
+  "showHidden": {
+    "message": "إظهار العناصر المخفية مجددًا ($1)"
+  },
+  "hiddenTitle": {
+    "message": "العناصر المخفية"
+  },
+  "hiddenNone": {
+    "message": "لا شيء مخفي. اختر «إخفاء عنصر في هذه الصفحة» من زر الدروع وأنت في الموقع."
+  },
+  "hiddenPrivate": {
+    "message": "إخفاؤها في النوافذ الخاصة أيضًا"
+  },
+  "hiddenShow": {
+    "message": "إظهار مجددًا"
+  },
+  "cookiesAre": {
+    "message": "ملفات الارتباط: $1"
   }
 }
