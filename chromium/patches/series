@@ -26,3 +26,5 @@ orbit-recall.patch
 orbit-clean-links.patch
 orbit-private-windows.patch
 orbit-page-info.patch
+orbit-tab-options.patch
+orbit-window-tabs.patch
