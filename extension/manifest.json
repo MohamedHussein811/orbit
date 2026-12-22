@@ -52,7 +52,8 @@
       { "id": "ads", "enabled": true, "path": "rules/ads.json" },
       { "id": "trackers", "enabled": true, "path": "rules/trackers.json" },
       { "id": "params", "enabled": true, "path": "rules/params.json" },
-      { "id": "threats", "enabled": true, "path": "rules/threats.json" }
+      { "id": "threats", "enabled": true, "path": "rules/threats.json" },
+      { "id": "amp", "enabled": true, "path": "amp/rules.json" }
     ]
   },
   "content_security_policy": {

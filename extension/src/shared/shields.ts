@@ -104,6 +104,7 @@ export type Message =
   | { type: "continue-to-site"; host: string }
   | { type: "reset-stats" }
   | { type: "open-intent" }
+  | { type: "leave-amp"; canonical: string; url: string }
   | { type: "set-privacy"; settings: PrivacySettings };
 
 /** Blocked requests per host for one tab, kept in memory while the tab is open. */

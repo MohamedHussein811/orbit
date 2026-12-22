@@ -4,9 +4,10 @@
 // are kept.
 
 import { addCount, emptyCounts, emptyStats, pruneStats, sanitizeStats, type Category, type Counts } from "../shared/stats.ts";
+import { AmpExits, publisherPage } from "../shared/amp.ts";
 import { sanitizePrivacy } from "../shared/privacy.ts";
 import { addBlockedHost, allowRule, blockedList, categoryOfMatch, emptyBlockedHosts, cosmeticCss, cosmeticShard, hostSuffixes, normalizeHosts, siteOf, type BlockedHosts, type Message, type SiteCosmetic, type TabState } from "../shared/shields.ts";
-import { applyContentScripts, applyThreats, applyWebRtc, readHidingExceptions, readPrivacy, runStartupCleanup } from "./privacy.ts";
+import { applyContentScripts, applyRulesets, applyWebRtc, readHidingExceptions, readPrivacy, runStartupCleanup } from "./privacy.ts";
 import { checkForUpdate, scheduleUpdateCheck, UPDATE_ALARM } from "./updates.ts";
 import { seedDefaultShortcuts } from "../shared/default-shortcuts.ts";
 import { browserStartup } from "../shared/search.ts";
@@ -113,10 +114,17 @@ async function readStored(): Promise<{ stats: ReturnType<typeof sanitizeStats>; 
   };
 }
 
-function showBadge(tabId: number, counts: Counts): Promise<void> {
+async function showBadge(tabId: number, counts: Counts): Promise<void> {
   const total = counts.ads + counts.trackers + counts.threats;
-  const text = total === 0 ? "" : total > 999 ? "999+" : String(total);
-  return chrome.action.setBadgeText({ tabId, text }).catch(() => {});
+  const shown = total > 0 && (await readPrivacy()).showCount;
+  const text = !shown ? "" : total > 999 ? "999+" : String(total);
+  await chrome.action.setBadgeText({ tabId, text }).catch(() => {});
+}
+
+/** Shows or clears the count on every open tab after the setting changes. */
+async function refreshBadges(): Promise<void> {
+  const { tabCounts } = await readStored();
+  await Promise.all(Object.entries(tabCounts).map(([tabId, counts]) => showBadge(Number(tabId), counts)));
 }
 
 function clearTab(tabId: number): Promise<void> {
@@ -350,10 +358,19 @@ async function continueToSite(host: string): Promise<void> {
   await applySessionRule(SESSION_CONTINUE_RULE, hosts);
 }
 
+const ampExits = new AmpExits();
+chrome.tabs.onRemoved.addListener((tabId) => ampExits.forget(tabId));
+
 chrome.runtime.onMessage.addListener((message: Message, sender, respond) => {
   if (sender.id !== chrome.runtime.id) return false;
   if (message.type === "open-intent") {
     if (sender.tab?.id !== undefined) openIntent.set(sender.tab.id, Date.now());
+    return false;
+  }
+  if (message.type === "leave-amp") {
+    const target = publisherPage(message.url, message.canonical);
+    const tabId = sender.tab?.id;
+    respond(target && tabId !== undefined && ampExits.allow(tabId, target, Date.now()) ? target : null);
     return false;
   }
   handle(message).then(respond, (error: Error) => respond({ error: error.message }));
@@ -386,8 +403,9 @@ async function handle(message: Message): Promise<unknown> {
       await chrome.storage.local.set({ privacy });
       if (!privacy.checkUpdates) await chrome.storage.local.remove("update");
       await applyWebRtc(privacy);
-      await applyThreats(privacy);
+      await applyRulesets(privacy);
       await applyContentScripts(privacy, await allHostsOff());
+      await refreshBadges();
       return { ok: true };
     }
     case "reset-stats":
@@ -402,7 +420,7 @@ async function handle(message: Message): Promise<unknown> {
 async function applyAll(): Promise<void> {
   const privacy = await readPrivacy();
   await applyWebRtc(privacy);
-  await applyThreats(privacy);
+  await applyRulesets(privacy);
   await applyContentScripts(privacy, await allHostsOff());
 }
 
