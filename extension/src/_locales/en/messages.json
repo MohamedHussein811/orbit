@@ -321,7 +321,7 @@
     "message": "Standard"
   },
   "fpStandardDetail": {
-    "message": "Canvas, audio and graphics readings differ from site to site. Hardware details are rounded. This is the least likely to affect how sites work."
+    "message": "Canvas, audio and graphics readings differ from site to site. Hardware details are rounded. Sites see only your first language. This is the least likely to affect how sites work."
   },
   "fpStrict": {
     "message": "Strict"
@@ -982,5 +982,14 @@
   },
   "directOpen": {
     "message": "Skip known trackers in links"
+  },
+  "recallTitle": {
+    "message": "Microsoft Recall"
+  },
+  "recallDetail": {
+    "message": "On some PCs, Windows can save pictures of your screen every few seconds so you can search them later. Orbit tells Windows that its tabs are private, so Recall leaves them out. Screenshots you take still work. Windows also stops learning from what you type on websites. A change applies to new tabs."
+  },
+  "recallBlock": {
+    "message": "Keep Orbit out of Recall"
   }
 }

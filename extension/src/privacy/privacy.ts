@@ -144,6 +144,9 @@ async function draw(): Promise<void> {
   const sites = section(t("sitesOffTitle"), null, siteList);
   sites.id = "sites-off";
 
+  const onWindows = (await chrome.runtime.getPlatformInfo()).os === "win";
+  const recall = section(t("recallTitle"), t("recallDetail"), checkbox("blockRecall", t("recallBlock"), settings.blockRecall, (checked) => void change({ blockRecall: checked })));
+
   page.replaceChildren(
     h("header", { class: "page-head" }, h("img", { src: "../icons/orbit-48.png", alt: "", width: 40, height: 40 }), h("div", {}, h("h1", {}, t("privacyTitle")), h("p", { class: "notice" }, t("privacyIntro")))),
     safeBrowsing,
@@ -151,6 +154,7 @@ async function draw(): Promise<void> {
     section(t("rtcTitle"), t("rtcDetail"), radioGroup("webrtc", t("rtcTitle"), WEBRTC_CHOICES.map((c) => ({ ...c, label: t(c.label), detail: t(c.detail) })), settings.webrtc, (value) => void change({ webrtc: value }))),
     section(t("ampTitle"), t("ampDetail"), checkbox("leaveAmp", t("ampLeave"), settings.leaveAmp, (checked) => void change({ leaveAmp: checked }))),
     section(t("directTitle"), t("directDetail"), checkbox("directLinks", t("directOpen"), settings.directLinks, (checked) => void change({ directLinks: checked }))),
+    ...(onWindows ? [recall] : []),
     section(t("clearTitle"), t("clearDetail"), clearBoxes),
     section(t("historyTitle"), t("historyDetail"), radioGroup("historyDays", t("historyTitle"), historyChoices, settings.historyDays, (value) => void change({ historyDays: value }))),
     section(t("countTitle"), null, checkbox("showCount", t("countShow"), settings.showCount, (checked) => void change({ showCount: checked }))),

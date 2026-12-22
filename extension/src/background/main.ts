@@ -7,7 +7,7 @@ import { addCount, emptyCounts, emptyStats, pruneStats, sanitizeStats, type Cate
 import { AmpExits, publisherPage } from "../shared/amp.ts";
 import { sanitizePrivacy } from "../shared/privacy.ts";
 import { addBlockedHost, allowRule, blockedList, categoryOfMatch, emptyBlockedHosts, cosmeticCss, cosmeticShard, hostSuffixes, normalizeHosts, siteOf, type BlockedHosts, type Message, type SiteCosmetic, type TabState } from "../shared/shields.ts";
-import { applyContentScripts, applyRulesets, applyDirectLinks, applyWebRtc, readHidingExceptions, readPrivacy, runStartupCleanup } from "./privacy.ts";
+import { applyBrowserSettings, applyContentScripts, applyRulesets, applyWebRtc, readHidingExceptions, readPrivacy, runStartupCleanup } from "./privacy.ts";
 import { checkForUpdate, scheduleUpdateCheck, UPDATE_ALARM } from "./updates.ts";
 import { seedDefaultShortcuts } from "../shared/default-shortcuts.ts";
 import { browserStartup } from "../shared/search.ts";
@@ -403,7 +403,7 @@ async function handle(message: Message): Promise<unknown> {
       await chrome.storage.local.set({ privacy });
       if (!privacy.checkUpdates) await chrome.storage.local.remove("update");
       await applyWebRtc(privacy);
-      await applyDirectLinks(privacy);
+      await applyBrowserSettings(privacy);
       await applyRulesets(privacy);
       await applyContentScripts(privacy, await allHostsOff());
       await refreshBadges();
@@ -421,7 +421,7 @@ async function handle(message: Message): Promise<unknown> {
 async function applyAll(): Promise<void> {
   const privacy = await readPrivacy();
   await applyWebRtc(privacy);
-  await applyDirectLinks(privacy);
+  await applyBrowserSettings(privacy);
   await applyRulesets(privacy);
   await applyContentScripts(privacy, await allHostsOff());
 }
