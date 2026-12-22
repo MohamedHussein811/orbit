@@ -16,7 +16,7 @@ Orbit is a free, privacy-focused desktop browser by NovaTech, built as a fork of
 
 - **Windows:** Orbit checks its releases on GitHub every few hours and installs a newer version in the background; the menu then offers to relaunch. The update feed is signed with Orbit's own key, and each download is checked against it before it runs. Setup has a choice to turn this off.
 - **Linux (.deb):** the package adds Orbit's signed package list to apt, so the system's updates keep Orbit current.
-- **macOS:** not yet; the new tab page says when a release is out.
+- **macOS:** the same signed feed. Orbit replaces its own app in the background, only with one signed by the same developer, and the menu then offers to relaunch. This starts with updates from 1.0.11; earlier versions need one last manual download. To turn it off: `defaults write org.novatech.orbit OrbitAutomaticUpdates -bool NO`.
 - New Chromium releases are checked weekly, and Orbit moves to them when its changes still apply.
 
 ## Known limits

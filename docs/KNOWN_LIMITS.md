@@ -8,7 +8,7 @@ These are true of the current code. Each one says what a person would notice.
 | --- | --- | --- |
 | No H.264 or AAC on Linux | On Windows and macOS, H.264 and AAC play through the operating system (on Windows, H.264 needs hardware decoding). On Linux, sites that only offer those formats do not play. YouTube works everywhere through VP9 | Licensed decoders (option C in [VIDEO.md](VIDEO.md)) |
 | Windows setup not code-signed | Windows SmartScreen warns about an unknown publisher on first run: choose More info, then Run anyway. The macOS disk image is signed and notarized | Nothing planned: Orbit is a free project without a paid certificate |
-| macOS does not update by itself | Windows and Linux (.deb) copies update automatically. On macOS, Orbit shows a note on the new tab page when a newer release is out, and people install it themselves. The Linux archive (.tar.xz) does not update either | A signed self-update for macOS |
+| Some copies do not update by themselves | Windows, macOS and Linux (.deb) copies update automatically. The Linux archive (.tar.xz) does not, and neither does a Mac copy in a folder its user cannot change | Nothing planned |
 | Not tested on real hardware outside CI | macOS and Linux have only run on CI machines | Testing on real machines |
 
 ## Engine limits
