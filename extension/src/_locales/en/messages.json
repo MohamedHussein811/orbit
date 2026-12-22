@@ -398,6 +398,9 @@
   "sitesOffTitle": {
     "message": "Sites with Shields off"
   },
+  "sitesOffPrivate": {
+    "message": "private windows, until they close"
+  },
   "turnShieldsOn": {
     "message": "Turn Shields on"
   },
