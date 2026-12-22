@@ -1,0 +1,373 @@
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -224,6 +224,13 @@
+         settings_api::PrefType::kBoolean;
+   }
+ 
++  // Orbit's switches in Settings > System.
++  for (const char* name :
++       {prefs::kOrbitCloseWindowWithLastTab, prefs::kOrbitWarnBeforeClosingTabs,
++        prefs::kOrbitFullscreenReminder}) {
++    (*s_allowlist)[name] = settings_api::PrefType::kBoolean;
++  }
++
+   // Miscellaneous
+   (*s_allowlist)[::embedder_support::kAlternateErrorPagesEnabled] =
+       settings_api::PrefType::kBoolean;
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -2162,6 +2162,9 @@
+ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
+                           const std::string& locale) {
+   TRACE_EVENT0("browser", "chrome::RegisterProfilePrefs");
++  registry->RegisterBooleanPref(prefs::kOrbitCloseWindowWithLastTab, true);
++  registry->RegisterBooleanPref(prefs::kOrbitWarnBeforeClosingTabs, false);
++  registry->RegisterBooleanPref(prefs::kOrbitFullscreenReminder, true);
+   for (const char* row : prefs::kOrbitMenuRows) {
+     registry->RegisterBooleanPref(std::string(prefs::kOrbitMenuPrefPrefix) + row,
+                                   true);
+diff --git a/chrome/browser/resources/settings/system_page/system_page.html.ts b/chrome/browser/resources/settings/system_page/system_page.html.ts
+--- a/chrome/browser/resources/settings/system_page/system_page.html.ts
++++ b/chrome/browser/resources/settings/system_page/system_page.html.ts
+@@ -60,6 +60,22 @@
+   ` : ''}
+ </if>
+ 
++  <settings-toggle-button id="orbitCloseWindowWithLastTab"
++      class="${this.settingsRefresh2026Enabled_ ? '' : 'hr'}"
++      pref-key="orbit.close_window_with_last_tab"
++      label="$i18n{orbitCloseWindowWithLastTab}">
++  </settings-toggle-button>
++  <settings-toggle-button id="orbitWarnBeforeClosingTabs"
++      class="${this.settingsRefresh2026Enabled_ ? '' : 'hr'}"
++      pref-key="orbit.warn_before_closing_tabs"
++      label="$i18n{orbitWarnBeforeClosingTabs}">
++  </settings-toggle-button>
++  <settings-toggle-button id="orbitFullscreenReminder"
++      class="${this.settingsRefresh2026Enabled_ ? '' : 'hr'}"
++      pref-key="orbit.fullscreen_reminder"
++      label="$i18n{orbitFullscreenReminder}">
++  </settings-toggle-button>
++
+   <div id="proxy" class="cr-row" @click="${this.onProxyClick_}"
+       ?actionable="${this.isProxyDefault_}">
+     <div id="proxy-single-source-container"
+diff --git a/chrome/browser/ui/browser.cc b/chrome/browser/ui/browser.cc
+--- a/chrome/browser/ui/browser.cc
++++ b/chrome/browser/ui/browser.cc
+@@ -53,6 +53,7 @@
+ #include "chrome/browser/glic/public/glic_keyed_service.h"
+ #include "chrome/browser/infobars/browser_infobar_manager.h"
+ #include "chrome/browser/lifetime/application_lifetime.h"
++#include "chrome/browser/lifetime/browser_shutdown.h"
+ #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
+ #include "chrome/browser/policy/developer_tools_policy_handler.h"
+ #include "chrome/browser/prefs/incognito_mode_prefs.h"
+@@ -75,6 +76,7 @@
+ #include "chrome/browser/ui/browser_manager_service.h"
+ #include "chrome/browser/ui/browser_manager_service_factory.h"
+ #include "chrome/browser/ui/browser_tab_strip_model_delegate.h"
++#include "chrome/browser/ui/browser_tabstrip.h"
+ #include "chrome/browser/ui/browser_ui_controller/browser_ui_controller.h"
+ #include "chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h"
+ #include "chrome/browser/ui/browser_window.h"
+@@ -581,8 +583,11 @@
+       break;
+     }
+     case TabStripModelChange::kRemoved: {
++      last_tabs_closed_ = true;
+       for (const auto& contents : change.GetRemove()->contents) {
+         bool had_active_modal_dialog = false;
++        last_tabs_closed_ &=
++            TabRemoveReasonUtils::WillDeleteTab(contents.remove_reason);
+         if (TabRemoveReasonUtils::WillDeleteTab(contents.remove_reason)) {
+           OnTabClosing(contents.tab, &had_active_modal_dialog);
+         }
+@@ -623,12 +628,40 @@
+     return;
+   }
+ 
++  const UnloadController* unload_controller = UnloadController::From(this);
++  if (last_tabs_closed_ && GetType() == Type::TYPE_NORMAL &&
++      !unload_controller->is_attempting_to_close_browser() &&
++      !unload_controller->force_skip_warning_user_on_close() &&
++      !browser_shutdown::IsTryingToQuit() &&
++      !GetProfile()->GetPrefs()->GetBoolean(
++          prefs::kOrbitCloseWindowWithLastTab)) {
++    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++        FROM_HERE, base::BindOnce(&Browser::OpenTabAfterLastTabClosed,
++                                  weak_factory_.GetWeakPtr()));
++    return;
++  }
++
+   // Note: even though the tab strip is empty, the call to Close() may not
+   // result in closing this Browser. This can happen in the case of closing
+   // the last Browser with ongoing downloads.
+   window_->Close();
+ }
+ 
++void Browser::OpenTabAfterLastTabClosed() {
++  if (!tab_strip_model_->empty()) {
++    return;
++  }
++  // UnloadController marks a window without tabs as closing.
++  UnloadController::From(this)->CancelWindowClose();
++  // The saved session counts the window as closed with its last tab. Without
++  // this the next new window would restore that session.
++  if (SessionService* session_service =
++          SessionServiceFactory::GetForProfileIfExisting(GetProfile())) {
++    session_service->SetWindowType(GetSessionID(), GetType());
++  }
++  chrome::AddTabAt(this, GURL(), -1, /*foreground=*/true);
++}
++
+ void Browser::OnTabGroupFocusChanged(
+     std::optional<tab_groups::TabGroupId> new_focused_group,
+     std::optional<tab_groups::TabGroupId> old_focused_group) {
+diff --git a/chrome/browser/ui/browser.h b/chrome/browser/ui/browser.h
+--- a/chrome/browser/ui/browser.h
++++ b/chrome/browser/ui/browser.h
+@@ -118,6 +118,10 @@
+       const TabStripModelChange& change,
+       const TabStripSelectionChange& selection) override;
+   void TabStripEmpty() override;
++
++  // Opens a new tab in the window whose last tab was closed, when Settings >
++  // System says that the window stays open.
++  void OpenTabAfterLastTabClosed();
+   void OnTabGroupFocusChanged(
+       std::optional<tab_groups::TabGroupId> new_focused_group,
+       std::optional<tab_groups::TabGroupId> old_focused_group) override;
+@@ -304,6 +308,9 @@
+   bool is_initialized_ = false;
+ 
+   // The following factory is used to close the frame at a later time.
++  // True when the tabs removed last were closed, not moved to another window.
++  bool last_tabs_closed_ = false;
++
+   base::WeakPtrFactory<Browser> weak_factory_{this};
+ };
+ 
+diff --git a/chrome/browser/ui/exclusive_access/exclusive_access_manager.cc b/chrome/browser/ui/exclusive_access/exclusive_access_manager.cc
+--- a/chrome/browser/ui/exclusive_access/exclusive_access_manager.cc
++++ b/chrome/browser/ui/exclusive_access/exclusive_access_manager.cc
+@@ -11,12 +11,15 @@
+ #include "base/metrics/histogram_functions.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/app_mode/app_mode_utils.h"
++#include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/exclusive_access/exclusive_access_context.h"
+ #include "chrome/browser/ui/exclusive_access/fullscreen_controller.h"
+ #include "chrome/browser/ui/exclusive_access/pointer_lock_controller.h"
+ #include "chrome/browser/ui/ui_features.h"
++#include "chrome/common/pref_names.h"
+ #include "components/input/native_web_keyboard_event.h"
++#include "components/prefs/pref_service.h"
+ #include "content/public/browser/web_contents.h"
+ #include "services/metrics/public/cpp/ukm_builders.h"
+ #include "services/metrics/public/cpp/ukm_recorder.h"
+@@ -142,9 +145,21 @@
+ void ExclusiveAccessManager::UpdateBubble(
+     ExclusiveAccessBubbleHideCallback first_hide_callback,
+     bool force_update) {
++  // The reminder can be turned off in Settings > System. Pages that lock the
++  // pointer or the keyboard still show how to leave.
++  ExclusiveAccessBubbleType type = GetExclusiveAccessExitBubbleType();
++  if ((type == EXCLUSIVE_ACCESS_BUBBLE_TYPE_FULLSCREEN_EXIT_INSTRUCTION ||
++       type ==
++           EXCLUSIVE_ACCESS_BUBBLE_TYPE_BROWSER_FULLSCREEN_EXIT_INSTRUCTION ||
++       type ==
++           EXCLUSIVE_ACCESS_BUBBLE_TYPE_EXTENSION_FULLSCREEN_EXIT_INSTRUCTION) &&
++      !exclusive_access_context_->GetProfile()->GetPrefs()->GetBoolean(
++          prefs::kOrbitFullscreenReminder)) {
++    type = EXCLUSIVE_ACCESS_BUBBLE_TYPE_NONE;
++  }
+   exclusive_access_context_->UpdateExclusiveAccessBubble(
+       {.origin = GetExclusiveAccessBubbleOrigin(),
+-       .type = GetExclusiveAccessExitBubbleType(),
++       .type = type,
+        .force_update = force_update},
+       std::move(first_hide_callback));
+ }
+diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
+--- a/chrome/browser/ui/views/frame/browser_view.cc
++++ b/chrome/browser/ui/views/frame/browser_view.cc
+@@ -31,6 +31,7 @@
+ #include "base/metrics/user_metrics.h"
+ #include "base/notreached.h"
+ #include "base/scoped_observation.h"
++#include "base/strings/strcat.h"
+ #include "base/strings/string_number_conversions.h"
+ #include "base/strings/stringprintf.h"
+ #include "base/task/sequenced_task_runner.h"
+@@ -55,6 +56,7 @@
+ #include "chrome/browser/headless/headless_mode_util.h"
+ #include "chrome/browser/history/history_service_factory.h"
+ #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager_uma_helper.h"
++#include "chrome/browser/lifetime/browser_shutdown.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/profiles/profile_attributes_entry.h"
+ #include "chrome/browser/profiles/profile_avatar_icon_util.h"
+@@ -367,6 +369,7 @@
+ #include "ui/views/accessibility/view_accessibility.h"
+ #include "ui/views/accessibility/view_accessibility_utils.h"
+ #include "ui/views/animation/compositor_animation_runner.h"
++#include "ui/base/models/dialog_model.h"
+ #include "ui/views/bubble/bubble_dialog_delegate_view.h"
+ #include "ui/views/controls/button/menu_button.h"
+ #include "ui/views/controls/label.h"
+@@ -4618,6 +4621,10 @@
+     return views::CloseRequestResult::kCannotClose;
+   }
+ 
++  if (WaitForTabsCloseConfirmation()) {
++    return views::CloseRequestResult::kCannotClose;
++  }
++
+   // Give beforeunload handlers, the user, or policy the chance to cancel the
+   // close before we hide the window below.
+   if (!UnloadController::From(browser_)->HandleBeforeClose()) {
+@@ -4642,6 +4649,70 @@
+   return result;
+ }
+ 
++bool BrowserView::WaitForTabsCloseConfirmation() {
++  const bool confirmed = std::exchange(tabs_close_confirmed_, false);
++  const UnloadController* unload_controller = UnloadController::From(browser_);
++  const int tabs = browser_->GetTabStripModel()->count();
++  if (confirmed || tabs < 2 ||
++      browser_->GetType() != BrowserWindowInterface::Type::TYPE_NORMAL ||
++      unload_controller->is_attempting_to_close_browser() ||
++      unload_controller->force_skip_warning_user_on_close() ||
++      browser_shutdown::IsTryingToQuit() ||
++      !browser_->GetProfile()->GetPrefs()->GetBoolean(
++          prefs::kOrbitWarnBeforeClosingTabs)) {
++    return false;
++  }
++  if (tabs_close_question_open_) {
++    return true;
++  }
++  tabs_close_question_open_ = true;
++
++  const bool arabic =
++      g_browser_process->GetApplicationLocale().starts_with("ar");
++  const std::u16string count = base::NumberToString16(tabs);
++  ui::DialogModel::Builder dialog;
++  dialog.SetIsAlertDialog()
++      .SetTitle(
++          arabic
++              ? std::u16string(u"\u0647\u0644 \u062a\u0631\u064a\u062f \u0625\u063a\u0644\u0627\u0642 \u0627\u0644\u0646\u0627\u0641\u0630\u0629\u061f")
++              : std::u16string(u"Close this window?"))
++      .AddParagraph(ui::DialogModelLabel(
++          arabic
++              ? base::StrCat({u"\u0639\u062f\u062f \u0639\u0644\u0627\u0645\u0627\u062a \u0627\u0644\u062a\u0628\u0648\u064a\u0628 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629 \u0641\u064a\u0647\u0627: ",
++                              count})
++              : base::StrCat({u"It has ", count, u" open tabs."})))
++      .AddOkButton(
++          base::BindOnce(&BrowserView::OnTabsCloseConfirmed,
++                         weak_ptr_factory_.GetWeakPtr()),
++          ui::DialogModel::Button::Params().SetLabel(
++              arabic
++                  ? std::u16string(u"\u0625\u063a\u0644\u0627\u0642")
++                  : std::u16string(u"Close window")))
++      .AddCancelButton(base::DoNothing())
++      .SetDialogDestroyingCallback(base::BindOnce(
++          [](base::WeakPtr<BrowserView> view) {
++            if (view) {
++              view->tabs_close_question_open_ = false;
++            }
++          },
++          weak_ptr_factory_.GetWeakPtr()));
++  chrome::ShowBrowserModal(browser_, dialog.Build());
++  return true;
++}
++
++void BrowserView::OnTabsCloseConfirmed() {
++  // The question's own window closes first.
++  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
++      FROM_HERE, base::BindOnce(
++                     [](base::WeakPtr<BrowserView> view) {
++                       if (view) {
++                         view->tabs_close_confirmed_ = true;
++                         view->Close();
++                       }
++                     },
++                     weak_ptr_factory_.GetWeakPtr()));
++}
++
+ int BrowserView::NonClientHitTest(const gfx::Point& point) {
+ #if BUILDFLAG(IS_MAC)
+   // The top container while in immersive fullscreen on macOS lives in another
+diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/views/frame/browser_view.h
+--- a/chrome/browser/ui/views/frame/browser_view.h
++++ b/chrome/browser/ui/views/frame/browser_view.h
+@@ -720,6 +720,11 @@
+ 
+   // views::ClientView:
+   views::CloseRequestResult OnWindowCloseRequested() override;
++
++  // Asks before the window closes with several tabs, when Settings > System
++  // says so. Returns true while the window has to wait for the answer.
++  bool WaitForTabsCloseConfirmation();
++  void OnTabsCloseConfirmed();
+   int NonClientHitTest(const gfx::Point& point) override;
+   gfx::Size GetMinimumSize() const override;
+ 
+@@ -1278,6 +1283,10 @@
+   // True if layout should be suppressed (used during teardown).
+   bool suppress_layout_for_teardown_ = false;
+ 
++  // The question before closing several tabs is open, or was just accepted.
++  bool tabs_close_question_open_ = false;
++  bool tabs_close_confirmed_ = false;
++
+   // State machine for deferring layouts during browser startup.
+   enum class StartupLayoutState {
+     // Initial state for normal windows, before the very first layout pass has
+diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
+--- a/chrome/browser/ui/webui/settings/settings_ui.cc
++++ b/chrome/browser/ui/webui/settings/settings_ui.cc
+@@ -415,6 +415,23 @@
+                      u"\u0635\u0644\u0629"
+                    : u"Related services");
+ 
++  // Settings > System: Orbit's switches.
++  html_source->AddString(
++      "orbitCloseWindowWithLastTab",
++      orbit_arabic
++          ? u"\u0625\u063a\u0644\u0627\u0642 \u0627\u0644\u0646\u0627\u0641\u0630\u0629 \u0639\u0646\u062f \u0625\u063a\u0644\u0627\u0642 \u0622\u062e\u0631 \u0639\u0644\u0627\u0645\u0629 \u062a\u0628\u0648\u064a\u0628"
++          : u"Close window when closing last tab");
++  html_source->AddString(
++      "orbitWarnBeforeClosingTabs",
++      orbit_arabic
++          ? u"\u062a\u0646\u0628\u064a\u0647\u064a \u0642\u0628\u0644 \u0625\u063a\u0644\u0627\u0642 \u0646\u0627\u0641\u0630\u0629 \u0628\u0647\u0627 \u0639\u062f\u0629 \u0639\u0644\u0627\u0645\u0627\u062a \u062a\u0628\u0648\u064a\u0628"
++          : u"Warn me before closing window with multiple tabs");
++  html_source->AddString(
++      "orbitFullscreenReminder",
++      orbit_arabic
++          ? u"\u0639\u0631\u0636 \u062a\u0630\u0643\u064a\u0631 \u0628\u0627\u0644\u0636\u063a\u0637 \u0639\u0644\u0649 Esc \u0644\u0644\u062e\u0631\u0648\u062c \u0645\u0646 \u0645\u0644\u0621 \u0627\u0644\u0634\u0627\u0634\u0629"
++          : u"Show full screen reminder to press Esc on exit");
++
+   // Settings > Appearance > Customize menu: the page, and each row's label as
+   // the menu shows it (without its keyboard mnemonic).
+   html_source->AddString(
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -3194,6 +3194,13 @@
+     "make_default",
+ };
+ 
++// Orbit: the switches in Settings > System.
++inline constexpr char kOrbitCloseWindowWithLastTab[] =
++    "orbit.close_window_with_last_tab";
++inline constexpr char kOrbitWarnBeforeClosingTabs[] =
++    "orbit.warn_before_closing_tabs";
++inline constexpr char kOrbitFullscreenReminder[] = "orbit.fullscreen_reminder";
++
+ }  // namespace prefs
+ 
+ #endif  // CHROME_COMMON_PREF_NAMES_H_
