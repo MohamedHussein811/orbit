@@ -74,6 +74,14 @@ jobs:
           export TEST_KEY="$RUNNER_TEMP/test.key" TEST_CERT="$RUNNER_TEMP/test.pem"
           node tools/chromium/check-extension-update.mjs "$PWD/orbit" "$PWD/update/orbit-extension-$NEW_VERSION.crx" "$NEW_VERSION" "$PWD/update/orbit-extension-updates.xml"
 
+      - name: Try the published update, once the release offers it
+        run: |
+          curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/orbit-extension-updates.xml" > live.xml
+          cat live.xml
+          if ! cmp live.xml update/orbit-extension-updates.xml; then echo "not published yet"; exit 0; fi
+          export LIVE=1 TEST_KEY="$RUNNER_TEMP/test.key" TEST_CERT="$RUNNER_TEMP/test.pem"
+          node tools/chromium/check-extension-update.mjs "$PWD/orbit" "$PWD/update/orbit-extension-$NEW_VERSION.crx" "$NEW_VERSION" "$PWD/update/orbit-extension-updates.xml"
+
       - name: Run the release's own browser check with the new extension
         run: |
           id=$(basename orbit/resources/orbit_extensions/*.json .json)

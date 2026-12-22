@@ -1,6 +1,7 @@
 // Tries a new version of the built-in extension in a released Orbit for Linux: the pages it must
 // open and block, and the update from the version that release carries. A local server stands in
-// for GitHub, so the check can run before the update is published.
+// for GitHub, so the check can run before the update is published; with LIVE=1 the update comes
+// from GitHub.
 //   node tools/chromium/check-extension-update.mjs <Orbit folder> <new .crx> <new version> <update feed>
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -95,7 +96,7 @@ const server = https.createServer({ key: fs.readFileSync(process.env.TEST_KEY), 
   fs.createReadStream(file).pipe(response);
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const standIn = [`--host-resolver-rules=MAP github.com 127.0.0.1:${server.address().port}`, "--ignore-certificate-errors"];
+const standIn = process.env.LIVE ? [] : [`--host-resolver-rules=MAP github.com 127.0.0.1:${server.address().port}`, "--ignore-certificate-errors"];
 
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "orbit-extension-"));
 try {
