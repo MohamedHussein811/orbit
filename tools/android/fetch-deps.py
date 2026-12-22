@@ -28,7 +28,13 @@ linux_name = fd.platform_name
 fd.platform_name = lambda text, host: linux_name(text.replace("${{os}}", "linux"), host)
 
 SKIP = re.compile(fd.SKIP.pattern + r"|cts_archive|orderfiles|pinlist")
-PRUNED = ["android_webview", "chrome/android", "chrome/browser/ui/android", "third_party/android_platform"]
+PRUNED = [
+    "android_webview",
+    "chrome/android",
+    "chrome/browser/android/examples",
+    "chrome/browser/ui/android",
+    "third_party/android_platform",
+]
 
 
 def fetch_cipd(entry, folder):
@@ -65,7 +71,7 @@ def android_only(root):
 
 
 def restore_pruned(root):
-    # The lite archive keeps only build files in these folders; the Android build needs the rest.
+    # The lite archive keeps only build files in these folders, or none; Android needs them whole.
     with open(os.path.join(root, "chrome", "VERSION"), encoding="utf-8") as source:
         parts = dict(line.strip().split("=", 1) for line in source if "=" in line)
     version = ".".join(parts[key] for key in ("MAJOR", "MINOR", "BUILD", "PATCH"))
