@@ -1,0 +1,20 @@
+<html><body><pre id="r"></pre><script src="templates.js"></script><script src="items.js"></script><script>
+const N=24,c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d',{willReadFrequently:true});
+const c2=document.createElement('canvas');c2.width=c2.height=N;const y=c2.getContext('2d',{willReadFrequently:true});
+const load=s=>new Promise(r=>{const i=new Image();const t=setTimeout(()=>r(null),4000);i.onload=()=>{clearTimeout(t);r(i)};i.onerror=()=>{clearTimeout(t);r(null)};i.src=s});
+function feat(i){const w=i.naturalWidth||96,h=i.naturalHeight||96,k=96/Math.max(w,h);x.clearRect(0,0,96,96);x.drawImage(i,0,0,w*k,h*k);
+ const W=Math.max(1,Math.round(w*k)),H=Math.max(1,Math.round(h*k)),d=x.getImageData(0,0,W,H).data;
+ const o=[d[0],d[1],d[2],d[3]];let a=W,b=H,e=-1,f=-1;
+ for(let q=0;q<H;q++)for(let p=0;p<W;p++){const n=(q*W+p)*4;const ink=o[3]<40?d[n+3]>60:(Math.abs(d[n]-o[0])+Math.abs(d[n+1]-o[1])+Math.abs(d[n+2]-o[2])>60);if(ink){if(p<a)a=p;if(p>e)e=p;if(q<b)b=q;if(q>f)f=q}}
+ if(e<0)return null;const bw=e-a+1,bh=f-b+1;if(bw/bh>1.35||bh/bw>1.35)return null;
+ y.clearRect(0,0,N,N);y.drawImage(c,a,b,bw,bh,0,0,N,N);const g=y.getImageData(0,0,N,N).data;const col=[],lum=[],al=[];
+ for(let n=0;n<g.length;n+=4){const A=g[n+3]/255;for(let m=0;m<3;m++)col.push(g[n+m]*A+128*(1-A));al.push(A);lum.push((g[n]*.3+g[n+1]*.59+g[n+2]*.11)*A+128*(1-A))}
+ return{col:norm(col),lum:norm(lum),al:norm(al)}}
+function norm(v){const m=v.reduce((a,b)=>a+b,0)/v.length;let s=0;const o=v.map(z=>{const q=z-m;s+=q*q;return q});s=Math.sqrt(s);return s<1e-6||s/Math.sqrt(v.length)<.02?null:o.map(q=>q/s)}
+const dot=(a,b)=>{if(!a||!b)return 0;let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
+(async()=>{const T=[];for(const t of TEMPLATES){const i=await load(t.s);const f=i&&feat(i);if(f)T.push({...t,f})}
+ const out=[];let bad=0,done=0;for(const it of ITEMS){const i=await load(it.s);let f=null;try{f=i&&feat(i)}catch(e){}if(!i)bad++;done++;if(!f)continue;
+  let best=0,bn='';for(const t of T){let s=t.m=='col'?dot(f.col,t.f.col):t.m=='al'?Math.max(dot(f.al,t.f.al),Math.abs(dot(f.lum,t.f.al))):Math.abs(dot(f.lum,t.f.lum));if(s>best){best=s;bn=t.n}}
+  if(best>=.6)out.push(best.toFixed(2)+'\t'+bn+'\t'+it.k.slice(0,3).join(' | ')+(it.k.length>3?' +'+(it.k.length-3):''))}
+ out.sort().reverse();document.getElementById('r').textContent='DONE templates '+T.length+' items '+done+' unreadable '+bad+'\n'+out.join('\n')})();
+</script></body></html>

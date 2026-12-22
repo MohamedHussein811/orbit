@@ -444,6 +444,8 @@ def main():
     }
     (src / "orbit-fork-files.json").write_text(json.dumps(hashes, indent=1, sort_keys=True))
     print(f"{len(hashes)} files changed")
+    guard = FORK.parent / "tools" / "guard" / "chrome-logos.py"
+    subprocess.run([sys.executable, "-I", str(guard), "check", str(src), "desktop"], check=True)
 
 
 if __name__ == "__main__":
