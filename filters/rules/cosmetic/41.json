@@ -160,6 +160,7 @@
 "vexfile.com":{"hide":[".title-box > [href] > [src]"]},
 "vicnews.com":{"hide":["#leaderboard-container",".gam"]},
 "vlr.gg":{"hide":["#wrapper > .col-container > .col > div[class]:has(> a.botd-n)","a.botd-n"]},
+"w4nker.com":{"hide":[".fq-natcard","a[rel*=\"sponsored\"]"]},
 "watchmygf.me":{"hide":[".content-footer",".cs_text_link",".publicity","[href^=\"https://wct.link/click\"]"]},
 "webtools.fineaty.com":{"hide":["div[class*=\" hidden-\"]:has(.adsbygoogle)"]},
 "webtorrent.io":{"hide":[".sponsors"]},
@@ -169,6 +170,7 @@
 "xcum.com":{"hide":[".banner",".bnnrs-player",".btn-ponsor"]},
 "xfantazy.com":{"hide":[".partwidg1","a[href*=\"theporndude.com\"]"]},
 "xhamster-sexvideos.com":{"hide":[".vjs-overlay"]},
+"ximitimes.com":{"hide":[".ads_ads",".bottom_fixad",".featuredb_ad"]},
 "yallabina.com":{"hide":[".adv"]},
 "yourlust.com":{"hide":["#headC",".banner_right_bottoms",".fluid_html_on_pause",".native-aside",".visit_cs"]}
 }
