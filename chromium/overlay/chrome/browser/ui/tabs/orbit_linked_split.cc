@@ -17,6 +17,7 @@
 #include "base/no_destructor.h"
 #include "base/task/sequenced_task_runner.h"
 #include "chrome/browser/browser_process.h"
+#include "chrome/browser/orbit_containers/containers.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "components/tabs/public/split_tab_data.h"
@@ -60,8 +61,13 @@ content::WebContents* SecondViewFor(content::WebContents* web_contents) {
           ->GetTabStripModel()
           ->GetSplitData(*split)
           ->ListTabs();
-  return views.size() == 2 && views[0] == tab ? views[1]->GetContents()
-                                              : nullptr;
+  if (views.size() != 2 || views[0] != tab) {
+    return nullptr;
+  }
+  // A link does not leave its container.
+  content::WebContents* second = views[1]->GetContents();
+  return GetContainerId(second) == GetContainerId(web_contents) ? second
+                                                                : nullptr;
 }
 
 // A link that opens its own tab: the page that holds the link, when `handle`
@@ -114,7 +120,7 @@ class LinkedSplitThrottle : public content::NavigationThrottle {
     }
     content::OpenURLParams params =
         content::OpenURLParams::FromNavigationHandle(navigation_handle());
-    params.disposition = WindowOpenDisposition::CURRENT_TAB;
+    params.disposition = ui::mojom::WindowOpenDisposition::kCurrentTab;
     params.frame_tree_node_id = content::FrameTreeNodeId();
     params.source_site_instance = nullptr;
     base::SequencedTaskRunner::GetCurrentDefault()->PostTask(

@@ -70,6 +70,10 @@ else
   native_browser="$PWD/chrome"
   check_flags=(--password-store=basic)
 fi
-node "$GITHUB_WORKSPACE/tools/chromium/check-browser.mjs" "$native_browser" "$extension" "${check_flags[@]}"
+passed=true
+for check in check-browser check-containers; do
+  node "$GITHUB_WORKSPACE/tools/chromium/$check.mjs" "$native_browser" "$extension" "${check_flags[@]}" || passed=false
+done
+"$passed"
 
 echo "### $product built and ran on free runners ($(uname))" >> "$GITHUB_STEP_SUMMARY"
