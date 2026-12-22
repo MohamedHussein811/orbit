@@ -6,6 +6,7 @@
 import { addCount, emptyCounts, emptyStats, pruneStats, sanitizeStats, type Category, type Counts } from "../shared/stats.ts";
 import { AmpExits, publisherPage } from "../shared/amp.ts";
 import { archiveAddress } from "../shared/archive.ts";
+import { MAX_SIZE, MIN_SIZE, sanitizeReader, type ReaderSettings } from "../shared/reader.ts";
 import { forgottenSite } from "../shared/forget.ts";
 import { sanitizePrivacy, type OptionalList } from "../shared/privacy.ts";
 import { addBlockedHost, allowRule, blockedList, categoryOfMatch, emptyBlockedHosts, cosmeticCss, cosmeticShard, hostSuffixes, isListedBlock, normalizeHosts, siteOf, type BlockedHosts, type Message, type SiteCosmetic, type TabState } from "../shared/shields.ts";
@@ -232,14 +233,14 @@ async function changeHides(incognito: boolean, change: (map: SiteHides) => SiteH
   });
 }
 
-/** Styles for a panel in its own shadow root: Orbit's colors, then |files|. */
-async function panelStyles(...files: string[]): Promise<string> {
-  const [tokens, ...own] = await Promise.all(["shared/tokens.css", "sites/panel.css", ...files].map((file) => fetch(chrome.runtime.getURL(file)).then((response) => response.text())));
+/** Styles for something Orbit shows over a page in its own shadow root: Orbit's colors, then |files|. */
+async function overlayStyles(...files: string[]): Promise<string> {
+  const [tokens, ...own] = await Promise.all(["shared/tokens.css", ...files].map((file) => fetch(chrome.runtime.getURL(file)).then((response) => response.text())));
   return tokens!.replace(/:root(\[[^\]]*\])?/g, (_, theme?: string) => (theme ? `:host(${theme})` : ":host")) + own.join("");
 }
 
 async function startPicker(tabId: number): Promise<void> {
-  const css = await panelStyles("sites/picker.css");
+  const css = await overlayStyles("sites/panel.css", "sites/picker.css");
   const target = { tabId };
   await chrome.scripting.executeScript({ target, func: (styles: string) => void ((globalThis as unknown as { orbitPickerCss: string }).orbitPickerCss = styles), args: [css] });
   await chrome.scripting.executeScript({ target, files: ["sites/picker.js"] });
@@ -248,8 +249,21 @@ async function startPicker(tabId: number): Promise<void> {
 /** Offers a saved copy of a missing page, on that page. */
 async function offerArchive(tabId: number, address: string): Promise<void> {
   const target = { tabId };
-  await chrome.scripting.executeScript({ target, func: (css: string, address: string) => void ((globalThis as unknown as { orbitArchive: object }).orbitArchive = { css, address }), args: [await panelStyles(), address] });
+  await chrome.scripting.executeScript({ target, func: (css: string, address: string) => void ((globalThis as unknown as { orbitArchive: object }).orbitArchive = { css, address }), args: [await overlayStyles("sites/panel.css"), address] });
   await chrome.scripting.executeScript({ target, files: ["sites/archive.js"] });
+}
+
+async function readReader(): Promise<ReaderSettings> {
+  return sanitizeReader((await chrome.storage.local.get("reader")).reader);
+}
+
+/** Shows the article of a page in reader view. Returns whether the page has one. */
+async function openReader(tab: chrome.tabs.Tab): Promise<boolean> {
+  const target = { tabId: tab.id! };
+  const given = { css: await overlayStyles("sites/reader.css"), settings: await readReader(), host: siteOf(tab.url) ?? "", remember: !tab.incognito, sizes: [MIN_SIZE, MAX_SIZE] };
+  await chrome.scripting.executeScript({ target, func: (reader: object) => void ((globalThis as unknown as { orbitReader: object }).orbitReader = reader), args: [given] });
+  const [frame] = await chrome.scripting.executeScript({ target, files: ["vendor/readability/Readability.js", "sites/reader.js"] });
+  return (frame?.result as unknown) === true;
 }
 
 /** Hiding rules of the lists for one site. */
@@ -563,6 +577,19 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
     case "update-filter-lists":
       await updateLists(true).then(applySites);
       return { ok: true };
+    case "open-reader":
+      return { found: await openReader(await chrome.tabs.get(message.tabId)) };
+    case "article-found":
+      if (sender.tab?.id !== undefined && (await readReader()).auto) await openReader(sender.tab);
+      return { ok: true };
+    case "set-reader": {
+      const [before, wanted] = [await readReader(), sanitizeReader(message.settings)];
+      // A site chosen in a private window is not written down.
+      const reader = sender.tab?.incognito ? { ...wanted, except: before.except } : wanted;
+      await chrome.storage.local.set({ reader });
+      if (reader.auto !== before.auto || reader.except.join() !== before.except.join()) await applySites();
+      return { ok: true };
+    }
     case "page-missing": {
       const address = archiveAddress(sender.tab?.url);
       if (address && sender.tab?.id !== undefined && (await readPrivacy()).offerArchive) await offerArchive(sender.tab.id, address);

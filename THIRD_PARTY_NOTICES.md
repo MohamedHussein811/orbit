@@ -24,6 +24,10 @@ Shields ships rules compiled from these lists. `filters/rules/meta.json` records
 
 The tables of links that pass through a tracker and of tracking parameters (`orbit_direct_links_rules.h` and `orbit_clean_links_rules.h` in `chromium/overlay/chrome/browser/`) are generated from Brave's debounce and clean URL lists (https://github.com/brave/adblock-lists), used under the Mozilla Public License 2.0.
 
+## Reader view
+
+Reader view finds the article of a page with Mozilla's Readability 0.6.0 (https://github.com/mozilla/readability), copyright 2010 Arc90 Inc, used unchanged under the Apache License 2.0. The files and the license are in `extension/src/vendor/readability/`.
+
 ## Fonts
 
 Orbit's built-in pages use Readex Pro, copyright 2018 The Readex Pro Project Authors (https://github.com/ThomasJockin/readexpro), under the SIL Open Font License 1.1. The license is in `extension/src/shared/fonts/OFL.txt`.

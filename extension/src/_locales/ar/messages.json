@@ -1372,5 +1372,50 @@
   },
   "archiveNever": {
     "message": "عدم عرض هذا مرة أخرى"
+  },
+  "readerView": {
+    "message": "وضع القراءة"
+  },
+  "readerNone": {
+    "message": "لم يُعثر على مقال في هذه الصفحة."
+  },
+  "readerClose": {
+    "message": "إغلاق وضع القراءة"
+  },
+  "readerLook": {
+    "message": "النص والألوان"
+  },
+  "readerTime": {
+    "message": "مدة القراءة: $1 د"
+  },
+  "readerSmaller": {
+    "message": "نص أصغر"
+  },
+  "readerLarger": {
+    "message": "نص أكبر"
+  },
+  "readerAuto": {
+    "message": "تلقائي"
+  },
+  "readerLight": {
+    "message": "فاتح"
+  },
+  "readerSepia": {
+    "message": "بيج"
+  },
+  "readerDark": {
+    "message": "داكن"
+  },
+  "readerSans": {
+    "message": "خط بسيط"
+  },
+  "readerSerif": {
+    "message": "خط كلاسيكي"
+  },
+  "readerAlways": {
+    "message": "فتح كل مقال في وضع القراءة"
+  },
+  "readerNotHere": {
+    "message": "ليس في $1"
   }
 }

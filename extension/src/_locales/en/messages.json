@@ -1372,5 +1372,50 @@
   },
   "archiveNever": {
     "message": "Do not offer this again"
+  },
+  "readerView": {
+    "message": "Reader view"
+  },
+  "readerNone": {
+    "message": "No article was found on this page."
+  },
+  "readerClose": {
+    "message": "Close reader view"
+  },
+  "readerLook": {
+    "message": "Text and colors"
+  },
+  "readerTime": {
+    "message": "$1 min read"
+  },
+  "readerSmaller": {
+    "message": "Smaller text"
+  },
+  "readerLarger": {
+    "message": "Larger text"
+  },
+  "readerAuto": {
+    "message": "Automatic"
+  },
+  "readerLight": {
+    "message": "Light"
+  },
+  "readerSepia": {
+    "message": "Sepia"
+  },
+  "readerDark": {
+    "message": "Dark"
+  },
+  "readerSans": {
+    "message": "Sans serif"
+  },
+  "readerSerif": {
+    "message": "Serif"
+  },
+  "readerAlways": {
+    "message": "Open every article in reader view"
+  },
+  "readerNotHere": {
+    "message": "Not on $1"
   }
 }
