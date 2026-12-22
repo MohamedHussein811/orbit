@@ -1348,5 +1348,29 @@
   },
   "undo": {
     "message": "Undo"
+  },
+  "archiveTitle": {
+    "message": "Missing pages"
+  },
+  "archiveDetail": {
+    "message": "When a page no longer exists, Orbit offers to look for a saved copy in the Internet Archive’s Wayback Machine. Nothing is sent until you ask for the copy."
+  },
+  "archiveOffer": {
+    "message": "Offer a saved copy"
+  },
+  "archiveCard": {
+    "message": "This page is missing"
+  },
+  "archiveCardDetail": {
+    "message": "The Wayback Machine may have a saved copy. Looking for it sends this page’s address to archive.org."
+  },
+  "archiveLook": {
+    "message": "Look for a copy"
+  },
+  "archiveClose": {
+    "message": "No, thanks"
+  },
+  "archiveNever": {
+    "message": "Do not offer this again"
   }
 }

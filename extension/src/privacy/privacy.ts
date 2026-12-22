@@ -401,6 +401,7 @@ async function draw(): Promise<void> {
     section(t("clearTitle"), t("clearDetail"), clearBoxes),
     section(t("forgetTitle"), t("forgetDetail"), forgetList),
     section(t("historyTitle"), t("historyDetail"), radioGroup("historyDays", t("historyTitle"), historyChoices, settings.historyDays, (value) => void change({ historyDays: value }))),
+    section(t("archiveTitle"), t("archiveDetail"), checkbox("offerArchive", t("archiveOffer"), settings.offerArchive, (checked) => void change({ offerArchive: checked }))),
     recapSection(stored.stats),
     section(t("countTitle"), null, checkbox("showCount", t("countShow"), settings.showCount, (checked) => void change({ showCount: checked }))),
     sites,

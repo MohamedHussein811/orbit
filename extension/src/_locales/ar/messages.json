@@ -1348,5 +1348,29 @@
   },
   "undo": {
     "message": "تراجع"
+  },
+  "archiveTitle": {
+    "message": "الصفحات المفقودة"
+  },
+  "archiveDetail": {
+    "message": "عندما لا تعود الصفحة موجودة، يعرض Orbit البحث عن نسخة محفوظة في أرشيف الإنترنت (Wayback Machine). لا يُرسَل شيء قبل أن تطلب النسخة."
+  },
+  "archiveOffer": {
+    "message": "عرض نسخة محفوظة"
+  },
+  "archiveCard": {
+    "message": "هذه الصفحة مفقودة"
+  },
+  "archiveCardDetail": {
+    "message": "قد توجد نسخة محفوظة في Wayback Machine. البحث عنها يرسل عنوان هذه الصفحة إلى archive.org."
+  },
+  "archiveLook": {
+    "message": "البحث عن نسخة"
+  },
+  "archiveClose": {
+    "message": "لا، شكرًا"
+  },
+  "archiveNever": {
+    "message": "عدم عرض هذا مرة أخرى"
   }
 }

@@ -13,6 +13,7 @@ const YOUTUBE_ID = "orbit-youtube";
 const PROMOS_ID = "orbit-promos";
 const GOOGLE_PROMO_ID = "orbit-google-promo";
 const AMP_ID = "orbit-amp";
+const MISSING_ID = "orbit-missing";
 type SiteLevels = Record<FingerprintLevel, string[]>;
 
 const OPTIONAL_PREFIX = "orbit-optional-";
@@ -148,6 +149,11 @@ function ampScripts(settings: PrivacySettings, hostsOff: readonly string[]): Scr
   ];
 }
 
+/** Notices missing pages, for the offer of a saved copy. */
+function missingScripts(settings: PrivacySettings): ScriptSpec[] {
+  return settings.offerArchive ? [{ id: MISSING_ID, js: ["sites/missing.js"], matches: ["http://*/*", "https://*/*"], runAt: "document_end" }] : [];
+}
+
 /** Hiding rules for every site, by optional list, with the sites each leaves alone. */
 type OptionalIndex = Partial<Record<OptionalList, { css: boolean; except: string[] }>>;
 
@@ -232,7 +238,7 @@ async function registerScripts(scripts: ScriptSpec[]): Promise<void> {
 /** Fingerprinting protection, cosmetic filtering, site fixes and scriptlets, registered with the
  * browser. A new extension version registers everything again, since the files may have changed. */
 export async function applyContentScripts(settings: PrivacySettings, hostsOff: readonly string[], levels: SiteLevels): Promise<void> {
-  const wanted = [...fingerprintScripts(settings, hostsOff, levels), ...(await genericHidingScripts(hostsOff)), ...siteFixScripts(hostsOff), ...ampScripts(settings, hostsOff), ...(await optionalScripts(settings, hostsOff)), ...(await scriptletScripts(hostsOff))];
+  const wanted = [...fingerprintScripts(settings, hostsOff, levels), ...(await genericHidingScripts(hostsOff)), ...siteFixScripts(hostsOff), ...ampScripts(settings, hostsOff), ...missingScripts(settings), ...(await optionalScripts(settings, hostsOff)), ...(await scriptletScripts(hostsOff))];
   const version = chrome.runtime.getManifest().version;
   const [registered, stored] = await Promise.all([chrome.scripting.getRegisteredContentScripts(), chrome.storage.local.get(SCRIPTS_VERSION_KEY)]);
   const plan =

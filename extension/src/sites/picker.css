@@ -1,19 +1,8 @@
-/* The element picker, inside its own shadow root over the page. tokens.css comes before it. */
+/* The element picker, over the whole page. panel.css comes before it. */
 
 :host {
-  all: initial;
-  position: fixed;
   inset: 0;
-  z-index: 2147483647;
-  display: block;
-  width: auto;
-  height: auto;
-  margin: 0;
-  border: 0;
-  padding: 0;
-  background: none;
   cursor: crosshair;
-  font: 14px/1.4 system-ui, sans-serif;
 }
 
 .surface {
@@ -30,90 +19,7 @@
   pointer-events: none;
 }
 
-.panel {
-  position: fixed;
-  inset-inline: 0;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  box-sizing: border-box;
-  display: grid;
-  gap: 10px;
-  width: min(420px, calc(100vw - 24px));
-  margin-inline: auto;
-  border: 1px solid var(--orbit-base);
-  border-radius: 14px;
-  padding: 14px;
-  background: var(--orbit-surface);
-  color: var(--orbit-on-surface);
-  box-shadow: 0 8px 30px rgb(0 0 0 / 35%);
-  cursor: default;
-}
-
 .panel.top {
   top: 16px;
   bottom: auto;
-}
-
-p {
-  margin: 0;
-}
-
-code {
-  overflow: hidden;
-  color: var(--orbit-on-surface-variant);
-  font: 12px/1.4 ui-monospace, monospace;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-code:empty,
-[hidden] {
-  display: none !important;
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-button {
-  flex: 1 1 auto;
-  min-height: 40px;
-  border: 1px solid var(--orbit-base);
-  border-radius: 10px;
-  padding: 0 14px;
-  background: var(--orbit-container-high);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-button.main {
-  border-color: transparent;
-  background: var(--orbit-primary);
-  color: var(--orbit-on-primary);
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--orbit-primary);
-  outline-offset: 2px;
-}
-
-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-}
-
-input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--orbit-primary);
 }

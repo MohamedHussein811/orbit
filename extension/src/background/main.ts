@@ -5,6 +5,7 @@
 
 import { addCount, emptyCounts, emptyStats, pruneStats, sanitizeStats, type Category, type Counts } from "../shared/stats.ts";
 import { AmpExits, publisherPage } from "../shared/amp.ts";
+import { archiveAddress } from "../shared/archive.ts";
 import { forgottenSite } from "../shared/forget.ts";
 import { sanitizePrivacy, type OptionalList } from "../shared/privacy.ts";
 import { addBlockedHost, allowRule, blockedList, categoryOfMatch, emptyBlockedHosts, cosmeticCss, cosmeticShard, hostSuffixes, isListedBlock, normalizeHosts, siteOf, type BlockedHosts, type Message, type SiteCosmetic, type TabState } from "../shared/shields.ts";
@@ -231,13 +232,24 @@ async function changeHides(incognito: boolean, change: (map: SiteHides) => SiteH
   });
 }
 
+/** Styles for a panel in its own shadow root: Orbit's colors, then |files|. */
+async function panelStyles(...files: string[]): Promise<string> {
+  const [tokens, ...own] = await Promise.all(["shared/tokens.css", "sites/panel.css", ...files].map((file) => fetch(chrome.runtime.getURL(file)).then((response) => response.text())));
+  return tokens!.replace(/:root(\[[^\]]*\])?/g, (_, theme?: string) => (theme ? `:host(${theme})` : ":host")) + own.join("");
+}
+
 async function startPicker(tabId: number): Promise<void> {
-  const files = ["shared/tokens.css", "sites/picker.css"];
-  const [tokens, own] = await Promise.all(files.map((file) => fetch(chrome.runtime.getURL(file)).then((response) => response.text())));
-  const css = tokens!.replace(/:root(\[[^\]]*\])?/g, (_, theme?: string) => (theme ? `:host(${theme})` : ":host")) + own!;
+  const css = await panelStyles("sites/picker.css");
   const target = { tabId };
   await chrome.scripting.executeScript({ target, func: (styles: string) => void ((globalThis as unknown as { orbitPickerCss: string }).orbitPickerCss = styles), args: [css] });
   await chrome.scripting.executeScript({ target, files: ["sites/picker.js"] });
+}
+
+/** Offers a saved copy of a missing page, on that page. */
+async function offerArchive(tabId: number, address: string): Promise<void> {
+  const target = { tabId };
+  await chrome.scripting.executeScript({ target, func: (css: string, address: string) => void ((globalThis as unknown as { orbitArchive: object }).orbitArchive = { css, address }), args: [await panelStyles(), address] });
+  await chrome.scripting.executeScript({ target, files: ["sites/archive.js"] });
 }
 
 /** Hiding rules of the lists for one site. */
@@ -551,6 +563,13 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
     case "update-filter-lists":
       await updateLists(true).then(applySites);
       return { ok: true };
+    case "page-missing": {
+      const address = archiveAddress(sender.tab?.url);
+      if (address && sender.tab?.id !== undefined && (await readPrivacy()).offerArchive) await offerArchive(sender.tab.id, address);
+      return { ok: true };
+    }
+    case "stop-archive-offers":
+      return handle({ type: "set-privacy", settings: { ...(await readPrivacy()), offerArchive: false } }, sender);
     case "open-workspace":
       return openWorkspace(message.id, message.closeOthers);
     case "reset-stats":
