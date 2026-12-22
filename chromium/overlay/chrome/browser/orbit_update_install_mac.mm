@@ -98,17 +98,24 @@ bool RunDiskImageTool(NSArray<NSString*>* arguments) {
 }
 
 // Files a browser writes are marked as downloaded, which would make macOS ask before the new app
-// opens. Its signature is checked here instead.
-void RemoveQuarantine(NSURL* root) {
-  constexpr char kQuarantine[] = "com.apple.quarantine";
-  removexattr(root.fileSystemRepresentation, kQuarantine, XATTR_NOFOLLOW);
+// opens; its signature is checked here instead. Disk images add Finder information, which strict
+// signature checks do not allow in an app.
+void RemoveMarks(NSURL* file) {
+  removexattr(file.fileSystemRepresentation, "com.apple.quarantine",
+              XATTR_NOFOLLOW);
+  removexattr(file.fileSystemRepresentation, XATTR_FINDERINFO_NAME,
+              XATTR_NOFOLLOW);
+}
+
+void RemoveMarksInside(NSURL* root) {
+  RemoveMarks(root);
   NSDirectoryEnumerator<NSURL*>* files =
       [NSFileManager.defaultManager enumeratorAtURL:root
                          includingPropertiesForKeys:nil
                                             options:0
                                        errorHandler:nil];
   for (NSURL* file in files) {
-    removexattr(file.fileSystemRepresentation, kQuarantine, XATTR_NOFOLLOW);
+    RemoveMarks(file);
   }
 }
 
@@ -159,7 +166,6 @@ NSString* ReplaceThroughFolder(NSURL* staging,
   if (failure) {
     return failure;
   }
-  RemoveQuarantine(staged);
 
   if (![VersionOf(staged) isEqualToString:version]) {
     return [NSString stringWithFormat:@"the disk image has version %@, not %@",
@@ -191,6 +197,7 @@ NSString* ReplaceThroughFolder(NSURL* staging,
       return Explain(@"keep the running version", error);
     }
   }
+  RemoveMarksInside(staged);
 
   if (renamex_np(staged.fileSystemRepresentation, app.fileSystemRepresentation,
                  RENAME_SWAP) != 0) {

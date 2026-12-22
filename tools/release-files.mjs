@@ -1,8 +1,9 @@
 // Writes the files a release needs next to the downloaded packages:
 //   orbit-extension-updates.xml  update feed for the built-in extension (Shields rules)
 //   latest.json                  what the new tab page's release note compares against
-//   orbit-update.json(.sig)      the updaters' feed: the Windows setup, signed with ORBIT_UPDATE_KEY
-//                                (Ed25519), and the Android APKs with their version codes
+//   orbit-update.json(.sig)      the updaters' feed, signed with ORBIT_UPDATE_KEY (Ed25519): the Windows
+//                                setup, the signed Mac disk image with the oldest macOS it runs on
+//                                (from orbit-mac.json), and the Android APKs with their version codes
 //   SHA256SUMS.txt               checksums of every file
 // and NOTES.md (release notes) in the current folder. WINDOWS_SIGNED names how the Windows setup
 // was signed ("signpath" or "certificate"), if it was. ANDROID_VERSION_CODES lists the version code of
@@ -70,10 +71,19 @@ if (!crypto.createPublicKey(key).export({ type: "spki", format: "der" }).subarra
   throw new Error("ORBIT_UPDATE_KEY does not match chromium/update-key.pub, which Orbit checks the feed against");
 }
 const setup = fs.readFileSync(path.join(dist, windows));
+let macEntry = null;
+if (!mac.endsWith("-unsigned.dmg")) {
+  const { minimumSystemVersion } = JSON.parse(fs.readFileSync(path.join(dist, "orbit-mac.json"), "utf8"));
+  if (!/^\d+(\.\d+){0,2}$/.test(minimumSystemVersion ?? "")) throw new Error(`bad minimumSystemVersion ${minimumSystemVersion}`);
+  const image = fs.readFileSync(path.join(dist, mac));
+  macEntry = { url: download(mac), sha256: crypto.createHash("sha256").update(image).digest("hex"), size: image.length, minimumSystemVersion };
+}
+fs.rmSync(path.join(dist, "orbit-mac.json"), { force: true });
 const feed = `${JSON.stringify(
   {
     version: browserVersion,
     windows: { url: download(windows), sha256: crypto.createHash("sha256").update(setup).digest("hex"), size: setup.length },
+    ...(macEntry ? { mac: macEntry } : {}),
     ...(androidApks.length ? { android } : {}),
   },
   null,
