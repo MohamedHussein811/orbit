@@ -4,6 +4,7 @@ import { defaultLayout, moveWidget, sanitizeLayout, updateWidget } from "../src/
 import { currentItem, DEFAULT_ITEM, itemsIn, mediaTypeOf, NASA_BLACK_HOLE, playsVideo, sanitizeGallery, thumbnailOf } from "../src/shared/gallery.ts";
 import { createNote, dropEmptyNotes, noteSummary, patchNote, sanitizeNotes, sortNotes, upsertNote } from "../src/shared/notes.ts";
 import { AMP_RETURN_MS, AmpExits, publisherPage } from "../src/shared/amp.ts";
+import { closedSites, forgetName, forgottenSite, originsOf, sanitizeOrigins } from "../src/shared/forget.ts";
 import { excludeMatches, historyCutoff, removalOptions, sanitizePrivacy } from "../src/shared/privacy.ts";
 import { engineForKeyword, resolveTheme, sanitizeSettings, searchUrl } from "../src/shared/settings.ts";
 import { addBlockedHost, allowRule, ALLOW_ID_BASE, blockedList, categoryOfMatch, cosmeticCss, cosmeticShard, emptyBlockedHosts, hostSuffixes, MAX_BLOCKED_HOSTS, normalizeHosts, siteOf } from "../src/shared/shields.ts";
@@ -347,4 +348,24 @@ test("a tab sent straight back to the AMP copy stays there", () => {
   assert.equal(exits.allow(1, "https://site.test/a", NOW + 1000), false);
   assert.equal(exits.allow(1, "https://site.test/b", NOW + 2000), true);
   assert.equal(exits.allow(1, "https://site.test/b", NOW + 2000 + AMP_RETURN_MS + 1), true);
+});
+
+test("a site to forget covers its subdomains and nothing else", () => {
+  assert.equal(forgetName("www.shop.test"), "shop.test");
+  assert.equal(forgetName("www.test"), "www.test");
+  assert.equal(forgottenSite("a.b.shop.test", ["shop.test"]), "shop.test");
+  assert.equal(forgottenSite("myshop.test", ["shop.test"]), null);
+  assert.equal(forgottenSite("localhost", ["localhost"]), "localhost");
+  assert.equal(forgottenSite("", ["shop.test"]), null);
+});
+
+test("a site is forgotten only when no other tab has it", () => {
+  assert.deepEqual(closedSites(["a.test", "b.test"], [["b.test"], []]), ["a.test"]);
+  assert.deepEqual(closedSites([], [["b.test"]]), []);
+});
+
+test("the addresses to clear include the ones seen", () => {
+  assert.deepEqual(originsOf("a.test", ["https://m.a.test:8443", "https://a.test"]), ["https://m.a.test:8443", "https://a.test", "http://a.test", "https://www.a.test", "http://www.a.test"]);
+  assert.deepEqual(sanitizeOrigins({ "a.test": ["https://a.test", "javascript:x", 5], "bad/": ["https://b.test"], "c.test": "x" }), { "a.test": ["https://a.test"] });
+  assert.deepEqual(sanitizeOrigins(null), {});
 });

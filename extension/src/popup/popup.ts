@@ -60,6 +60,27 @@ async function showCounts(tabId: number): Promise<TabState> {
   return state;
 }
 
+/** Private windows forget everything by themselves, so these choices are for normal ones. */
+function showForget(host: string, chosen: boolean): void {
+  const choice = byId<HTMLInputElement>("forget-switch");
+  const now = byId<HTMLButtonElement>("forget-now");
+  const note = byId("forget-note");
+  const send = async (message: Message, done: string): Promise<boolean> => {
+    choice.disabled = now.disabled = true;
+    const reply = (await chrome.runtime.sendMessage(message).catch(() => undefined)) as { ok?: boolean } | undefined;
+    choice.disabled = now.disabled = false;
+    note.textContent = reply?.ok ? done : t("forgetFailed");
+    return Boolean(reply?.ok);
+  };
+  choice.checked = chosen;
+  choice.addEventListener("change", async () => {
+    const enabled = choice.checked;
+    if (!(await send({ type: "set-forget", host, enabled }, enabled ? t("forgetOnCloseNote") : ""))) choice.checked = !enabled;
+  });
+  now.addEventListener("click", () => void send({ type: "forget-now", host }, t("forgetDone")));
+  byId("forget").hidden = false;
+}
+
 async function main(): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) return;
@@ -79,6 +100,7 @@ async function main(): Promise<void> {
     document.body.classList.add("off");
     return;
   }
+  if (!tab.incognito) showForget(host, state.forget);
   const off = state.sitesOff.includes(host);
   toggle.checked = !off;
   showState(!off);

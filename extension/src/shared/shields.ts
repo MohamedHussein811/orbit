@@ -101,6 +101,8 @@ export interface HidingExceptions {
 export type Message =
   | { type: "tab-state"; tabId: number }
   | { type: "set-shields"; tabId?: number; host: string; enabled: boolean; incognito: boolean }
+  | { type: "set-forget"; host: string; enabled: boolean }
+  | { type: "forget-now"; host: string }
   | { type: "continue-to-site"; host: string }
   | { type: "reset-stats" }
   | { type: "open-intent" }
@@ -141,4 +143,6 @@ export interface TabState {
   counts: Record<Category, number>;
   blocked: Record<Category, BlockedHost[]>;
   sitesOff: string[];
+  /** Whether this site is forgotten when its last tab closes. */
+  forget: boolean;
 }

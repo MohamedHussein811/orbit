@@ -5,8 +5,10 @@
 
 import { addCount, emptyCounts, emptyStats, pruneStats, sanitizeStats, type Category, type Counts } from "../shared/stats.ts";
 import { AmpExits, publisherPage } from "../shared/amp.ts";
+import { forgottenSite } from "../shared/forget.ts";
 import { sanitizePrivacy } from "../shared/privacy.ts";
 import { addBlockedHost, allowRule, blockedList, categoryOfMatch, emptyBlockedHosts, cosmeticCss, cosmeticShard, hostSuffixes, normalizeHosts, siteOf, type BlockedHosts, type Message, type SiteCosmetic, type TabState } from "../shared/shields.ts";
+import { forgetAtStartup, forgetNow, forgetSites, setForget, watchOpenTabs } from "./forget.ts";
 import { applyBrowserSettings, applyContentScripts, applyRulesets, applyWebRtc, readHidingExceptions, readPrivacy, runStartupCleanup } from "./privacy.ts";
 import { checkForUpdate, scheduleUpdateCheck, UPDATE_ALARM } from "./updates.ts";
 import { seedDefaultShortcuts } from "../shared/default-shortcuts.ts";
@@ -381,7 +383,7 @@ async function handle(message: Message): Promise<unknown> {
   switch (message.type) {
     case "tab-state": {
       await flush();
-      const [{ tabCounts, tabHosts }, regular, privateHosts, tab] = await Promise.all([readStored(), hostsOff(), privateHostsOff(), chrome.tabs.get(message.tabId).catch(() => null)]);
+      const [{ tabCounts, tabHosts }, regular, privateHosts, tab, forgotten] = await Promise.all([readStored(), hostsOff(), privateHostsOff(), chrome.tabs.get(message.tabId).catch(() => null), forgetSites()]);
       // Browser pages have no blocking, so nothing is listed for them.
       const web = Boolean(siteOf(tab?.url));
       const hosts = (web && tabHosts[message.tabId]) || emptyBlockedHosts();
@@ -389,11 +391,18 @@ async function handle(message: Message): Promise<unknown> {
         counts: (web && tabCounts[message.tabId]) || emptyCounts(),
         blocked: { ads: blockedList(hosts.ads), trackers: blockedList(hosts.trackers), threats: blockedList(hosts.threats) },
         sitesOff: tab?.incognito ? [...regular, ...privateHosts] : regular,
+        forget: forgottenSite(siteOf(tab?.url) ?? "", forgotten) !== null,
       };
       return state;
     }
     case "set-shields":
       await switchShields(message.tabId, message.host, message.enabled, message.incognito);
+      return { ok: true };
+    case "set-forget":
+      await setForget(message.host, message.enabled);
+      return { ok: true };
+    case "forget-now":
+      await forgetNow(message.host);
       return { ok: true };
     case "continue-to-site":
       await continueToSite(message.host);
@@ -564,11 +573,13 @@ async function startOncePerSession(): Promise<void> {
   await Promise.all(tabs.map((tab) => (tab.id === undefined ? undefined : syncAction(tab.id, tab.url ?? tab.pendingUrl))));
   await applyAll();
   await runStartupCleanup(await readPrivacy());
+  await watchOpenTabs();
 }
 
 // Only a browser start, never an update or reload of this extension, opens the startup pages.
 chrome.runtime.onStartup.addListener(() => {
   void traceStartup("onStartup");
+  void forgetAtStartup();
   void chrome.runtime.getPlatformInfo().then(({ os }) => {
     if (os === "android") void startupPagesOnce("onStartup");
   });

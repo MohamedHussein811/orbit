@@ -991,5 +991,32 @@
   },
   "recallBlock": {
     "message": "Keep Orbit out of Recall"
+  },
+  "forgetOnClose": {
+    "message": "Forget this site when I close it"
+  },
+  "forgetNow": {
+    "message": "Forget this site now"
+  },
+  "forgetOnCloseNote": {
+    "message": "When its last tab closes, Orbit clears this site's cookies and data. You will need to sign in again."
+  },
+  "forgetDone": {
+    "message": "This site's cookies and data are cleared."
+  },
+  "forgetFailed": {
+    "message": "That did not work. Try again."
+  },
+  "forgetTitle": {
+    "message": "Sites Orbit forgets"
+  },
+  "forgetDetail": {
+    "message": "When the last tab of one of these sites closes, Orbit clears its cookies, stored data and cached files. Cookies go for the whole site: forgetting mail.example.com also signs you out of example.com. Add a site from the Shields button while you are on it."
+  },
+  "forgetNone": {
+    "message": "No sites yet."
+  },
+  "forgetStop": {
+    "message": "Stop forgetting"
   }
 }

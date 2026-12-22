@@ -69,7 +69,7 @@ function browserLink(url: string, label: string): HTMLElement {
 }
 
 async function draw(): Promise<void> {
-  const [stored, { privateSitesOff }] = await Promise.all([chrome.storage.local.get(["privacy", "sitesOff"]), chrome.storage.session.get("privateSitesOff")]);
+  const [stored, { privateSitesOff }] = await Promise.all([chrome.storage.local.get(["privacy", "sitesOff", "forgetSites"]), chrome.storage.session.get("privateSitesOff")]);
   let settings = sanitizePrivacy(stored.privacy);
   const sitesOff = [
     ...normalizeHosts(stored.sitesOff).map((host) => ({ host, incognito: false })),
@@ -147,6 +147,34 @@ async function draw(): Promise<void> {
   const onWindows = (await chrome.runtime.getPlatformInfo()).os === "win";
   const recall = section(t("recallTitle"), t("recallDetail"), checkbox("blockRecall", t("recallBlock"), settings.blockRecall, (checked) => void change({ blockRecall: checked })));
 
+  const forgotten = normalizeHosts(stored.forgetSites);
+  const forgetList = forgotten.length
+    ? h(
+        "div",
+        { class: "site-list" },
+        ...forgotten.map((host) =>
+          h(
+            "div",
+            { class: "site-row" },
+            h("bdi", { dir: "ltr" }, host),
+            h(
+              "button",
+              {
+                type: "button",
+                class: "button quiet",
+                onclick: async () => {
+                  const message: Message = { type: "set-forget", host, enabled: false };
+                  await chrome.runtime.sendMessage(message);
+                  await draw();
+                },
+              },
+              t("forgetStop"),
+            ),
+          ),
+        ),
+      )
+    : h("p", { class: "setting-detail" }, t("forgetNone"));
+
   page.replaceChildren(
     h("header", { class: "page-head" }, h("img", { src: "../icons/orbit-48.png", alt: "", width: 40, height: 40 }), h("div", {}, h("h1", {}, t("privacyTitle")), h("p", { class: "notice" }, t("privacyIntro")))),
     safeBrowsing,
@@ -156,6 +184,7 @@ async function draw(): Promise<void> {
     section(t("directTitle"), t("directDetail"), checkbox("directLinks", t("directOpen"), settings.directLinks, (checked) => void change({ directLinks: checked }))),
     ...(onWindows ? [recall] : []),
     section(t("clearTitle"), t("clearDetail"), clearBoxes),
+    section(t("forgetTitle"), t("forgetDetail"), forgetList),
     section(t("historyTitle"), t("historyDetail"), radioGroup("historyDays", t("historyTitle"), historyChoices, settings.historyDays, (value) => void change({ historyDays: value }))),
     section(t("countTitle"), null, checkbox("showCount", t("countShow"), settings.showCount, (checked) => void change({ showCount: checked }))),
     sites,
