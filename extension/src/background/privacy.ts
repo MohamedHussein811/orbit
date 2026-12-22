@@ -23,7 +23,7 @@ export async function applyWebRtc(settings: PrivacySettings): Promise<void> {
   await chrome.privacy.network.webRTCIPHandlingPolicy.set({ value: settings.webrtc as chrome.privacy.IPHandlingPolicy });
 }
 
-type OrbitSetting = "orbitDirectLinks" | "orbitHideLanguages" | "orbitBlockRecall";
+type OrbitSetting = "orbitDirectLinks" | "orbitHideLanguages" | "orbitBlockRecall" | "orbitCleanCopiedLinks";
 
 /** Applies the choices the browser itself carries out, through settings Orbit adds to its privacy API. */
 export async function applyBrowserSettings(settings: PrivacySettings): Promise<void> {
@@ -31,6 +31,7 @@ export async function applyBrowserSettings(settings: PrivacySettings): Promise<v
   await websites.orbitDirectLinks?.set({ value: settings.directLinks });
   await websites.orbitHideLanguages?.set({ value: settings.fingerprinting !== "off" });
   await websites.orbitBlockRecall?.set({ value: settings.blockRecall });
+  await websites.orbitCleanCopiedLinks?.set({ value: settings.cleanCopied });
 }
 
 /** Turns the threat lists and the AMP rules on or off. */

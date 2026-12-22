@@ -15,7 +15,6 @@
 #include "base/location.h"
 #include "base/memory/weak_ptr.h"
 #include "base/strings/escape.h"
-#include "base/strings/pattern.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/task/sequenced_task_runner.h"
@@ -42,13 +41,6 @@ namespace {
 
 // Trackers can lead to other trackers.
 constexpr int kMaxHops = 8;
-
-bool Matches(const DirectLinkPattern& pattern, const GURL& url) {
-  const bool host_matches = pattern.subdomains ? url.DomainIs(pattern.host)
-                                               : url.host() == pattern.host;
-  return host_matches &&
-         base::MatchPattern(url.PathForRequestPiece(), pattern.path);
-}
 
 std::optional<std::string> FindDestination(const DirectLinkRule& rule,
                                            const GURL& url) {
@@ -86,7 +78,7 @@ std::optional<std::string> FindDestination(const DirectLinkRule& rule,
 // One step from a tracker towards the page, or an empty URL.
 GURL NextHop(const GURL& url) {
   for (const DirectLinkPattern& pattern : kDirectLinkPatterns) {
-    if (!Matches(pattern, url)) {
+    if (!pattern.address.Matches(url)) {
       continue;
     }
     const DirectLinkRule& rule = kDirectLinkRules[pattern.rule];

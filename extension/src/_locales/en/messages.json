@@ -978,7 +978,7 @@
     "message": "Tracking links"
   },
   "directDetail": {
-    "message": "Some links go through a tracker that records the click and then sends you on. Orbit reads the page's address from the link and opens it, so the tracker is never contacted."
+    "message": "Some links go through a tracker that records the click and then sends you on. Orbit reads the page's address from the link and opens it, so the tracker is never contacted. To copy a link without its tracking parts yourself, pick \"Copy clean link\" in the link's menu."
   },
   "directOpen": {
     "message": "Skip known trackers in links"
@@ -1018,5 +1018,8 @@
   },
   "forgetStop": {
     "message": "Stop forgetting"
+  },
+  "cleanCopied": {
+    "message": "Clean links when a site's Copy button copies them"
   }
 }

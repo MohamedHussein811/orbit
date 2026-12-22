@@ -1,0 +1,180 @@
+diff --git a/chrome/android/java/res/values/ids.xml b/chrome/android/java/res/values/ids.xml
+--- a/chrome/android/java/res/values/ids.xml
++++ b/chrome/android/java/res/values/ids.xml
+@@ -157,6 +157,7 @@
+     <!-- Shared Highlighting Group -->
+     <!-- go/keep-sorted start -->
+     <item type="id" name="contextmenu_copy_link_to_highlight" />
++    <item type="id" name="contextmenu_orbit_copy_clean_link" />
+     <item type="id" name="contextmenu_learn_more" />
+     <item type="id" name="contextmenu_remove_highlight" />
+     <item type="id" name="contextmenu_share_highlight" />
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuItem.java b/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuItem.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuItem.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuItem.java
+@@ -46,6 +46,7 @@
+         Item.OPEN_IN_EPHEMERAL_TAB,
+         Item.COPY_LINK_ADDRESS,
+         Item.COPY_LINK_TEXT,
++        Item.ORBIT_COPY_CLEAN_LINK,
+         Item.SAVE_LINK_AS,
+         Item.SHARE_LINK,
+         Item.DIRECT_SHARE_LINK,
+@@ -162,8 +163,9 @@
+         int ASK_GEMINI_IMAGE = 54;
+         int ASK_GOOGLE_ABOUT_PAGE = 55;
+         int ASK_GOOGLE_ABOUT_IMAGE = 56;
++        int ORBIT_COPY_CLEAN_LINK = 57;
+         // ALWAYS UPDATE!
+-        int NUM_ENTRIES = 57;
++        int NUM_ENTRIES = 58;
+     }
+ 
+     /** Mapping from {@link Item} to the ID found in the ids.xml. */
+@@ -225,6 +227,7 @@
+         R.id.contextmenu_ask_gemini_image, // Item.ASK_GEMINI_IMAGE
+         R.id.contextmenu_ask_google_about_page, // Item.ASK_GOOGLE_ABOUT_PAGE
+         R.id.contextmenu_ask_google_about_image, // Item.ASK_GOOGLE_ABOUT_IMAGE
++        R.id.contextmenu_orbit_copy_clean_link, // Item.ORBIT_COPY_CLEAN_LINK
+     };
+ 
+     /** Mapping from {@link Item} to the ID of the string that describes the action of the item. */
+@@ -286,6 +289,7 @@
+         R.string.glic_button_entrypoint_ask_gemini_label, // Item.ASK_GEMINI_IMAGE
+         R.string.contextual_search_open_lens_action_label, // Item.ASK_GOOGLE_ABOUT_PAGE
+         R.string.contextmenu_ask_google_about_image, // Item.ASK_GOOGLE_ABOUT_IMAGE
++        R.string.orbit_copy_clean_link, // Item.ORBIT_COPY_CLEAN_LINK
+     };
+ 
+     /**
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuPopulator.java b/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuPopulator.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuPopulator.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ChromeContextMenuPopulator.java
+@@ -153,6 +153,9 @@
+     private final @ContextMenuMode int mMode;
+     private final Supplier<@Nullable ShareDelegate> mShareDelegateSupplier;
+     private final ContextMenuParams mParams;
++    /** Orbit has no Gemini. */
++    private static final boolean HAS_GEMINI = false;
++
+     private final ContextMenuNativeDelegate mNativeDelegate;
+ 
+     private final boolean mIsDownloadRestrictedByPolicy;
+@@ -533,18 +536,20 @@
+ 
+     @VisibleForTesting
+     boolean shouldShowAskGeminiForLink() {
+-        return UrlUtilities.isHttpOrHttps(mParams.getLinkUrl())
++        return HAS_GEMINI
++                && UrlUtilities.isHttpOrHttps(mParams.getLinkUrl())
+                 && GlicContextMenuUtils.shouldShowAskGeminiForLink(getProfile(), mContext);
+     }
+ 
+     @VisibleForTesting
+     boolean shouldShowAskGeminiForPage() {
+-        return GlicContextMenuUtils.shouldShowAskGeminiForPage(getProfile(), mContext);
++        return HAS_GEMINI
++                && GlicContextMenuUtils.shouldShowAskGeminiForPage(getProfile(), mContext);
+     }
+ 
+     @VisibleForTesting
+     boolean shouldShowAskGeminiForImage() {
+-        return GlicContextMenuUtils.shouldShowAskGeminiForImage(getProfile());
++        return HAS_GEMINI && GlicContextMenuUtils.shouldShowAskGeminiForImage(getProfile());
+     }
+ 
+     /** Returns the Glic invocation source of the "Ask Gemini" item for this menu's target. */
+@@ -751,6 +756,9 @@
+             if (!MailTo.isMailTo(mParams.getLinkUrl().getSpec())
+                     && !UrlUtilities.isTelScheme(mParams.getLinkUrl())) {
+                 linkGroup.add(createListItem(Item.COPY_LINK_ADDRESS));
++                if (!getCleanLink().isEmpty()) {
++                    linkGroup.add(createListItem(Item.ORBIT_COPY_CLEAN_LINK));
++                }
+                 if (!mParams.getLinkText().trim().isEmpty()
+                         && !mParams.isImage()
+                         && !mParams.isCanvas()) {
+@@ -1179,6 +1187,12 @@
+                             mItemDelegate.onSaveToClipboard(
+                                     mParams.getUnfilteredLinkUrl().getSpec(),
+                                     TabContextMenuItemDelegate.ClipboardType.LINK_URL));
++        } else if (itemId == R.id.contextmenu_orbit_copy_clean_link) {
++            copyLinkUrlIfAllowedByPolicy(
++                    () ->
++                            mItemDelegate.onSaveToClipboard(
++                                    getCleanLink(),
++                                    TabContextMenuItemDelegate.ClipboardType.LINK_URL));
+         } else if (itemId == R.id.contextmenu_call) {
+             recordContextMenuSelection(ContextMenuUma.Action.CALL);
+             mItemDelegate.onCall(mParams.getLinkUrl());
+@@ -1604,6 +1618,11 @@
+         return assertNonNull(mItemDelegate.getWebContents().getTopLevelNativeWindow());
+     }
+ 
++    /** The link without its tracking parameters, or an empty string when it has none. */
++    private String getCleanLink() {
++        return mNativeDelegate.getCleanLink(mParams.getUnfilteredLinkUrl());
++    }
++
+     private void copyLinkUrlIfAllowedByPolicy(Runnable copyIfAllowedRunnable) {
+         DataProtectionBridge.verifyCopyUrlIsAllowedByPolicy(
+                 mParams.getUnfilteredLinkUrl().getSpec(),
+diff --git a/chrome/browser/android/context_menu/context_menu_native_delegate_impl.cc b/chrome/browser/android/context_menu/context_menu_native_delegate_impl.cc
+--- a/chrome/browser/android/context_menu/context_menu_native_delegate_impl.cc
++++ b/chrome/browser/android/context_menu/context_menu_native_delegate_impl.cc
+@@ -12,6 +12,7 @@
+ #include "build/android_buildflags.h"
+ #include "chrome/browser/download/android/download_controller_base.h"
+ #include "chrome/browser/image_decoder/image_decoder.h"
++#include "chrome/browser/orbit_clean_links.h"
+ #include "chrome/browser/ui/tab_contents/core_tab_helper.h"
+ #include "components/embedder_support/android/contextmenu/context_menu_builder.h"
+ #include "components/embedder_support/android/contextmenu/context_menu_image_format.h"
+@@ -287,4 +288,10 @@
+       web_contents, params ? *params : content::ContextMenuParams());
+ }
+ 
++static std::string JNI_ContextMenuNativeDelegateImpl_GetCleanLink(
++    JNIEnv* env,
++    const GURL& url) {
++  return orbit::CleanLink(url).possibly_invalid_spec();
++}
++
+ DEFINE_JNI(ContextMenuNativeDelegateImpl)
+diff --git a/chrome/browser/contextmenu/java/src/org/chromium/chrome/browser/contextmenu/ContextMenuNativeDelegateImpl.java b/chrome/browser/contextmenu/java/src/org/chromium/chrome/browser/contextmenu/ContextMenuNativeDelegateImpl.java
+--- a/chrome/browser/contextmenu/java/src/org/chromium/chrome/browser/contextmenu/ContextMenuNativeDelegateImpl.java
++++ b/chrome/browser/contextmenu/java/src/org/chromium/chrome/browser/contextmenu/ContextMenuNativeDelegateImpl.java
+@@ -150,6 +150,11 @@
+     }
+ 
+     @Override
++    public String getCleanLink(GURL url) {
++        return ContextMenuNativeDelegateImplJni.get().getCleanLink(url);
++    }
++
++    @Override
+     public void downloadVideoFrame() {
+         if (mNativePtr == null) return;
+ 
+@@ -239,5 +244,8 @@
+                 @JniType("content::RenderFrameHost*") RenderFrameHost renderFrameHost);
+ 
+         void showInterestInElement(JniPtr<NativeContextMenuNativeDelegateImpl> self);
++
++        @JniType("std::string")
++        String getCleanLink(@JniType("GURL") GURL url);
+     }
+ }
+diff --git a/components/embedder_support/android/java/src/org/chromium/components/embedder_support/contextmenu/ContextMenuNativeDelegate.java b/components/embedder_support/android/java/src/org/chromium/components/embedder_support/contextmenu/ContextMenuNativeDelegate.java
+--- a/components/embedder_support/android/java/src/org/chromium/components/embedder_support/contextmenu/ContextMenuNativeDelegate.java
++++ b/components/embedder_support/android/java/src/org/chromium/components/embedder_support/contextmenu/ContextMenuNativeDelegate.java
+@@ -44,6 +44,9 @@
+      */
+     void startDownload(GURL url, boolean isMedia);
+ 
++    /** Returns the url without its tracking parameters, or an empty string when it has none. */
++    String getCleanLink(GURL url);
++
+     /** Does a reverse image search for the current image that the context menu was triggered on. */
+     void searchForImage();
+ 
