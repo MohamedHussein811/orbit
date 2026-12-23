@@ -32,6 +32,10 @@ const child = spawn(
   { stdio: ["ignore", "ignore", "pipe"] },
 );
 let log = "";
+let ended = "still running, not answering";
+child.once("exit", (code, signal) => {
+  ended = `gone, exit ${signal ?? (code < 0 || code > 255 ? `0x${(code >>> 0).toString(16)}` : code)}`;
+});
 child.stderr.on("data", (chunk) => {
   log += chunk;
 });
@@ -144,7 +148,7 @@ try {
   }
   expect("new tab page", newTab, `${prefix}newtab/newtab.html`);
   const rulesets = await tab.eval("chrome.declarativeNetRequest.getEnabledRulesets().then((ids) => ids.sort())");
-  expect("Shields rule lists", rulesets, ["ads", "params", "threats", "trackers"]);
+  expect("Shields rule lists", rulesets, ["ads", "amp", "params", "threats", "trackers"]);
   let scriptlets = 0;
   for (let i = 0; i < 10 && scriptlets < 30; i++) {
     if (i) await sleep(2000);
@@ -186,7 +190,13 @@ try {
 
   // Reported, not failed, until the known leftovers are fixed or listed in docs/KNOWN_LIMITS.md.
   try {
-    printLeftovers(await crawlLeftovers(cdp));
+    const crawl = await crawlLeftovers(cdp);
+    printLeftovers(crawl);
+    if (crawl.unvisited.length) {
+      const reports = fs.readdirSync(profile, { recursive: true }).filter((name) => name.endsWith(".dmp"));
+      const errors = log.split("\n").filter((line) => /FATAL|Check failed/.test(line)).slice(-5);
+      console.log(`crawl: the browser is ${ended}, crash reports: ${reports.length}`, errors.join("\n"));
+    }
   } catch (error) {
     console.log(`note leftover crawl stopped: ${error.message}`);
   }
