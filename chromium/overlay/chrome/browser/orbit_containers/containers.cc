@@ -8,6 +8,7 @@
 #include <array>
 #include <utility>
 
+#include "base/functional/callback_helpers.h"
 #include "base/rand_util.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
@@ -199,10 +200,7 @@ void SaveContainer(content::BrowserContext* context,
   update->Append(std::move(added));
 }
 
-void DeleteContainer(content::BrowserContext* context,
-                     const std::string& id,
-                     base::OnceClosure clean_later,
-                     base::OnceClosure done) {
+void DeleteContainer(content::BrowserContext* context, const std::string& id) {
   if (!FindContainer(context, id)) {
     return;
   }
@@ -216,7 +214,7 @@ void DeleteContainer(content::BrowserContext* context,
     });
   }
   context->AsyncObliterateStoragePartition(
-      GetStorageDomain(id), std::move(clean_later), std::move(done));
+      GetStorageDomain(id), base::DoNothing(), base::DoNothing());
 }
 
 }  // namespace orbit

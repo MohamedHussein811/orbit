@@ -230,6 +230,8 @@ try {
   const open = async () => (await cdp.targets()).filter(({ targetId }) => [back.work.targetId, back.bank.targetId].includes(targetId)).length;
   expect("its tab closes, the other stays", await settle(open, 1), 1);
   await quit();
+  const saved = JSON.parse(fs.readFileSync(path.join(profile, "Default", "Preferences"), "utf8"));
+  expect("cleaning at the next start is saved", saved.storage_partitions?.should_garbage_collect, true);
   await start();
   expect("its folder is gone after a restart, the other stays", await settle(async () => [fs.existsSync(folder(work)), fs.existsSync(folder(bank))], [false, true], 60), [false, true]);
 } catch (error) {
