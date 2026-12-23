@@ -1,60 +1,5 @@
 {
  "files": {
-  "chrome/android/java/res/chromium/base/drawable/themed_app_icon.xml": [
-   "android",
-   2022,
-   "34fbf3ef9831f545d0e72570af6aae156885e663fbdbe2e1db200942d9ba8430"
-  ],
-  "chrome/android/java/res/chromium/base/mipmap-hdpi/app_icon.png": [
-   "android",
-   2435,
-   "bde30be3e4ae36d5d068e8f3e6737b4d53ee3c0ef4825d0c9ffc5f5361ee7731"
-  ],
-  "chrome/android/java/res/chromium/base/mipmap-hdpi/layered_app_icon.png": [
-   "android",
-   1836,
-   "6268fd657951d4d347c1a10bc639e1cb9970c4ffe84b7d18f81cef79e414598a"
-  ],
-  "chrome/android/java/res/chromium/base/mipmap-mdpi/app_icon.png": [
-   "android",
-   1715,
-   "1bc10140ad5aea08f62c1e4d1d2a6028d5c279ed8b6d1adfe1b7098202210d36"
-  ],
-  "chrome/android/java/res/chromium/base/mipmap-mdpi/layered_app_icon.png": [
-   "android",
-   1210,
-   "046f9881eb69d4af03894879c450f2a90e869ce6a97a23ab8192bc98c9ce23ba"
-  ],
-  "chrome/android/java/res/chromium/base/mipmap-xhdpi/app_icon.png": [
-   "android",
-   3895,
-   "42fd3e07cea062332bea87d9b0dd315efb4013133b0f7fd3f637923087c0ef06"
-  ],
-  "chrome/android/java/res/chromium/base/mipmap-xhdpi/layered_app_icon.png": [
-   "android",
-   2242,
-   "bdd48fa8adf0eb2852fa9b29849f7accde9f8da94f45e5b29075c5a2d4fb8fe8"
-  ],
-  "chrome/android/java/res/chromium/base/mipmap-xxhdpi/app_icon.png": [
-   "android",
-   6138,
-   "098e8f3cca5cfe83ec6720c132308339eafa5b416d03a6c8a53db064262ad6e0"
-  ],
-  "chrome/android/java/res/chromium/base/mipmap-xxhdpi/layered_app_icon.png": [
-   "android",
-   2920,
-   "1271a7785538300606cfb5d02cd3bf3e638b9ae56d994bdeed49905d2b2c3516"
-  ],
-  "chrome/android/java/res/chromium/base/mipmap-xxxhdpi/app_icon.png": [
-   "android",
-   9667,
-   "dffc9b779d5e9a8a5a157cf7924f3ecb244120b57b4680755a4bb935f9fcef27"
-  ],
-  "chrome/android/java/res/chromium/base/mipmap-xxxhdpi/layered_app_icon.png": [
-   "android",
-   3652,
-   "4866c1095627c9c751e2f324fa9728ac0017f82c3fda02ccfaaea689c00d2f80"
-  ],
   "chrome/android/java/res/drawable-hdpi/chrome_logo_blue.png": [
    "android",
    1039,
@@ -99,6 +44,61 @@
    "android",
    984,
    "1b6e74b3ae4749c1ba8891cee3c9af97fa0db0866f84628524562b821d5d083c"
+  ],
+  "chrome/android/java/res_chromium_base/drawable/themed_app_icon.xml": [
+   "android",
+   2022,
+   "34fbf3ef9831f545d0e72570af6aae156885e663fbdbe2e1db200942d9ba8430"
+  ],
+  "chrome/android/java/res_chromium_base/mipmap-hdpi/app_icon.png": [
+   "android",
+   2435,
+   "bde30be3e4ae36d5d068e8f3e6737b4d53ee3c0ef4825d0c9ffc5f5361ee7731"
+  ],
+  "chrome/android/java/res_chromium_base/mipmap-hdpi/layered_app_icon.png": [
+   "android",
+   1836,
+   "6268fd657951d4d347c1a10bc639e1cb9970c4ffe84b7d18f81cef79e414598a"
+  ],
+  "chrome/android/java/res_chromium_base/mipmap-mdpi/app_icon.png": [
+   "android",
+   1715,
+   "1bc10140ad5aea08f62c1e4d1d2a6028d5c279ed8b6d1adfe1b7098202210d36"
+  ],
+  "chrome/android/java/res_chromium_base/mipmap-mdpi/layered_app_icon.png": [
+   "android",
+   1210,
+   "046f9881eb69d4af03894879c450f2a90e869ce6a97a23ab8192bc98c9ce23ba"
+  ],
+  "chrome/android/java/res_chromium_base/mipmap-xhdpi/app_icon.png": [
+   "android",
+   3895,
+   "42fd3e07cea062332bea87d9b0dd315efb4013133b0f7fd3f637923087c0ef06"
+  ],
+  "chrome/android/java/res_chromium_base/mipmap-xhdpi/layered_app_icon.png": [
+   "android",
+   2242,
+   "bdd48fa8adf0eb2852fa9b29849f7accde9f8da94f45e5b29075c5a2d4fb8fe8"
+  ],
+  "chrome/android/java/res_chromium_base/mipmap-xxhdpi/app_icon.png": [
+   "android",
+   6138,
+   "098e8f3cca5cfe83ec6720c132308339eafa5b416d03a6c8a53db064262ad6e0"
+  ],
+  "chrome/android/java/res_chromium_base/mipmap-xxhdpi/layered_app_icon.png": [
+   "android",
+   2920,
+   "1271a7785538300606cfb5d02cd3bf3e638b9ae56d994bdeed49905d2b2c3516"
+  ],
+  "chrome/android/java/res_chromium_base/mipmap-xxxhdpi/app_icon.png": [
+   "android",
+   9667,
+   "dffc9b779d5e9a8a5a157cf7924f3ecb244120b57b4680755a4bb935f9fcef27"
+  ],
+  "chrome/android/java/res_chromium_base/mipmap-xxxhdpi/layered_app_icon.png": [
+   "android",
+   3652,
+   "4866c1095627c9c751e2f324fa9728ac0017f82c3fda02ccfaaea689c00d2f80"
   ],
   "chrome/app/theme/chromium/linux/product_logo_128.png": [
    "desktop",
@@ -644,17 +644,17 @@
   "M29.22634.265C29.6132.7630.48431.42631.71130.472C32.93729.51": "chrome/browser/educational_tip/java/res/drawable/default_browser_promo_logo.xml",
   "M2937.4963C33.694437.496337.533.690837.528.9963C37.524.30193": "chrome/browser/glic/resources/glic_profile_logo.svg",
   "M336-479q06042102t10242q600102-42t42-102q0-60-42-102t-102-42": "ui/webui/resources/cr_elements/icons.html.ts",
-  "M35.772742.5589C36.316440.526837.515338.730839.183637.4494C4": "chrome/android/java/res/chromium/base/drawable/themed_app_icon.xml",
+  "M35.772742.5589C36.316440.526837.515338.730839.183637.4494C4": "chrome/android/java/res_chromium_base/drawable/themed_app_icon.xml",
   "M36.360633.2521L29.000646C31.984646.000434.916145.215237.500": "chrome/browser/glic/resources/glic_profile_logo.svg",
   "M3641C38.761414138.7614136C4133.23938.761313631C33.239313133": "chrome/browser/educational_tip/java/res/drawable/default_browser_promo_logo.xml",
   "M367596Q414643480643Q546643593596Q640549640483Q640417593370Q": "components/autofill/android/browser/java/res/drawable/chrome_product.xml",
   "M37.88942.735C36.39343.1634.79943.07233.35942.486C31.91941.9": "chrome/browser/educational_tip/java/res/drawable/default_browser_promo_logo.xml",
-  "M4551.7842C48.727951.784251.7548.762151.7545.0342C51.7541.30": "chrome/android/java/res/chromium/base/drawable/themed_app_icon.xml",
+  "M4551.7842C48.727951.784251.7548.762151.7545.0342C51.7541.30": "chrome/android/java/res_chromium_base/drawable/themed_app_icon.xml",
   "M46.89831H40.895C42.00732.08542.72533.5142.93635.049C43.1463": "chrome/browser/educational_tip/java/res/drawable/default_browser_promo_logo.xml",
-  "M47.471754.2625C45.440654.81643.283254.679341.338153.8738C39": "chrome/android/java/res/chromium/base/drawable/themed_app_icon.xml",
+  "M47.471754.2625C45.440654.81643.283254.679341.338153.8738C39": "chrome/android/java/res_chromium_base/drawable/themed_app_icon.xml",
   "M5.22510.265A6.9966.996001125h9.733a11.97611.976000-19.512.0": "ui/webui/resources/images/chrome_logo_dark.svg",
   "M5.258c0.76.271.4.811.94s1.19.811.94.811.4-.271.94-.81.81-1.": "ui/webui/resources/cr_components/searchbox/icons/chrome_product_cr23_old.svg",
-  "M51.772538.2837C53.258439.771254.211241.707954.482843.7928C5": "chrome/android/java/res/chromium/base/drawable/themed_app_icon.xml",
+  "M51.772538.2837C53.258439.771254.211241.707954.482843.7928C5": "chrome/android/java/res_chromium_base/drawable/themed_app_icon.xml",
   "M6.39.715a2.3032.3030001.7.703c.66801.234-.2341.7-.703a2.32.": "ui/webui/resources/cr_components/searchbox/icons/chrome_product_cr23.svg",
   "M6.80415L1.6136.01C0.5597.8330.0039.9010.00312.007C0.00314.1": "chrome/browser/ui/android/signin/java/res/drawable/chrome_sync_logo.xml",
   "M6.87510.0208C6.87510.89587.1736111.63897.7708312.25C8.38194": "chrome/browser/resources/settings/icons.html.ts",
