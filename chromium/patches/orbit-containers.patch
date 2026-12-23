@@ -163,18 +163,21 @@ diff --git a/chrome/browser/extensions/open_tab_helper.cc b/chrome/browser/exten
  #include "chrome/browser/profiles/profile.h"
  #include "chrome/browser/renderer_host/chrome_navigation_ui_data.h"
  #include "chrome/browser/tab_list/tab_list_interface.h"
-@@ -252,8 +253,20 @@
+@@ -252,8 +253,23 @@
    navigate_params.web_app_navigation_data.emplace();
    navigate_params.web_app_navigation_data->SetNavigationCapturingForceOff(true);
  
 -  MaybeSetPdfNavigateParams(function, navigate_params);
-+  const bool from_pdf = MaybeSetPdfNavigateParams(function, navigate_params);
++  [[maybe_unused]] const bool from_pdf =
++      MaybeSetPdfNavigateParams(function, navigate_params);
    MaybeSetInitiatorOrigin(function, navigate_params);
 +#if !BUILDFLAG(IS_ANDROID)
 +  if (params.orbit_container) {
 +    navigate_params.orbit_container = orbit::GetContainerStorage(
 +        browser.GetProfile(), *params.orbit_container);
-+  } else if (content::WebContents* page = function.GetSenderWebContents();
++  } else if (content::WebContents* page =
++                 content::WebContents::FromRenderFrameHost(
++                     function.render_frame_host());
 +             from_pdf && page) {
 +    // A link in a PDF stays in the container of its tab.
 +    navigate_params.orbit_container = orbit::GetStorageForNewTab(

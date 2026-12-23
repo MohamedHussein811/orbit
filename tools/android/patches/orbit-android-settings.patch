@@ -258,10 +258,10 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSe
  import org.chromium.chrome.browser.feature_engagement.TrackerFactory;
  import org.chromium.chrome.browser.flags.ChromeFeatureList;
  import org.chromium.chrome.browser.glic.GlicEnabling;
-@@ -139,6 +143,19 @@
-     public static final String PREF_APPEARANCE = "appearance";
+@@ -140,6 +144,19 @@
      public static final String PREF_DEFAULT_BROWSER = "default_browser";
      public static final String PREF_GLIC = "glic";
+     public static final String PREF_TTC = "ttc";
 +    public static final String PREF_EXTENSIONS = "extensions";
 +    private static final String ORBIT_STARTUP_URL = "chrome://newtab/#customize=startup";
 +    private static final String ORBIT_EXTENSIONS_URL = "chrome://extensions/";
@@ -275,9 +275,9 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/settings/MainSe
 +        PREF_GLIC,
 +        PREF_TTC,
 +    };
-     public static final String PREF_TTC = "ttc";
      public static final String PREF_ON_STARTUP = "on_startup";
      static final String PREF_ACCESSIBILITY = "accessibility";
+     public static final String PREF_CONTENT_SETTINGS = "content_settings";
 @@ -536,9 +553,28 @@
                          return false;
                      });

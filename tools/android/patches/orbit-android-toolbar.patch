@@ -115,7 +115,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/AdaptiveTool
      private CurrentTabPriceTrackingStateSupplier mCurrentTabPriceTrackingStateSupplier;
      private ContextualPageActionController mContextualPageActionController;
      private AdaptiveToolbarButtonController mAdaptiveToolbarButtonController;
-@@ -291,7 +296,34 @@
+@@ -291,7 +296,36 @@
       * which one will be shown first.
       */
      public List<ButtonDataProvider> getButtonDataProviders() {
@@ -131,11 +131,13 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/AdaptiveTool
 +     * {@link #initialize} and before the toolbar takes the list.
 +     */
 +    public void addOrbitShieldsButton(
-+            OneshotSupplier<ChromeAndroidTask> taskSupplier, WindowAndroid windowAndroid) {
-+        if (DeviceFormFactor.isNonMultiDisplayContextOnTablet(mActivity)) return;
++            Activity activity,
++            WindowAndroid windowAndroid,
++            OneshotSupplier<ChromeAndroidTask> taskSupplier) {
++        if (DeviceFormFactor.isNonMultiDisplayContextOnTablet(activity)) return;
 +        OrbitShieldsButton shields =
 +                OrbitShieldsButton.maybeCreate(
-+                        mActivity,
++                        activity,
 +                        windowAndroid,
 +                        taskSupplier,
 +                        mTabModelSelectorSupplier,
@@ -168,7 +170,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordi
                      mToolbarContainer);
 +            if (this instanceof TabbedRootUiCoordinator) {
 +                mAdaptiveToolbarUiCoordinator.addOrbitShieldsButton(
-+                        mChromeAndroidTaskSupplier, mWindowAndroid);
++                        mActivity, mWindowAndroid, mChromeAndroidTaskSupplier);
 +            }
  
              var omniboxActionDelegate =

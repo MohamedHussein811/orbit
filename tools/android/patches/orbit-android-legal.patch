@@ -51,3 +51,12 @@ diff --git a/chrome/browser/feedback/android/java/src/org/chromium/chrome/browse
      }
  
      /**
+@@ -86,7 +85,7 @@
+             if (!trimmed.isEmpty()) homepageHelpContexts.add(trimmed);
+         }
+         String pLinkUrl =
+-                homepageHelpContexts.contains(helpContext) ? null : P_LINK_URL_PREFIX + helpContext;
++                homepageHelpContexts.contains(helpContext) ? null : FALLBACK_SUPPORT_URL;
+         Log.d(TAG, "Help context: %s, p-link URL: %s", helpContext, pLinkUrl);
+         return pLinkUrl;
+     }
