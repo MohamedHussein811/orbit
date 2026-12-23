@@ -9,8 +9,6 @@
 #include <utility>
 
 #include "base/functional/bind.h"
-#include "base/functional/callback_helpers.h"
-#include "base/memory/weak_ptr.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
 #include "chrome/browser/orbit_containers/container_menu.h"
@@ -43,15 +41,6 @@ void CloseTabs(Profile* profile, const std::string& id) {
         }
         return true;
       });
-}
-
-// Files still in use are deleted when the browser starts again.
-void CleanAtNextStart(base::WeakPtr<content::BrowserContext> context) {
-  if (context) {
-    Profile::FromBrowserContext(context.get())
-        ->GetPrefs()
-        ->SetBoolean(prefs::kShouldGarbageCollectStoragePartitions, true);
-  }
 }
 
 }  // namespace
@@ -122,10 +111,10 @@ void OrbitContainersHandler::HandleDelete(const base::ListValue& args) {
   const std::string& id = args[1].GetString();
   if (!id.empty()) {
     CloseTabs(profile_, id);
-    orbit::DeleteContainer(
-        profile_, id,
-        base::BindOnce(&CleanAtNextStart, profile_->GetWeakPtr()),
-        base::DoNothing());
+    // Saved together with the list, so it holds even if the browser closes now.
+    profile_->GetPrefs()->SetBoolean(
+        prefs::kShouldGarbageCollectStoragePartitions, true);
+    orbit::DeleteContainer(profile_, id);
   }
   SendContainers(args[0]);
 }

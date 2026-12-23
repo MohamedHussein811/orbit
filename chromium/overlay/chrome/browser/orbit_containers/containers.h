@@ -10,7 +10,6 @@
 #include <string_view>
 #include <vector>
 
-#include "base/functional/callback_forward.h"
 #include "content/public/browser/storage_partition_config.h"
 #include "third_party/skia/include/core/SkColor.h"
 
@@ -81,11 +80,8 @@ void SaveContainer(content::BrowserContext* context,
                    std::string_view color);
 
 // Forgets the container and deletes its data. Its tabs have to be closed
-// first. `clean_later` runs when some of it has to wait for the next start.
-void DeleteContainer(content::BrowserContext* context,
-                     const std::string& id,
-                     base::OnceClosure clean_later,
-                     base::OnceClosure done);
+// first. Files still in use stay until storage is cleaned at the next start.
+void DeleteContainer(content::BrowserContext* context, const std::string& id);
 
 }  // namespace orbit
 
