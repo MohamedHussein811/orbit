@@ -57,6 +57,7 @@ Chromium Authors". That page's logo and tab icon come from `overlay/components/r
 | `orbit-search-engines.patch` | Orbit's six search engines in every country, Google first and default |
 | `orbit-containers.patch` | Tabs with their own cookies and site data (`chrome/browser/orbit_containers`). `docs/KNOWN_LIMITS.md` lists what they do not cover |
 | `orbit-leftovers.patch` | No feedback or reports to Google, Help opens Orbit's own page, and the remaining Google rows Orbit does not use are gone |
+| `orbit-checks.patch` | Problems that Chromium only reports in Chrome are only reported in Orbit too, instead of closing the browser on Windows and Android |
 
 `ORBIT_RELEASE` holds Orbit's release number, which `apply-fork.py` writes into the version's second part so each release is newer than the last.
 
