@@ -169,7 +169,7 @@ export class SettingsOrbitContainersDialogElement extends CrLitElement {
   protected onAddClick_() {
     const used = this.containers_.map(container => container.color);
     const free = COLORS.find(({color}) => !used.includes(color));
-    this.showForm_({id: '', name: '', color: (free || COLORS[0]!).color});
+    this.showForm_({id: '', name: '', color: free ? free.color : 'blue'});
   }
 
   protected onEditClick_(e: Event) {
