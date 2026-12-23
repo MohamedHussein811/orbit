@@ -70,9 +70,11 @@ else
   native_browser="$PWD/chrome"
   check_flags=(--password-store=basic)
 fi
+screen=(env)
+if [ "$(uname)" = "Linux" ]; then screen=(xvfb-run -a); fi
 passed=true
 for check in check-browser check-containers; do
-  node "$GITHUB_WORKSPACE/tools/chromium/$check.mjs" "$native_browser" "$extension" "${check_flags[@]}" || passed=false
+  "${screen[@]}" node "$GITHUB_WORKSPACE/tools/chromium/$check.mjs" "$native_browser" "$extension" "${check_flags[@]}" || passed=false
 done
 "$passed"
 

@@ -37,8 +37,9 @@ async function settle(ask, wanted, seconds = 20) {
 
 let child;
 let cdp;
-async function start() {
-  const flags = ["--headless", `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, "--no-first-run", "--no-default-browser-check", ...extraFlags];
+/** Orbit reopens the last tabs in normal windows only, so every start after the first has a window. */
+async function start({ window = true } = {}) {
+  const flags = [...(window ? [] : ["--headless"]), `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, "--no-first-run", "--no-default-browser-check", ...extraFlags];
   child = spawn(browser, flags, { stdio: "ignore" });
   cdp = await Cdp.connect(port, 90000);
 }
@@ -124,7 +125,7 @@ async function click(page, id, button = "left") {
 }
 
 try {
-  await start();
+  await start({ window: false });
   await settle(async () => (await cdp.targets()).some((target) => target.url.startsWith(`chrome-extension://${extensionId}/`)), true, 150);
   await settings.open();
   expect("none at first", await settings.ask("orbitGetContainers"), []);
