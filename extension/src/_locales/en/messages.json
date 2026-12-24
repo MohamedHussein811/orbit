@@ -321,7 +321,7 @@
     "message": "Standard"
   },
   "fpStandardDetail": {
-    "message": "Canvas, audio and graphics readings differ from site to site. Hardware details are rounded. This is the least likely to affect how sites work."
+    "message": "Canvas, audio and graphics readings differ from site to site. Hardware details are rounded. Sites see only your first language. This is the least likely to affect how sites work."
   },
   "fpStrict": {
     "message": "Strict"
@@ -398,6 +398,9 @@
   "sitesOffTitle": {
     "message": "Sites with Shields off"
   },
+  "sitesOffPrivate": {
+    "message": "private windows, until they close"
+  },
   "turnShieldsOn": {
     "message": "Turn Shields on"
   },
@@ -435,7 +438,7 @@
     "message": "Orbit updates"
   },
   "updatesDetail": {
-    "message": "Once a day Orbit asks its release page on GitHub for the newest version number, and tells you on the new tab page when a newer Orbit is out. The request carries nothing about you or your browsing. On Windows and Linux, Orbit also installs new versions by itself; on Windows, its setup has a choice to turn that off."
+    "message": "Once a day Orbit asks its release page on GitHub for the newest version number, and tells you on the new tab page when a newer Orbit is out. The request carries nothing about you or your browsing. On Windows, macOS and Linux, Orbit also installs new versions by itself; on Windows, its setup has a choice to turn that off."
   },
   "updatesCheck": {
     "message": "Tell me when a new version is out"
@@ -955,5 +958,464 @@
   },
   "widgetOff": {
     "message": "Off"
+  },
+  "ampTitle": {
+    "message": "AMP pages"
+  },
+  "ampDetail": {
+    "message": "AMP pages are copies of articles that Google and others serve in place of the publisher's own page. They let one company see what you read across many sites."
+  },
+  "ampLeave": {
+    "message": "Open the publisher's page instead"
+  },
+  "countTitle": {
+    "message": "Shields button"
+  },
+  "countShow": {
+    "message": "Show the number of blocked items on the Shields button"
+  },
+  "directTitle": {
+    "message": "Tracking links"
+  },
+  "directDetail": {
+    "message": "Some links go through a tracker that records the click and then sends you on. Orbit reads the page's address from the link and opens it, so the tracker is never contacted. To copy a link without its tracking parts yourself, pick \"Copy clean link\" in the link's menu."
+  },
+  "directOpen": {
+    "message": "Skip known trackers in links"
+  },
+  "recallTitle": {
+    "message": "Microsoft Recall"
+  },
+  "recallDetail": {
+    "message": "On some PCs, Windows can save pictures of your screen every few seconds so you can search them later. Orbit tells Windows that its tabs are private, so Recall leaves them out. Screenshots you take still work. Windows also stops learning from what you type on websites. A change applies to new tabs."
+  },
+  "recallBlock": {
+    "message": "Keep Orbit out of Recall"
+  },
+  "forgetOnClose": {
+    "message": "Forget this site when I close it"
+  },
+  "forgetNow": {
+    "message": "Forget this site now"
+  },
+  "forgetOnCloseNote": {
+    "message": "When its last tab closes, Orbit clears this site's cookies and data. You will need to sign in again."
+  },
+  "forgetDone": {
+    "message": "This site's cookies and data are cleared."
+  },
+  "forgetFailed": {
+    "message": "That did not work. Try again."
+  },
+  "forgetTitle": {
+    "message": "Sites Orbit forgets"
+  },
+  "forgetDetail": {
+    "message": "When the last tab of one of these sites closes, Orbit clears its cookies, stored data and cached files. Cookies go for the whole site: forgetting mail.example.com also signs you out of example.com. Add a site from the Shields button while you are on it."
+  },
+  "forgetNone": {
+    "message": "No sites yet."
+  },
+  "forgetStop": {
+    "message": "Stop forgetting"
+  },
+  "cleanCopied": {
+    "message": "Clean links when a site's Copy button copies them"
+  },
+  "optionalTitle": {
+    "message": "More to hide"
+  },
+  "optionalDetail": {
+    "message": "Extra lists for things that are not ads or trackers. All are off until you choose them. If a site stops working with one of them, turn Shields off for that site."
+  },
+  "optionalCookies": {
+    "message": "Cookie notices"
+  },
+  "optionalCookiesDetail": {
+    "message": "Hides the notice without answering it. Some sites wait for an answer before they work."
+  },
+  "optionalNewsletters": {
+    "message": "Newsletter sign-up boxes"
+  },
+  "optionalAnnoyances": {
+    "message": "Pop-ups and banners"
+  },
+  "optionalAnnoyancesDetail": {
+    "message": "App download banners, requests to turn on notifications and other interruptions."
+  },
+  "optionalSocial": {
+    "message": "Social media buttons and widgets"
+  },
+  "optionalChat": {
+    "message": "Chat boxes"
+  },
+  "optionalAi": {
+    "message": "AI suggestions"
+  },
+  "optionalAiDetail": {
+    "message": "AI answers and assistants that sites and search engines add to their pages."
+  },
+  "optionalShorts": {
+    "message": "YouTube Shorts"
+  },
+  "optionalParams": {
+    "message": "More tracking parts of addresses"
+  },
+  "optionalParamsDetail": {
+    "message": "Removes many more tracking parameters from the addresses you open."
+  },
+  "socialTitle": {
+    "message": "Social media on other sites"
+  },
+  "socialDetail": {
+    "message": "Sign-in buttons and embedded posts tell these networks which pages you visit. Blocking them can stop you from signing in to a site with that account. The networks' own sites are not affected."
+  },
+  "socialFacebook": {
+    "message": "Block Facebook buttons and embedded posts"
+  },
+  "socialX": {
+    "message": "Block embedded posts from X"
+  },
+  "socialLinkedin": {
+    "message": "Block LinkedIn buttons and embedded posts"
+  },
+  "privateTitle": {
+    "message": "Private windows"
+  },
+  "privateDetail": {
+    "message": "Choices for private windows only. If one is open while you choose a search engine, close all private windows for it to start."
+  },
+  "privateSearchLabel": {
+    "message": "Search engine"
+  },
+  "privateSearchSame": {
+    "message": "Same as other windows"
+  },
+  "privateAutofillLabel": {
+    "message": "Offer saved passwords, addresses and cards"
+  },
+  "siteOptions": {
+    "message": "Options for this site"
+  },
+  "optionScripts": {
+    "message": "Block scripts"
+  },
+  "optionFingerprinting": {
+    "message": "Fingerprinting"
+  },
+  "optionCookies": {
+    "message": "Cookies"
+  },
+  "sameAsEverywhere": {
+    "message": "Default ($1)"
+  },
+  "cookiesDefault": {
+    "message": "Other sites' blocked"
+  },
+  "cookiesAllow": {
+    "message": "All allowed"
+  },
+  "cookiesBlock": {
+    "message": "All blocked"
+  },
+  "optionsFailed": {
+    "message": "The change could not be saved. Try again."
+  },
+  "ownOptionsTitle": {
+    "message": "Sites with their own options"
+  },
+  "ownOptionsNone": {
+    "message": "No site has options of its own. Set them from the Shields button while you are on the site."
+  },
+  "ownOptionsReset": {
+    "message": "Reset"
+  },
+  "scriptsBlocked": {
+    "message": "Scripts blocked"
+  },
+  "fingerprintingIs": {
+    "message": "Fingerprinting: $1"
+  },
+  "reportSite": {
+    "message": "Report a broken site"
+  },
+  "pickElement": {
+    "message": "Hide an element on this page"
+  },
+  "pickHint": {
+    "message": "Choose what to hide on this page."
+  },
+  "pickOne": {
+    "message": "1 element will be hidden."
+  },
+  "pickMany": {
+    "message": "$1 elements will be hidden."
+  },
+  "pickLarger": {
+    "message": "Larger"
+  },
+  "pickSmaller": {
+    "message": "Smaller"
+  },
+  "pickSimilar": {
+    "message": "Similar ones too"
+  },
+  "pickHide": {
+    "message": "Hide"
+  },
+  "showHidden": {
+    "message": "Show hidden elements again ($1)"
+  },
+  "hiddenTitle": {
+    "message": "Hidden elements"
+  },
+  "hiddenNone": {
+    "message": "Nothing is hidden. Choose \"Hide an element on this page\" from the Shields button while you are on a site."
+  },
+  "hiddenPrivate": {
+    "message": "Hide them in private windows too"
+  },
+  "hiddenShow": {
+    "message": "Show again"
+  },
+  "cookiesAre": {
+    "message": "Cookies: $1"
+  },
+  "listedTitle": {
+    "message": "Page on a blocking list"
+  },
+  "listedExplain": {
+    "message": "This address is on a public list of advertising and tracking sites. It may only pass you on to another page. You can go back, or continue if you trust it."
+  },
+  "warnTracking": {
+    "message": "Warn before opening a known tracking site"
+  },
+  "recapOpen": {
+    "message": "See the recap"
+  },
+  "recapTitle": {
+    "message": "What Shields blocked"
+  },
+  "recapDetail": {
+    "message": "Orbit keeps one total for each day on this device. It never keeps which sites or addresses the blocks came from."
+  },
+  "recapSince": {
+    "message": "blocked since $1"
+  },
+  "recapPerDay": {
+    "message": "About $1 a day."
+  },
+  "recapBusiest": {
+    "message": "Busiest day: $1, with $2."
+  },
+  "customTitle": {
+    "message": "Your own filters"
+  },
+  "customDetail": {
+    "message": "Written the way ad blockers such as uBlock Origin and Adblock Plus write them. Your filters work beside Orbit's own lists, in private windows too."
+  },
+  "customOwn": {
+    "message": "Filters, one on each line"
+  },
+  "customUnsupported": {
+    "message": "Not in use, because the browser has no way to apply them: $1"
+  },
+  "customLists": {
+    "message": "Filter lists by address"
+  },
+  "customListsDetail": {
+    "message": "Orbit downloads each list from its own address and checks it for changes every few days. A list decides what is blocked and hidden on every site, so add only lists you trust."
+  },
+  "customAddress": {
+    "message": "Address of a filter list"
+  },
+  "customAdd": {
+    "message": "Add list"
+  },
+  "customUpdate": {
+    "message": "Update now"
+  },
+  "customRemove": {
+    "message": "Remove"
+  },
+  "customFilters": {
+    "message": "$1 filters"
+  },
+  "customUpdated": {
+    "message": "updated $1"
+  },
+  "customFailed": {
+    "message": "last update failed, using this copy"
+  },
+  "customOver": {
+    "message": "Left out, because the browser has no room for them or cannot apply them: $1"
+  },
+  "customWorking": {
+    "message": "Applying…"
+  },
+  "customErrorAddress": {
+    "message": "That is not a secure web address. It must start with https://"
+  },
+  "customErrorKnown": {
+    "message": "This list is already here."
+  },
+  "customErrorFetch": {
+    "message": "The list could not be downloaded."
+  },
+  "customErrorFormat": {
+    "message": "There are no filters at that address."
+  },
+  "customErrorSize": {
+    "message": "That is too large."
+  },
+  "customErrorOther": {
+    "message": "The browser did not accept these filters. Nothing was changed."
+  },
+  "shieldsName": {
+    "message": "Shields"
+  },
+  "shieldsStateOn": {
+    "message": "On, $1 blocked on this page"
+  },
+  "shieldsStateOff": {
+    "message": "Off on this site"
+  },
+  "workspacesTitle": {
+    "message": "Workspaces"
+  },
+  "workspacesIntro": {
+    "message": "Save the windows and tabs you have open, and open them again later. They stay on this device."
+  },
+  "workspacesEmpty": {
+    "message": "No saved workspaces yet."
+  },
+  "workspaceName": {
+    "message": "Name"
+  },
+  "workspaceSave": {
+    "message": "Save open windows"
+  },
+  "workspaceOpenNow": {
+    "message": "Open now: $1"
+  },
+  "workspaceNothing": {
+    "message": "There are no open pages to save."
+  },
+  "workspaceSize": {
+    "message": "Windows: $1. Tabs: $2."
+  },
+  "workspaceSaved": {
+    "message": "Saved on $1."
+  },
+  "workspaceSavedNow": {
+    "message": "Saved “$1”."
+  },
+  "workspaceOpen": {
+    "message": "Open"
+  },
+  "workspaceSwitch": {
+    "message": "Open and close other windows"
+  },
+  "workspaceReplace": {
+    "message": "Replace with open windows"
+  },
+  "workspaceReplaced": {
+    "message": "“$1” now holds the open windows."
+  },
+  "workspaceRename": {
+    "message": "Rename"
+  },
+  "workspaceDelete": {
+    "message": "Delete"
+  },
+  "workspaceDeleted": {
+    "message": "Deleted “$1”."
+  },
+  "workspaceTabs": {
+    "message": "Show tabs"
+  },
+  "workspaceOpening": {
+    "message": "Opening…"
+  },
+  "workspaceOpened": {
+    "message": "Opened “$1”."
+  },
+  "workspaceRefused": {
+    "message": "Opened. Pages the browser cannot open again: $1."
+  },
+  "workspaceFailed": {
+    "message": "This workspace did not open."
+  },
+  "undo": {
+    "message": "Undo"
+  },
+  "archiveTitle": {
+    "message": "Missing pages"
+  },
+  "archiveDetail": {
+    "message": "When a page no longer exists, Orbit offers to look for a saved copy in the Internet Archive’s Wayback Machine. Nothing is sent until you ask for the copy."
+  },
+  "archiveOffer": {
+    "message": "Offer a saved copy"
+  },
+  "archiveCard": {
+    "message": "This page is missing"
+  },
+  "archiveCardDetail": {
+    "message": "The Wayback Machine may have a saved copy. Looking for it sends this page’s address to archive.org."
+  },
+  "archiveLook": {
+    "message": "Look for a copy"
+  },
+  "archiveClose": {
+    "message": "No, thanks"
+  },
+  "archiveNever": {
+    "message": "Do not offer this again"
+  },
+  "readerView": {
+    "message": "Reader view"
+  },
+  "readerNone": {
+    "message": "No article was found on this page."
+  },
+  "readerClose": {
+    "message": "Close reader view"
+  },
+  "readerLook": {
+    "message": "Text and colors"
+  },
+  "readerTime": {
+    "message": "$1 min read"
+  },
+  "readerSmaller": {
+    "message": "Smaller text"
+  },
+  "readerLarger": {
+    "message": "Larger text"
+  },
+  "readerAuto": {
+    "message": "Automatic"
+  },
+  "readerLight": {
+    "message": "Light"
+  },
+  "readerSepia": {
+    "message": "Sepia"
+  },
+  "readerDark": {
+    "message": "Dark"
+  },
+  "readerSans": {
+    "message": "Sans serif"
+  },
+  "readerSerif": {
+    "message": "Serif"
+  },
+  "readerAlways": {
+    "message": "Open every article in reader view"
+  },
+  "readerNotHere": {
+    "message": "Not on $1"
   }
 }

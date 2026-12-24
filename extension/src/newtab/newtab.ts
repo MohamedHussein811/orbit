@@ -7,6 +7,7 @@ import {
   COLOR_IDS,
   COLORS,
   ENGINE_KEYWORDS,
+  ENGINE_NAMES,
   engineForKeyword,
   defaultSettings,
   resolveTheme,
@@ -23,7 +24,7 @@ import {
 import { currentItem, DEFAULT_ITEM, GALLERY_CATEGORIES, itemsIn, mediaTypeOf, playsVideo, sanitizeGallery, thumbnailOf, type Gallery, type GalleryCategory, type GalleryItem, type GalleryMotion } from "../shared/gallery.ts";
 import { h, icon, iconButton } from "./dom.ts";
 import { loadCustomMedia, loadGalleryMedia, MAX_MEDIA_BYTES, MEDIA_TYPES, removeCustomMedia, saveCustomMedia, saveGalleryMedia, type GallerySlot } from "./media-store.ts";
-import { ENGINE_NAMES, mountBookmarks, mountNotes, mountSearch, mountStats, mountWeather, type WidgetContext } from "./widgets.ts";
+import { mountBookmarks, mountNotes, mountSearch, mountStats, mountWeather, type WidgetContext } from "./widgets.ts";
 import { installContextMenu } from "./context-menu.ts";
 import { isNewer, runningVersion, sanitizeRelease } from "../shared/updates.ts";
 import { browserEngine, browserStartup, canSetBrowserEngine, setBrowserEngine, setBrowserStartup, startupUrl, type StartupMode, type StartupSettings } from "../shared/search.ts";
@@ -1133,8 +1134,9 @@ async function main(): Promise<void> {
   });
 }
 
-// A quiet note in the corner when a newer Orbit is out. The background check stores it. Windows
-// updates itself, so the note opens the About page, which checks, installs and offers to relaunch.
+// A quiet note in the corner when a newer Orbit is out. The background check stores it. Windows and
+// macOS copies update themselves, so the note opens the About page, which checks, installs and
+// offers to relaunch.
 async function showUpdate(): Promise<void> {
   const { update } = await chrome.storage.local.get("update");
   const release = sanitizeRelease(update);
@@ -1142,8 +1144,8 @@ async function showUpdate(): Promise<void> {
   if (!release || !isNewer(release, await runningVersion())) return;
   const label = t("updateAvailable", release.tag.slice(1));
   const parts = [h("span", { class: "update-dot", "aria-hidden": "true" }), h("span", {}, label)];
-  const selfUpdates = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform === "Windows";
-  const chip = selfUpdates
+  const system = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? "";
+  const chip = system === "Windows" || system === "macOS"
     ? h("a", { class: "update-chip", href: "chrome://settings/help", onclick: (event: Event) => {
         event.preventDefault();
         void chrome.tabs.update({ url: "chrome://settings/help" });

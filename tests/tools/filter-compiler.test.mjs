@@ -1,8 +1,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALLOW_ID_BASE, compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compilePopups, compileScriptlets, cosmeticShard, isPortableRegex, parseFilter, scriptletArgs } from "../../tools/filter-compiler.mjs";
-import { preprocess } from "../../tools/filters.mjs";
+import { ALLOW_ID_BASE, compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compilePages, compileParams, compilePopups, compileScriptlets, cosmeticShard, isPortableRegex, parseFilter, preprocess, scriptletArgs } from "../../extension/src/shared/filter-compiler.mjs";
 
 const one = (line) => {
   const { rules } = compileFilters([line]);
@@ -54,7 +53,7 @@ test("options map to conditions", () => {
 
 test("negated types become excluded types", () => {
   const rule = one("||x.example/y$~script,~image");
-  assert.deepEqual(rule.condition.excludedResourceTypes, ["image", "script"]);
+  assert.deepEqual(rule.condition.excludedResourceTypes, ["image", "main_frame", "script"]);
   assert.equal(rule.condition.resourceTypes, undefined);
 });
 
@@ -71,10 +70,20 @@ test("a document exception allows the whole page", () => {
   assert.deepEqual(rule.condition.resourceTypes, ["main_frame", "sub_frame"]);
 });
 
-test("$all also blocks page loads", () => {
-  const rule = one("||malware.example^$all");
-  assert.ok(rule.condition.resourceTypes.includes("main_frame"));
-  assert.ok(rule.condition.resourceTypes.includes("script"));
+test("$all sends page loads to the warning page and blocks the rest", () => {
+  const { rules } = compileFilters(["||malware.example^$all"]);
+  const [page, rest] = [rules.find((rule) => rule.action.type === "redirect"), rules.find((rule) => rule.action.type === "block")];
+  assert.equal(rules.length, 2);
+  assert.deepEqual(page.condition.resourceTypes, ["main_frame"]);
+  assert.equal(page.action.redirect.extensionPath, "/blocked/blocked.html?listed");
+  assert.equal(page.priority, rest.priority);
+  assert.ok(rest.condition.resourceTypes.includes("script") && !rest.condition.resourceTypes.includes("main_frame"));
+});
+
+test("plain host filters give the pages to warn about", () => {
+  const { rules, stats } = compilePages(["||track.example^\n||a.example^$third-party\n||b.example/path\n||track.example^\n@@||c.example^\n||pixel.example^"]);
+  assert.equal(stats.hosts, 2);
+  assert.deepEqual(rules[0].condition, { requestDomains: ["pixel.example", "track.example"], resourceTypes: ["main_frame"] });
 });
 
 test("$document on a block rule blocks the page", () => {
@@ -326,4 +335,93 @@ test(":style() restyles on its sites, :remove() hides, unsafe styles are refused
   assert.deepEqual(entry.hide, [".wall"]);
   assert.equal(stats.style, 1);
   assert.equal(stats.skipped, 2);
+});
+
+const param = (line) => {
+  const { rules } = compileParams([line]);
+  assert.equal(rules.length, 1, line);
+  return rules[0];
+};
+
+test("a filter of options only keeps its options", () => {
+  assert.equal(parseFilter("$third-party,xmlhttprequest,domain=a.example").pattern, "");
+  const rule = one("$third-party,xmlhttprequest,domain=a.example");
+  assert.equal(rule.condition.urlFilter, undefined);
+  assert.deepEqual(rule.condition.initiatorDomains, ["a.example"]);
+  assert.deepEqual(rule.condition.resourceTypes, ["xmlhttprequest"]);
+  assert.deepEqual(compileFilters(["$doc,ipaddress=1.2.3.4"]).stats.skipped, { option: 1 });
+  assert.deepEqual(compileFilters(["$script"]).stats.skipped, { "too-broad": 1 });
+});
+
+test("removeparam filters leave the block rules to the parameter rules", () => {
+  const { rules, stats } = compileFilters(["$removeparam=gclid", "||a.example^$removeparam=ref"]);
+  assert.deepEqual(rules, []);
+  assert.equal(stats.skipped.removeparam, 2);
+});
+
+test("a named parameter is removed from addresses that carry it", () => {
+  const rule = param("$removeparam=gclid");
+  assert.deepEqual(rule.action, { type: "redirect", redirect: { transform: { queryTransform: { removeParams: ["gclid"] } } } });
+  assert.equal(rule.condition.urlFilter, "^gclid=");
+  assert.deepEqual(rule.condition.resourceTypes, ["image", "main_frame", "sub_frame", "xmlhttprequest"]);
+  assert.ok(rule.priority < one("||tracker.example^").priority);
+  assert.deepEqual(param("$doc,removeparam=fbclid").condition.resourceTypes, ["main_frame"]);
+  assert.equal(param("$queryprune=old").condition.urlFilter, "^old=");
+});
+
+test("a site's parameter filter is limited to the site and to addresses with the parameter", () => {
+  assert.equal(param("||a.example^$removeparam=ref").condition.urlFilter, "||a.example^*^ref=");
+  assert.equal(param("||a.example/?ref=$removeparam=ref").condition.urlFilter, "||a.example/?ref=");
+});
+
+test("removeparam without a name clears the query of the site's addresses", () => {
+  const rule = param("||a.example^$removeparam");
+  assert.deepEqual(rule.action.redirect, { transform: { query: "" } });
+  assert.equal(rule.condition.urlFilter, "||a.example^");
+  assert.deepEqual(compileParams(["$removeparam,domain=a.example"]).rules.map((r) => r.condition.requestDomains ?? r.condition.initiatorDomains), [["a.example"], ["a.example"]]);
+  assert.deepEqual(compileParams(["$removeparam"]).rules, []);
+});
+
+test("parameter filters with no exact equivalent are dropped", () => {
+  assert.deepEqual(compileParams(["$removeparam=/^utm_/", "$removeparam=~keep", "||a.example^$removeparam=/x/"]).rules, []);
+});
+
+test("a parameter exception is an allow rule that outranks only parameter rules", () => {
+  const rule = param("@@||archive.example^$removeparam");
+  assert.deepEqual(rule.action, { type: "allow" });
+  assert.ok(rule.id >= ALLOW_ID_BASE);
+  assert.equal(rule.priority, param("$removeparam=gclid").priority);
+  assert.ok(rule.priority < one("||tracker.example^").priority);
+});
+
+test("badfilter turns a parameter filter off", () => {
+  assert.deepEqual(compileParams(["$removeparam=gclid", "$removeparam=gclid,badfilter"]).rules, []);
+});
+
+test("an options-only hiding exception names its sites", () => {
+  assert.deepEqual(compileHidingExceptions(["@@$generichide,domain=a.example|b.example"]).generic, ["a.example", "b.example"]);
+});
+
+test("a filter covers whole pages only when it names them", () => {
+  const [ads] = compileFilters(["://ads.$~image,~xmlhttprequest,domain=~ads.example.com"]).rules;
+  assert.deepEqual(ads.condition.excludedResourceTypes, ["image", "main_frame", "xmlhttprequest"]);
+  assert.equal(ads.condition.excludedRequestDomains, undefined);
+  const [page] = compileFilters(["||bad.example^$document"]).rules;
+  assert.deepEqual(page.condition.resourceTypes, ["main_frame"]);
+});
+
+test("a page filter spares the sites it leaves out", () => {
+  const [rule] = compileFilters(["||gift*.example^$all,domain=~gift.example"]).rules;
+  assert.ok(rule.condition.resourceTypes.includes("main_frame"));
+  assert.deepEqual(rule.condition.excludedRequestDomains, ["gift.example"]);
+  assert.deepEqual(rule.condition.excludedInitiatorDomains, ["gift.example"]);
+});
+
+test("a parameter filter for a site cleans the site's own addresses", () => {
+  const { rules } = compileParams(["$removeparam=si,domain=video.example"]);
+  assert.deepEqual(rules.map((rule) => [rule.condition.resourceTypes, rule.condition.requestDomains, rule.condition.initiatorDomains]), [
+    [["main_frame"], ["video.example"], undefined],
+    [["image", "sub_frame", "xmlhttprequest"], undefined, ["video.example"]],
+  ]);
+  assert.equal(compileParams(["||cdn.example^$removeparam=x,domain=video.example"]).rules.length, 1);
 });

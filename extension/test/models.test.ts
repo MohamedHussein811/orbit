@@ -1,12 +1,18 @@
+import { hidesFor, isSelector, sanitizeHides, withHide, withoutHides } from "../src/shared/hides.ts";
+import { NO_OPTIONS, optionsFor, privateRules, regularRules, sanitizeSiteOptions, sitesByLevel, withOptions } from "../src/shared/site-options.ts";
+import { reportUrl } from "../src/shared/report.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultLayout, moveWidget, sanitizeLayout, updateWidget } from "../src/shared/layout.ts";
 import { currentItem, DEFAULT_ITEM, itemsIn, mediaTypeOf, NASA_BLACK_HOLE, playsVideo, sanitizeGallery, thumbnailOf } from "../src/shared/gallery.ts";
 import { createNote, dropEmptyNotes, noteSummary, patchNote, sanitizeNotes, sortNotes, upsertNote } from "../src/shared/notes.ts";
+import { AMP_RETURN_MS, AmpExits, publisherPage } from "../src/shared/amp.ts";
+import { closedSites, forgetName, forgottenSite, originsOf, sanitizeOrigins } from "../src/shared/forget.ts";
 import { excludeMatches, historyCutoff, removalOptions, sanitizePrivacy } from "../src/shared/privacy.ts";
 import { engineForKeyword, resolveTheme, sanitizeSettings, searchUrl } from "../src/shared/settings.ts";
 import { addBlockedHost, allowRule, ALLOW_ID_BASE, blockedList, categoryOfMatch, cosmeticCss, cosmeticShard, emptyBlockedHosts, hostSuffixes, MAX_BLOCKED_HOSTS, normalizeHosts, siteOf } from "../src/shared/shields.ts";
-import { addCount, dayKey, emptyStats, pruneStats, sanitizeStats, summarize } from "../src/shared/stats.ts";
+import { compileCustom, fitRules, isDue, listAddress, listHeader, normalizeList, sanitizeCustom, unsupportedFilters } from "../src/shared/custom-filters.ts";
+import { addCount, dayKey, emptyStats, pruneStats, recap, sanitizeStats, summarize } from "../src/shared/stats.ts";
 import { forecastUrl, geocodeUrl, weatherConditionKey, isFresh, parseForecast, parsePlaces, roundCoordinate, WEATHER_CACHE_MS } from "../src/shared/weather.ts";
 
 const NOW = new Date(2026, 10, 9, 12).getTime();
@@ -139,6 +145,10 @@ test("privacy settings fall back to the protective default", () => {
   assert.equal(settings.fingerprinting, "standard");
   assert.equal(settings.webrtc, "default_public_interface_only");
   assert.deepEqual(settings.clearOnStart, ["cookies"]);
+  assert.equal(settings.privateSearch, "default");
+  assert.equal(settings.privateAutofill, true);
+  assert.equal(sanitizePrivacy({ privateSearch: "duckduckgo" }).privateSearch, "duckduckgo");
+  assert.equal(sanitizePrivacy({ privateSearch: "nope" }).privateSearch, "default");
   assert.equal(settings.historyDays, 0);
   assert.equal(sanitizePrivacy({ fingerprinting: "off" }).fingerprinting, "off");
 });
@@ -168,7 +178,7 @@ test("site hiding rules cover subdomains, and never a bare top-level domain", ()
 });
 
 test("the extension and the rule compiler pick the same shard", async () => {
-  const compiler = await import(String(new URL("../../tools/filter-compiler.mjs", import.meta.url)));
+  const compiler = await import(String(new URL("../src/shared/filter-compiler.mjs", import.meta.url)));
   for (const host of ["example.com", "news.example.org", "xn--e1afmkfd.xn--p1ai", "a.b.c.d"]) {
     assert.equal(cosmeticShard(host), compiler.cosmeticShard(host));
   }
@@ -328,4 +338,129 @@ test("gallery videos keep a valid play range and drop a bad one", () => {
     assert.equal(dropped.start, undefined);
   }
   assert.equal(thumbnailOf(kept), "https://cdn.pixabay.com/video/2022/11/22/1-774507949_tiny.jpg");
+});
+
+test("an AMP copy leads to the page its publisher names", () => {
+  assert.equal(publisherPage("https://amp.site.test/a#x", "https://www.site.test/a#top"), "https://www.site.test/a");
+  assert.equal(publisherPage("https://www.site.test/a/amp", "/a"), "https://www.site.test/a");
+  assert.equal(publisherPage("https://www.site.test/a?amp=1", "https://www.site.test/a"), "https://www.site.test/a");
+  assert.equal(publisherPage("https://www.site.test/a#x", "https://www.site.test/a"), null);
+  assert.equal(publisherPage("https://www.site.test/a", "https://www.site.test/a"), null);
+  for (const bad of [null, "", "javascript:alert(1)", "data:text/html,x", "https://user:pass@site.test/", "https://"]) assert.equal(publisherPage("https://amp.site.test/", bad), null);
+});
+
+test("a tab sent straight back to the AMP copy stays there", () => {
+  const exits = new AmpExits();
+  assert.equal(exits.allow(1, "https://site.test/a", NOW), true);
+  assert.equal(exits.allow(2, "https://site.test/a", NOW), true);
+  assert.equal(exits.allow(1, "https://site.test/a", NOW + 1000), false);
+  assert.equal(exits.allow(1, "https://site.test/b", NOW + 2000), true);
+  assert.equal(exits.allow(1, "https://site.test/b", NOW + 2000 + AMP_RETURN_MS + 1), true);
+});
+
+test("a site to forget covers its subdomains and nothing else", () => {
+  assert.equal(forgetName("www.shop.test"), "shop.test");
+  assert.equal(forgetName("www.test"), "www.test");
+  assert.equal(forgottenSite("a.b.shop.test", ["shop.test"]), "shop.test");
+  assert.equal(forgottenSite("myshop.test", ["shop.test"]), null);
+  assert.equal(forgottenSite("localhost", ["localhost"]), "localhost");
+  assert.equal(forgottenSite("", ["shop.test"]), null);
+});
+
+test("a site is forgotten only when no other tab has it", () => {
+  assert.deepEqual(closedSites(["a.test", "b.test"], [["b.test"], []]), ["a.test"]);
+  assert.deepEqual(closedSites([], [["b.test"]]), []);
+});
+
+test("the addresses to clear include the ones seen", () => {
+  assert.deepEqual(originsOf("a.test", ["https://m.a.test:8443", "https://a.test"]), ["https://m.a.test:8443", "https://a.test", "http://a.test", "https://www.a.test", "http://www.a.test"]);
+  assert.deepEqual(sanitizeOrigins({ "a.test": ["https://a.test", "javascript:x", 5], "bad/": ["https://b.test"], "c.test": "x" }), { "a.test": ["https://a.test"] });
+  assert.deepEqual(sanitizeOrigins(null), {});
+});
+
+test("options of one site cover its subdomains and end with Shields", () => {
+  const map = sanitizeSiteOptions({ "a.example": { blockScripts: true, cookies: "nope" }, "bad host": { blockScripts: true } });
+  assert.deepEqual(map, { "a.example": { ...NO_OPTIONS, blockScripts: true } });
+  assert.equal(optionsFor("www.a.example", map).blockScripts, true);
+  assert.equal(optionsFor("b.example", map).blockScripts, false);
+  assert.deepEqual(withOptions(map, "www.a.example", NO_OPTIONS), {});
+  assert.deepEqual(Object.keys(withOptions({}, "c.example", { ...NO_OPTIONS, cookies: "allow" })), ["c.example"]);
+  assert.deepEqual(regularRules(map, []), [{ type: "javascript", primaryPattern: "*://*.a.example/*", setting: "block" }]);
+  assert.deepEqual(regularRules(map, ["a.example"]), []);
+  assert.deepEqual(sitesByLevel({ "a.example": { ...NO_OPTIONS, fingerprinting: "strict" } }), { off: [], standard: [], strict: ["a.example"] });
+});
+
+test("private windows start from the site options of normal windows", () => {
+  const blocked = { "a.example": { ...NO_OPTIONS, blockScripts: true, cookies: "block" as const } };
+  assert.deepEqual(privateRules(blocked, [], {}, []), []);
+  assert.deepEqual(privateRules(blocked, [], { "a.example": NO_OPTIONS }, []).map((r) => [r.type, r.setting]), [["javascript", "allow"], ["cookies", "allow"]]);
+  assert.deepEqual(privateRules(blocked, [], {}, ["a.example"]).map((r) => r.setting), ["allow", "allow"]);
+  const open = { "a.example": { ...NO_OPTIONS, cookies: "allow" as const } };
+  assert.deepEqual(regularRules(open, []), [{ type: "cookies", primaryPattern: "<all_urls>", secondaryPattern: "*://*.a.example/*", setting: "allow" }]);
+  assert.deepEqual(privateRules(open, [], { "a.example": NO_OPTIONS }, []), [{ type: "cookies", primaryPattern: "<all_urls>", secondaryPattern: "*://*.a.example/*", setting: "block" }]);
+});
+
+test("a site report names the site and never the page", () => {
+  const url = new URL(reportUrl({ host: "a.example", version: "1.0.11", os: "win", shieldsOn: true, options: NO_OPTIONS, extras: ["cookies"] }));
+  assert.equal(url.origin + url.pathname, "https://github.com/MohamedHussein811/orbit/issues/new");
+  assert.equal(url.searchParams.get("title"), "Broken site: a.example");
+  assert.match(url.searchParams.get("body")!, /Orbit: 1\.0\.11 \(win\)\nShields: on\nScripts: allowed/);
+});
+
+test("picked elements belong to a site and its subdomains", () => {
+  const map = withHide(withHide({}, "www.a.example", "#ad"), "m.a.example", ".box > p");
+  assert.deepEqual(map, { "a.example": ["#ad"], "m.a.example": [".box > p"] });
+  assert.deepEqual(hidesFor("m.a.example", map), [".box > p", "#ad"]);
+  assert.deepEqual(withHide(map, "a.example", "#ad"), map);
+  assert.deepEqual(withoutHides(map, "a.example", "#ad"), { "m.a.example": [".box > p"] });
+  assert.deepEqual(withoutHides(map, "m.a.example"), {});
+  assert.deepEqual([isSelector("a{}"), isSelector("x /* y"), isSelector(""), isSelector('[title="a"]')], [false, false, false, true]);
+  assert.deepEqual(sanitizeHides({ "a.example": ["p", 3, "p", "}"], "b c": ["p"], "c.example": "p" }), { "a.example": ["p"] });
+});
+
+test("the recap adds up everything since counting began", () => {
+  const now = new Date(2026, 11, 22, 12).getTime();
+  const stats = sanitizeStats({ since: now - 10 * 86_400_000, days: { "2026-12-20": { ads: 30, trackers: 10 }, "2026-12-22": { ads: 5 }, "2026-11-30": { threats: 5 } }, archived: { ads: 50 } });
+  const { total, counts, perDay, busiest, months } = recap(stats, now);
+  assert.deepEqual([total, counts, perDay], [100, { ads: 85, trackers: 10, threats: 5 }, 10]);
+  assert.deepEqual(busiest, { day: "2026-12-20", total: 40 });
+  assert.deepEqual(months, [{ month: "2026-12", total: 45 }, { month: "2026-11", total: 5 }]);
+  assert.deepEqual([recap(emptyStats(now), now).busiest, recap(emptyStats(now), now).perDay], [null, 0]);
+});
+
+test("custom filters: hosts files and bare names block hosts, comments and local names go", () => {
+  assert.equal(normalizeList("# hosts\n0.0.0.0 ads.example # x\n127.0.0.1 localhost\nTrack.Example\n##.ad\n||a.example^\n!#if env_firefox\nno\n!#endif"), "||ads.example^\n||track.example^\n##.ad\n||a.example^");
+  assert.deepEqual(listHeader("[Adblock Plus 2.0]\n! Title: My list\n! Expires: 12 hours\n||x.example^"), { title: "My list", expires: 1 });
+  assert.deepEqual(listHeader("# Title: Hosts\n0.0.0.0 x.example"), { title: "Hosts", expires: 4 });
+});
+
+test("custom filters: only secure addresses, and unusable filters are named", () => {
+  assert.equal(listAddress(" https://lists.example/a.txt#top "), "https://lists.example/a.txt");
+  for (const bad of ["http://lists.example/a.txt", "file:///c:/a.txt", "https://me:pw@lists.example/", "nonsense", 5]) assert.equal(listAddress(bad), null);
+  assert.deepEqual(unsupportedFilters("! note\n||a.example^\nb.example##.ad\nb.example##+js(x)\n||c.example^$popup\n@@||d.example^$ghide\n$removeparam=ref\n||e.example^$csp=x\nb.example##p:has-text(ad)"), ["b.example##+js(x)", "||e.example^$csp=x", "b.example##p:has-text(ad)"]);
+  const { lists, text } = sanitizeCustom({ text: 4, lists: [{ url: "https://a.example/l.txt", updated: 1000, expires: 90 }, { url: "https://a.example/l.txt" }, { url: "http://b.example/" }, null] });
+  assert.deepEqual([text, lists.length, lists[0]!.title, lists[0]!.expires], ["", 1, "a.example", 4]);
+  assert.deepEqual([isDue(lists[0]!, 1000 + 3 * 86_400_000), isDue(lists[0]!, 1000 + 4 * 86_400_000)], [false, true]);
+});
+
+test("custom filters: own filters come first, switch off list filters, and hiding is safe", () => {
+  const { rules, over, generic, sites, exceptions } = compileCustom("||own.example^\n||list.example^$badfilter\n##.mine > b\n##.known\n##a/*\n@@||s.example^$ehide", ["||list.example^\n||other.example^\n$removeparam=ref\n@@||fine.example^\ns.example##.ad"], new Set([".known"]));
+  assert.equal(over, 0);
+  assert.deepEqual(rules[0]!.condition.requestDomains, ["own.example"]);
+  assert.ok(!JSON.stringify(rules).includes("list.example"));
+  assert.deepEqual(rules.map(({ id }) => id).sort((a, b) => a - b), [10, 11, 12, 500_000, 1_000_000]);
+  assert.deepEqual(generic, [".mine > b"]);
+  assert.deepEqual(sites["s.example"]!.hide, [".ad"]);
+  assert.deepEqual(exceptions, { generic: ["s.example"], specific: ["s.example"] });
+});
+
+test("custom filters: rules beyond the browser's limits are left out and counted", () => {
+  const rules = compileCustom("/a[0-9]+b/\n/c[0-9]+d/\n/path/x.\n/path/y.\n$removeparam=q\n$removeparam=r", []).rules;
+  const fit = fitRules(rules, { all: 4, unsafe: 1, regex: 1 });
+  assert.deepEqual([fit.rules.length, fit.over], [4, 2]);
+  assert.equal(fit.rules.filter((rule) => rule.condition.regexFilter).length, 1);
+});
+
+test("a match in the custom rules counts, Orbit's own switches do not", () => {
+  assert.deepEqual([categoryOfMatch("_dynamic", 1), categoryOfMatch("_dynamic", 10), categoryOfMatch("_dynamic", 500_000), categoryOfMatch("_dynamic", 1_000_000)], [null, "ads", null, null]);
 });

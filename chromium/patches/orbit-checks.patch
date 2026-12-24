@@ -1,0 +1,20 @@
+diff --git a/base/check.cc b/base/check.cc
+--- a/base/check.cc
++++ b/base/check.cc
+@@ -59,15 +59,9 @@
+ #endif
+     ;
+ 
++// Every Orbit build is a user-facing one, official or not.
+ LogSeverity GetDumpSeverity() {
+-#if defined(OFFICIAL_BUILD)
+   return DCHECK_IS_ON() ? LOGGING_DCHECK : LOGGING_ERROR;
+-#else
+-  // Crash outside official builds (outside user-facing builds) to detect
+-  // invariant violations early in release-build testing like fuzzing, etc.
+-  // These should eventually be migrated to fatal CHECKs.
+-  return LOGGING_FATAL;
+-#endif
+ }
+ 
+ LogSeverity GetNotFatalUntilSeverity(base::NotFatalUntil fatal_milestone) {

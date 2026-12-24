@@ -5,11 +5,12 @@
 # Play needs a higher versionCode for every upload. Chromium's own code leaves out the version's
 # second part, which holds Orbit's release number, so the code is set here as
 # {BUILD}{PATCH, 3 digits}{slot, 2 digits}, with slot = 2 x (release + EXTRA_UPLOADS) + ABI digit
-# (arm64 0, x64 1): 157.9.8103.78 gives 810307822 (arm64) and 810307823 (x64). Play gives each
+# (arm64 0, x64 1): 160.11.8195.35 gives 819503578 (arm64) and 819503579 (x64). Play gives each
 # device the highest code it can run, and x86_64 devices can also install arm64 through
-# translation, so the x64 bundle must have the higher code. EXTRA_UPLOADS counts Android builds
-# sent to Play between desktop releases, so each still gets a higher code; it only ever grows.
-EXTRA_UPLOADS=2
+# translation, so the x64 bundle must have the higher code. EXTRA_UPLOADS keeps the slot above the
+# codes already on phones for this BUILD and PATCH (Play uploads, test builds). It may only get
+# smaller together with a newer Chromium.
+EXTRA_UPLOADS=28
 set -euo pipefail
 dest=$1
 src=$(cd "$(dirname "$dest")/../.." && pwd)

@@ -1,10 +1,10 @@
 diff --git a/chrome/android/BUILD.gn b/chrome/android/BUILD.gn
 --- a/chrome/android/BUILD.gn
 +++ b/chrome/android/BUILD.gn
-@@ -1850,6 +1850,7 @@ if (_is_default_toolchain) {
+@@ -1857,6 +1857,7 @@
+   java_group("chrome_public_non_pak_assets") {
      deps = [
        "//chrome/android/webapk/libs/runtime_library:runtime_library_assets",
-       "//components/privacy_sandbox/privacy_sandbox_attestations/preload:privacy_sandbox_attestations_assets",
 +      "//chrome/browser/resources/orbit_extensions:orbit_extensions_assets",
      ]
    }
@@ -26,7 +26,7 @@ diff --git a/chrome/browser/extensions/external_pref_loader.cc b/chrome/browser/
  #if BUILDFLAG(IS_CHROMEOS)
  #include "ash/constants/ash_features.h"
  #include "ash/constants/ash_pref_names.h"
-@@ -244,9 +251,63 @@ base::DictValue ExternalPrefLoader::ExtractExtensionPrefs(
+@@ -244,9 +251,63 @@
    return base::DictValue();
  }
  
@@ -90,31 +90,10 @@ diff --git a/chrome/browser/extensions/external_pref_loader.cc b/chrome/browser/
    // TODO(skerner): Some values of base_path_id_ will cause
    // base::PathService::Get() to return false, because the path does
    // not exist.  Find and fix the build/install scripts so that
-diff --git a/chrome/browser/resources/orbit_extensions/BUILD.gn b/chrome/browser/resources/orbit_extensions/BUILD.gn
---- a/chrome/browser/resources/orbit_extensions/BUILD.gn
-+++ b/chrome/browser/resources/orbit_extensions/BUILD.gn
-@@ -11,6 +11,17 @@ copy("orbit_extensions") {
-   outputs = [ "$root_out_dir/resources/orbit_extensions/{{source_file_part}}" ]
- }
- 
-+if (is_android) {
-+  import("//build/config/android/rules.gni")
-+
-+  android_assets("orbit_extensions_assets") {
-+    renaming_sources = orbit_extensions_sources
-+    renaming_destinations =
-+        [ "orbit_extensions/kceipbaiojomdibnboffoieecidpfdck.json", "orbit_extensions/orbit.crx" ]
-+    disable_compression = true
-+  }
-+}
-+
- if (is_mac) {
-   bundle_data("orbit_extensions_bundle") {
-     sources = orbit_extensions_sources
 diff --git a/chrome/common/chrome_paths.cc b/chrome/common/chrome_paths.cc
 --- a/chrome/common/chrome_paths.cc
 +++ b/chrome/common/chrome_paths.cc
-@@ -273,9 +273,16 @@ bool PathProvider(int key, base::FilePath* result) {
+@@ -287,9 +287,16 @@
  #endif
        break;
      case chrome::DIR_ORBIT_EXTENSIONS:

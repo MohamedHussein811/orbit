@@ -29,7 +29,7 @@ permissions:
   actions: read
 
 env:
-  CHROMIUM_VERSION: "157.0.8103.78"
+  CHROMIUM_VERSION: "160.0.8195.35"
   TARGETS: chrome_public_apk chrome_public_bundle
   ANDROID_CPU: ${{ inputs.cpu }}
 
@@ -69,6 +69,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ninja-build zstd python3 lld pkg-config librsvg2-bin > /dev/null
+          tools/chromium/host-python.sh linux-amd64
+          python3 -I tools/chromium/fetch-deps.py src src/third_party/llvm-libclang src/buildtools/third_party/mold/cipd
           cd src
           sudo build/install-build-deps.sh --no-prompt --android --no-chromeos-fonts --no-nacl > /dev/null
 
@@ -173,6 +175,10 @@ jobs:
           retention-days: 30
           compression-level: 0
           if-no-files-found: error
+
+      - name: Check the app runs on the first arm64 processors
+        if: steps.compile.outputs.done == 'true' && inputs.cpu == 'arm64'
+        run: python3 -I tools/android/check-cpu.py src/out/Release/apks/ChromePublic.apk
 
       - name: Keep the R8 mapping for reading crash stacks
         if: steps.compile.outputs.done == 'true'

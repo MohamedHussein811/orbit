@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "priority": 2,
+    "action": { "type": "redirect", "redirect": { "regexSubstitution": "https://\\1" } },
+    "condition": { "regexFilter": "^https?://(?:www\\.)?(?:google\\.[a-z.]+|bing\\.com)/amp/s/([^?#]+)", "resourceTypes": ["main_frame"] }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": { "type": "redirect", "redirect": { "regexSubstitution": "http://\\1" } },
+    "condition": { "regexFilter": "^https?://(?:www\\.)?(?:google\\.[a-z.]+|bing\\.com)/amp/([^/?#]+\\.[^/?#]+/[^?#]*)", "resourceTypes": ["main_frame"] }
+  },
+  {
+    "id": 3,
+    "priority": 1,
+    "action": { "type": "redirect", "redirect": { "regexSubstitution": "https://\\1" } },
+    "condition": { "regexFilter": "^https?://(?:[a-z0-9-]+\\.)?cdn\\.ampproject\\.org/[cv]/s/([^?#]+)", "resourceTypes": ["main_frame"] }
+  },
+  {
+    "id": 4,
+    "priority": 1,
+    "action": { "type": "redirect", "redirect": { "regexSubstitution": "https://\\1\\2" } },
+    "condition": { "regexFilter": "^https?://(?:[a-z0-9-]+\\.)?turbopages\\.org/(?:turbo/)?([^/?#]+)/s(/[^?#]*)", "resourceTypes": ["main_frame"] }
+  }
+]

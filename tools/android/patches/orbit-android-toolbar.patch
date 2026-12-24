@@ -1,33 +1,7 @@
-diff --git a/chrome/android/java/src/org/chromium/chrome/browser/identity_disc/IdentityDiscController.java b/chrome/android/java/src/org/chromium/chrome/browser/identity_disc/IdentityDiscController.java
---- a/chrome/android/java/src/org/chromium/chrome/browser/identity_disc/IdentityDiscController.java
-+++ b/chrome/android/java/src/org/chromium/chrome/browser/identity_disc/IdentityDiscController.java
-@@ -205,20 +205,8 @@
-     }
- 
-     private void calculateButtonData() {
--        if (mProfile == null) {
--            assert !mButtonData.canShow();
--            return;
--        }
--
--        ensureProfileDataCache(mProfile);
--        final @Nullable CoreAccountId accountId =
--                CoreAccountInfo.getIdFrom(getSignedInAccountInfo());
--        final @Nullable DisplayableProfileData profileData =
--                accountId != null ? mProfileDataCache.getById(accountId) : null;
--
--        mButtonData.setButtonSpec(
--                buttonSpecWithDrawableAndDescription(mButtonData.getButtonSpec(), profileData));
--        mButtonData.setCanShow(true);
-+        // Orbit has no accounts, so the toolbar has no account button.
-+        mButtonData.setCanShow(false);
-     }
- 
-     private ButtonSpec buttonSpecWithDrawableAndDescription(
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java b/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
-@@ -223,6 +223,7 @@
+@@ -230,6 +230,7 @@
  import org.chromium.chrome.browser.ui.actions.ActionId;
  import org.chromium.chrome.browser.ui.actions.ActionProperties;
  import org.chromium.chrome.browser.ui.actions.ActionRegistry;
@@ -35,7 +9,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/toolbar/Toolbar
  import org.chromium.chrome.browser.ui.actions.appmenu.MenuButtonState;
  import org.chromium.chrome.browser.ui.actions.glic.GlicActionCoordinator;
  import org.chromium.chrome.browser.ui.actions.tabswitcher.TabSwitcherActionProvider;
-@@ -481,6 +482,7 @@
+@@ -496,6 +497,7 @@
      private final OneshotSupplier<Boolean> mPromoShownOneshotSupplier;
      private final GlicButtonDelegate mToggleGlicCallback;
      private @Nullable GlicActionCoordinator mGlicActionCoordinator;
@@ -43,7 +17,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/toolbar/Toolbar
  
      private final TabStripTopControlLayer mTabStripTopControlLayer;
      private final @Nullable DesktopWindowStateManager mDesktopWindowStateManager;
-@@ -2728,17 +2730,17 @@
+@@ -2771,17 +2773,17 @@
                                          tabModelSelector.isIncognitoSelected()));
                      });
  
@@ -72,7 +46,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/toolbar/Toolbar
          }
  
          Profile profile = tabModelSelector.getModel(false).getProfile();
-@@ -3637,6 +3639,33 @@
+@@ -3724,6 +3726,33 @@
          boolean editingAllowed =
                  currentTab == null || bridge == null || bridge.isEditBookmarksEnabled();
          mToolbar.updateBookmarkButton(isBookmarked, editingAllowed);
@@ -117,7 +91,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/AdaptiveTool
  import org.chromium.build.annotations.Initializer;
  import org.chromium.build.annotations.NullMarked;
  import org.chromium.build.annotations.Nullable;
-@@ -53,7 +54,9 @@
+@@ -52,12 +53,15 @@
  import org.chromium.chrome.browser.toolbar.adaptive.AdaptiveToolbarButtonController;
  import org.chromium.chrome.browser.toolbar.adaptive.AdaptiveToolbarButtonVariant;
  import org.chromium.chrome.browser.toolbar.adaptive.TranslateToolbarButtonController;
@@ -126,16 +100,14 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/AdaptiveTool
 +import org.chromium.chrome.browser.ui.browser_window.ChromeAndroidTask;
  import org.chromium.chrome.browser.ui.messages.snackbar.SnackbarManager;
  import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;
- import org.chromium.components.browser_ui.device_lock.DeviceLockActivityLauncher;
-@@ -62,6 +65,7 @@
+ import org.chromium.components.browser_ui.widget.scrim.ScrimManager;
+ import org.chromium.components.commerce.core.CommerceFeatureUtils;
  import org.chromium.components.feature_engagement.Tracker;
- import org.chromium.components.signin.SigninFeatureMap;
- import org.chromium.ui.base.ActivityResultTracker;
 +import org.chromium.ui.base.DeviceFormFactor;
  import org.chromium.ui.base.WindowAndroid;
  import org.chromium.ui.modaldialog.ModalDialogManager;
  
-@@ -82,6 +86,7 @@
+@@ -75,6 +79,7 @@
      private final NonNullObservableSupplier<ModalDialogManager> mModalDialogManagerSupplier;
  
      private List<ButtonDataProvider> mButtonDataProviders;
@@ -143,7 +115,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/AdaptiveTool
      private CurrentTabPriceTrackingStateSupplier mCurrentTabPriceTrackingStateSupplier;
      private ContextualPageActionController mContextualPageActionController;
      private AdaptiveToolbarButtonController mAdaptiveToolbarButtonController;
-@@ -317,7 +322,34 @@
+@@ -291,7 +296,36 @@
       * which one will be shown first.
       */
      public List<ButtonDataProvider> getButtonDataProviders() {
@@ -159,11 +131,13 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/AdaptiveTool
 +     * {@link #initialize} and before the toolbar takes the list.
 +     */
 +    public void addOrbitShieldsButton(
-+            OneshotSupplier<ChromeAndroidTask> taskSupplier, WindowAndroid windowAndroid) {
-+        if (DeviceFormFactor.isNonMultiDisplayContextOnTablet(mActivity)) return;
++            Activity activity,
++            WindowAndroid windowAndroid,
++            OneshotSupplier<ChromeAndroidTask> taskSupplier) {
++        if (DeviceFormFactor.isNonMultiDisplayContextOnTablet(activity)) return;
 +        OrbitShieldsButton shields =
 +                OrbitShieldsButton.maybeCreate(
-+                        mActivity,
++                        activity,
 +                        windowAndroid,
 +                        taskSupplier,
 +                        mTabModelSelectorSupplier,
@@ -182,7 +156,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/AdaptiveTool
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java b/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 --- a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
-@@ -166,6 +166,7 @@
+@@ -168,6 +168,7 @@
  import org.chromium.chrome.browser.tab.Tab;
  import org.chromium.chrome.browser.tab.TabLaunchType;
  import org.chromium.chrome.browser.tab.TabObscuringHandler;
@@ -190,13 +164,13 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordi
  import org.chromium.chrome.browser.tab.TabObscuringHandlerSupplier;
  import org.chromium.chrome.browser.tab.TabObserver;
  import org.chromium.chrome.browser.tab.TabSelectionType;
-@@ -2179,6 +2180,10 @@
+@@ -2235,6 +2236,10 @@
                      mScrimManagerSupplier.asNonNull(),
                      mReaderModeIphControllerSupplier,
                      mToolbarContainer);
 +            if (this instanceof TabbedRootUiCoordinator) {
 +                mAdaptiveToolbarUiCoordinator.addOrbitShieldsButton(
-+                        mChromeAndroidTaskSupplier, mWindowAndroid);
++                        mActivity, mWindowAndroid, mChromeAndroidTaskSupplier);
 +            }
  
              var omniboxActionDelegate =
@@ -204,10 +178,10 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordi
 diff --git a/chrome/browser/flags/android/chrome_feature_list.cc b/chrome/browser/flags/android/chrome_feature_list.cc
 --- a/chrome/browser/flags/android/chrome_feature_list.cc
 +++ b/chrome/browser/flags/android/chrome_feature_list.cc
-@@ -686,7 +686,7 @@
- BASE_FEATURE(kAndroidAutoProjected, base::FEATURE_DISABLED_BY_DEFAULT);
- BASE_FEATURE(kAndroidAutofillPrefObserver, base::FEATURE_DISABLED_BY_DEFAULT);
+@@ -718,7 +718,7 @@
  BASE_FEATURE(kAndroidBeforeUnloadSupport, base::FEATURE_DISABLED_BY_DEFAULT);
+ BASE_FEATURE(kAndroidBookmarkBarDragDrop, base::FEATURE_DISABLED_BY_DEFAULT);
+ BASE_FEATURE(kAndroidBookmarkBarUiController, base::FEATURE_DISABLED_BY_DEFAULT);
 -BASE_FEATURE(kAndroidBottomBar, base::FEATURE_DISABLED_BY_DEFAULT);
 +BASE_FEATURE(kAndroidBottomBar, base::FEATURE_ENABLED_BY_DEFAULT);
  BASE_FEATURE(kAndroidBricksNativePage, base::FEATURE_DISABLED_BY_DEFAULT);
@@ -216,15 +190,24 @@ diff --git a/chrome/browser/flags/android/chrome_feature_list.cc b/chrome/browse
 diff --git a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 --- a/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 +++ b/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
-@@ -972,7 +972,7 @@
+@@ -1036,7 +1036,7 @@
      public static final CachedFlag sAndroidAutoProjected =
              newCachedFlag(ANDROID_AUTO_PROJECTED, false);
      public static final CachedFlag sAndroidBottomBar =
 -            newCachedFlag(ANDROID_BOTTOM_BAR, false, /* defaultValueInTests= */ true);
 +            newCachedFlag(ANDROID_BOTTOM_BAR, true, /* defaultValueInTests= */ true);
+     public static final CachedFlag sAndroidDesktopWebUiDownloads =
+             newCachedFlag(ANDROID_DESKTOP_WEB_UI_DOWNLOADS, /* defaultValue= */ false);
      public static final CachedFlag sAndroidDesktopWebUiHistory =
-             newCachedFlag(
-                     ANDROID_DESKTOP_WEB_UI_HISTORY,
+@@ -2165,7 +2165,7 @@
+             newBooleanCachedFeatureParam(
+                     ANDROID_BOTTOM_BAR, "education_address_bar_iph_enabled", false);
+     public static final BooleanCachedFeatureParam sAndroidBottomBarEducationEnabled =
+-            newBooleanCachedFeatureParam(ANDROID_BOTTOM_BAR, "education_enabled", true);
++            newBooleanCachedFeatureParam(ANDROID_BOTTOM_BAR, "education_enabled", false);
+     public static final BooleanCachedFeatureParam sAndroidBottomBarEducationGeminiFocused =
+             newBooleanCachedFeatureParam(ANDROID_BOTTOM_BAR, "education_gemini_focused", false);
+     public static final BooleanCachedFeatureParam sAndroidBottomBarKeepAppMenuInToolbar =
 diff --git a/chrome/browser/ui/android/actions/java/src/org/chromium/chrome/browser/ui/actions/ActionUtils.java b/chrome/browser/ui/android/actions/java/src/org/chromium/chrome/browser/ui/actions/ActionUtils.java
 --- a/chrome/browser/ui/android/actions/java/src/org/chromium/chrome/browser/ui/actions/ActionUtils.java
 +++ b/chrome/browser/ui/android/actions/java/src/org/chromium/chrome/browser/ui/actions/ActionUtils.java
@@ -254,7 +237,7 @@ diff --git a/chrome/browser/ui/android/actions/java/src/org/chromium/chrome/brow
 diff --git a/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarCoordinator.java b/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarCoordinator.java
 --- a/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarCoordinator.java
 +++ b/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarCoordinator.java
-@@ -129,7 +129,7 @@
+@@ -159,7 +159,7 @@
                  new ActionConfig(
                          ActionId.GLIC,
                          extraContainer,
@@ -263,27 +246,10 @@ diff --git a/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/br
                          BottomBarProperties.IS_EXTRA_BUTTON_VISIBLE,
                          /* initiallyVisible= */ false));
  
-@@ -192,14 +192,8 @@
- 
-     @Override
-     public boolean maybeShowPromoDialog(Profile profile) {
--        if (!BottomBarConfigUtils.isBottomBarEnabled(mView.getContext())) {
--            return false;
--        }
--        Tab tab = mTabSupplier.get();
--        if (tab == null || tab.isOffTheRecord()) {
--            return false;
--        }
--        return mPromoDialogCoordinator.maybeShowPromoDialog(profile);
-+        // The bottom bar's only promo introduces Gemini.
-+        return false;
-     }
- 
-     @Override
 diff --git a/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarMediator.java b/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarMediator.java
 --- a/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarMediator.java
 +++ b/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarMediator.java
-@@ -253,6 +253,12 @@
+@@ -308,6 +308,12 @@
  
      private void updateExtraActionVisibility() {
          if (mDestroyed) return;
@@ -299,9 +265,9 @@ diff --git a/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/br
 diff --git a/chrome/browser/ui/android/toolbar/BUILD.gn b/chrome/browser/ui/android/toolbar/BUILD.gn
 --- a/chrome/browser/ui/android/toolbar/BUILD.gn
 +++ b/chrome/browser/ui/android/toolbar/BUILD.gn
-@@ -171,6 +171,7 @@
-     "java/src/org/chromium/chrome/browser/toolbar/download_button/DownloadButtonView.java",
+@@ -177,6 +177,7 @@
      "java/src/org/chromium/chrome/browser/toolbar/download_button/DownloadButtonViewBinder.java",
+     "java/src/org/chromium/chrome/browser/toolbar/download_button/DownloadProgressRingDrawable.java",
      "java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionsToolbarCoordinator.java",
 +    "java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButton.java",
      "java/src/org/chromium/chrome/browser/toolbar/forward_button/ForwardButtonCoordinator.java",
@@ -321,7 +287,7 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButton.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButton.java
 --- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButton.java
 +++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButton.java
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,71 @@
 +// Copyright 2026 NovaTech. All rights reserved.
 +
 +package org.chromium.chrome.browser.toolbar.extensions;
@@ -329,6 +295,7 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 +import android.app.Activity;
 +
 +import org.chromium.base.ServiceLoaderUtil;
++import org.chromium.base.UnownedUserDataKey;
 +import org.chromium.base.supplier.NullableObservableSupplier;
 +import org.chromium.base.supplier.OneshotSupplier;
 +import org.chromium.build.annotations.Initializer;
@@ -338,6 +305,7 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 +import org.chromium.chrome.browser.tabmodel.TabModelSelector;
 +import org.chromium.chrome.browser.toolbar.optional_button.ButtonDataProvider;
 +import org.chromium.chrome.browser.ui.browser_window.ChromeAndroidTask;
++import org.chromium.content_public.browser.WebContents;
 +import org.chromium.ui.base.WindowAndroid;
 +
 +import java.util.function.Supplier;
@@ -350,6 +318,8 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 + */
 +@NullMarked
 +public interface OrbitShieldsButton extends ButtonDataProvider {
++    UnownedUserDataKey<OrbitShieldsButton> KEY = new UnownedUserDataKey<>();
++
 +    /** Returns the button, or null when extensions are not compiled. */
 +    static @Nullable OrbitShieldsButton maybeCreate(
 +            Activity activity,
@@ -361,8 +331,24 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 +        if (button == null) return null;
 +        button.initialize(
 +                activity, windowAndroid, taskSupplier, tabModelSelectorSupplier, currentTabSupplier);
++        KEY.attachToHost(windowAndroid.getUnownedUserDataHost(), button);
 +        return button;
 +    }
++
++    /** Returns the button in the toolbar of a window, or null when it has none. */
++    static @Nullable OrbitShieldsButton from(@Nullable WindowAndroid windowAndroid) {
++        if (windowAndroid == null) return null;
++        return KEY.retrieveDataFromHost(windowAndroid.getUnownedUserDataHost());
++    }
++
++    /**
++     * What Shields does on a page, as the extension wrote it: its name and, on the next line, its
++     * state. There is no second line where Shields rests.
++     */
++    @Nullable String getStatus(WebContents webContents);
++
++    /** Opens the Shields panel under the button. */
++    void openPanel();
 +
 +    /** Called once by {@link #maybeCreate}. */
 +    @Initializer
@@ -376,7 +362,7 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButtonImpl.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButtonImpl.java
 --- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButtonImpl.java
 +++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/OrbitShieldsButtonImpl.java
-@@ -0,0 +1,305 @@
+@@ -0,0 +1,320 @@
 +// Copyright 2026 NovaTech. All rights reserved.
 +
 +package org.chromium.chrome.browser.toolbar.extensions;
@@ -541,10 +527,25 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 +    @Override
 +    public void destroy() {
 +        if (mDestroyed) return;
++        KEY.detachFromAllHosts(this);
 +        destroyBridge();
 +        mCurrentTabSupplier.removeObserver(mTabObserver);
 +        mDestroyed = true;
 +        mObservers.clear();
++    }
++
++    @Override
++    public @Nullable String getStatus(WebContents webContents) {
++        ExtensionsToolbarBridge bridge = mBridge;
++        if (bridge == null || !hasOrbitAction(bridge)) return null;
++        ExtensionAction action = bridge.getAction(ACTION_ID, webContents);
++        return action == null ? null : action.getTitle();
++    }
++
++    @Override
++    public void openPanel() {
++        View button = mActivity.findViewById(R.id.optional_toolbar_button);
++        if (button != null && mPopup == null) onClick(button);
 +    }
 +
 +    @Override
@@ -685,7 +686,7 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/signin_button/SigninButtonCoordinator.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/signin_button/SigninButtonCoordinator.java
 --- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/signin_button/SigninButtonCoordinator.java
 +++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/signin_button/SigninButtonCoordinator.java
-@@ -176,14 +176,8 @@
+@@ -186,14 +186,8 @@
       * incognito) and inflates SigninButton view if needed.
       */
      public void updateButtonVisibility() {
@@ -696,7 +697,7 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 -                tab != null
 -                        && !tab.isOffTheRecord()
 -                        && !shouldHideButtonForUrlFocus
--                        && (mShowOnAllPages || isNtp(tab));
+-                        && (mShowOnAllPages || mIsNtpSupplier.getAsBoolean());
 +        // Orbit has no accounts, so the toolbar has no sign-in button.
 +        boolean showSigninButton = false;
  
@@ -705,7 +706,7 @@ diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/brow
 diff --git a/chrome/common/chrome_features.cc b/chrome/common/chrome_features.cc
 --- a/chrome/common/chrome_features.cc
 +++ b/chrome/common/chrome_features.cc
-@@ -530,8 +530,7 @@
+@@ -533,8 +533,7 @@
  // kill-switch for Glic and can be used in the future to handle unsupported
  // Chrome versions.
  BASE_FEATURE(kGlic,

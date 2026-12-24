@@ -1,0 +1,14 @@
+[
+{"id":1,"priority":2,"action":{"type":"block"},"condition":{"requestDomains":["agents.cloud.google.com","alhena.ai","askmiso.com","booosted.com","callnowbutton.com","cdn.gist.ai","cdn.spiffy.ai","dappier.com","engagelab.com","gotolstoy.com","octaneai.com","sdk.whtvr.ai","srv.divee.ai","w.replied.chat","widget.brambles.ai","widget.kapa.ai","widget.prod.equally.ai","wnstn.ai"],"domainType":"thirdParty"}},
+{"id":2,"priority":2,"action":{"type":"block"},"condition":{"requestDomains":["chat.cdn-plain.com","chat.g4media.org","embed.chatnode.ai","urbandictionary.ai","widget.indexfox.ai"]}},
+{"id":3,"priority":2,"action":{"type":"block"},"condition":{"requestDomains":["widget.sitegpt.ai"],"domainType":"thirdParty","resourceTypes":["sub_frame"]}},
+{"id":4,"priority":2,"action":{"type":"block"},"condition":{"urlFilter":"/CxRobotSdkJs.js"}},
+{"id":5,"priority":2,"action":{"type":"block"},"condition":{"urlFilter":"||api.coinmarketcap.com/chatbot/"}},
+{"id":6,"priority":2,"action":{"type":"block"},"condition":{"urlFilter":"||asus-brand-assistant.asus.com/brand-assistant.js"}},
+{"id":7,"priority":2,"action":{"type":"block"},"condition":{"initiatorDomains":["nus.edu.sg"],"resourceTypes":["script"],"urlFilter":"||azurefd.net/cdns/copilot_v3.min.js"}},
+{"id":8,"priority":2,"action":{"type":"block"},"condition":{"initiatorDomains":["support.whoop.com"],"urlFilter":"||cdn.whoop.com/v0/chat/chat.js"}},
+{"id":9,"priority":2,"action":{"type":"block"},"condition":{"urlFilter":"||embed.vaile.ai/chat-widget-magic.iife.js"}},
+{"id":10,"priority":2,"action":{"type":"block"},"condition":{"initiatorDomains":["klipy.com"],"urlFilter":"||klipy.atlassian.net/csm/widget/"}},
+{"id":11,"priority":2,"action":{"type":"block"},"condition":{"urlFilter":"||mfgpt.milanofinanza.it/widget/widget.js"}},
+{"id":12,"priority":2,"action":{"type":"block"},"condition":{"urlFilter":"||mydrivers.com//V2/pc/AISummaryHandler.ashx?"}}
+]

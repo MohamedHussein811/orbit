@@ -1,0 +1,1494 @@
+diff --git a/chrome/browser/browsing_data/BUILD.gn b/chrome/browser/browsing_data/BUILD.gn
+--- a/chrome/browser/browsing_data/BUILD.gn
++++ b/chrome/browser/browsing_data/BUILD.gn
+@@ -121,6 +121,7 @@
+     "//chrome/browser/media",
+     "//chrome/browser/media/webrtc",
+     "//chrome/browser/optimization_guide",
++    "//chrome/browser/orbit_containers",
+     "//chrome/browser/password_manager/factories",
+     "//chrome/browser/payments/browser_binding:browser_bound_key_deleter",
+     "//chrome/browser/permissions",
+diff --git a/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.cc b/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.cc
+--- a/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.cc
++++ b/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.cc
+@@ -61,6 +61,7 @@
+ #include "chrome/browser/media/webrtc/webrtc_event_log_manager.h"
+ #include "chrome/browser/optimization_guide/optimization_guide_keyed_service.h"
+ #include "chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/password_manager/factories/account_password_store_factory.h"
+ #include "chrome/browser/password_manager/factories/profile_password_store_factory.h"
+ #include "chrome/browser/payments/browser_binding/browser_bound_key_deleter_service.h"
+@@ -1476,6 +1477,24 @@
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+   //////////////////////////////////////////////////////////////////////////////
++  // Orbit's containers have the same kinds of data as normal tabs.
++  if (const uint64_t container_mask =
++          remove_mask &
++          content::BrowsingDataRemover::DATA_TYPE_ON_STORAGE_PARTITION;
++      container_mask &&
++      !filter_builder->GetStoragePartitionConfig().has_value()) {
++    for (const orbit::Container& container : orbit::GetContainers(profile_)) {
++      std::unique_ptr<content::BrowsingDataFilterBuilder> container_filter =
++          filter_builder->Copy();
++      container_filter->SetStoragePartitionConfig(
++          *orbit::GetContainerStorage(profile_, container.id));
++      profile_->GetBrowsingDataRemover()->RemoveWithFilter(
++          delete_begin, delete_end, container_mask, origin_type_mask,
++          std::move(container_filter));
++    }
++  }
++
++  //////////////////////////////////////////////////////////////////////////////
+   // Isolated Web Apps.
+   // If no StoragePartition was specified in the filter, make additional
+   // BrowsingDataRemover::Remove* calls for each StoragePartition of Isolated
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1172,6 +1172,7 @@
+     "//chrome/browser/notifications/scheduler/public",
+     "//chrome/browser/omnibox",
+     "//chrome/browser/optimization_guide",
++    "//chrome/browser/orbit_containers",
+     "//chrome/browser/page_info",
+     "//chrome/browser/password_manager",
+     "//chrome/browser/payments",
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -141,6 +141,7 @@
+ #include "chrome/browser/net/system_network_context_manager.h"
+ #include "chrome/browser/optimization_guide/optimization_guide_keyed_service.h"
+ #include "chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/payments/payment_request_display_manager_factory.h"
+ #include "chrome/browser/performance_manager/public/chrome_browser_main_extra_parts_performance_manager.h"
+ #include "chrome/browser/performance_manager/public/chrome_content_browser_client_performance_manager_part.h"
+@@ -5892,6 +5893,8 @@
+   NavigateParams nav_params(Profile::FromBrowserContext(browser_context),
+                             params.url, params.transition);
+   nav_params.FillNavigateParamsFromOpenURLParams(params);
++  nav_params.orbit_container = orbit::GetStorageForNewTab(
++      browser_context, params.url, std::nullopt, site_instance);
+ 
+   Navigate(&nav_params);
+   std::move(callback).Run(nav_params.navigated_or_inserted_contents);
+diff --git a/chrome/browser/extensions/api/tabs/tabs_api.cc b/chrome/browser/extensions/api/tabs/tabs_api.cc
+--- a/chrome/browser/extensions/api/tabs/tabs_api.cc
++++ b/chrome/browser/extensions/api/tabs/tabs_api.cc
+@@ -29,6 +29,7 @@
+ #include "chrome/browser/extensions/tab_helper.h"
+ #include "chrome/browser/extensions/window_controller.h"
+ #include "chrome/browser/extensions/window_controller_list.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/resource_coordinator/lifecycle_unit_state.mojom-forward.h"
+ #include "chrome/browser/resource_coordinator/utils.h"
+@@ -914,6 +915,9 @@
+   index_ = create_properties.index;
+   original_url_ = std::move(create_properties.url);
+   split_with_tab_id_ = create_properties.split_with_tab_id;
++  if (extension_id() == orbit::kExtensionId) {
++    orbit_container_ = create_properties.orbit_container;
++  }
+ 
+ #if BUILDFLAG(IS_ANDROID)
+   // TODO(https://crbug.com/480192698): Remove this restriction once split tabs
+@@ -1183,6 +1187,7 @@
+   options.pinned = pinned_;
+   options.index = index_;
+   options.split_with_tab_id = split_with_tab_id_;
++  options.orbit_container = orbit_container_;
+ 
+   base::expected<content::WebContents*, std::string> result =
+       OpenTabHelper::OpenTab(validated_url_, browser, *this, options);
+diff --git a/chrome/browser/extensions/api/tabs/tabs_api.h b/chrome/browser/extensions/api/tabs/tabs_api.h
+--- a/chrome/browser/extensions/api/tabs/tabs_api.h
++++ b/chrome/browser/extensions/api/tabs/tabs_api.h
+@@ -138,6 +138,7 @@
+   std::optional<bool> pinned_;
+   std::optional<int> index_;
+   std::optional<int> split_with_tab_id_;
++  std::optional<std::string> orbit_container_;
+ 
+   // The validated URL to open.
+   GURL validated_url_;
+diff --git a/chrome/browser/extensions/BUILD.gn b/chrome/browser/extensions/BUILD.gn
+--- a/chrome/browser/extensions/BUILD.gn
++++ b/chrome/browser/extensions/BUILD.gn
+@@ -527,6 +527,7 @@
+     "//chrome/browser/infobars",
+     "//chrome/browser/lifetime:termination_notification",
+     "//chrome/browser/net",
++    "//chrome/browser/orbit_containers",
+     "//chrome/browser/password_manager",
+     "//chrome/browser/password_manager:impl",
+     "//chrome/browser/password_manager/factories",
+diff --git a/chrome/browser/extensions/extension_tab_util.cc b/chrome/browser/extensions/extension_tab_util.cc
+--- a/chrome/browser/extensions/extension_tab_util.cc
++++ b/chrome/browser/extensions/extension_tab_util.cc
+@@ -26,6 +26,7 @@
+ #include "chrome/browser/extensions/chrome_extension_function_details.h"
+ #include "chrome/browser/extensions/extension_management.h"
+ #include "chrome/browser/extensions/window_controller_list.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
+ #include "chrome/browser/tab_list/tab_list_interface.h"
+@@ -445,6 +446,13 @@
+ 
+   tab_object.muted_info = CreateMutedInfo(contents);
+ 
++  if (extension && extension->id() == orbit::kExtensionId) {
++    if (std::string container = orbit::GetContainerId(contents);
++        !container.empty()) {
++      tab_object.orbit_container = std::move(container);
++    }
++  }
++
+   tab_object.incognito = contents->GetBrowserContext()->IsOffTheRecord();
+   gfx::Size contents_size = contents->GetContainerBounds().size();
+   tab_object.width = contents_size.width();
+diff --git a/chrome/browser/extensions/open_tab_helper.cc b/chrome/browser/extensions/open_tab_helper.cc
+--- a/chrome/browser/extensions/open_tab_helper.cc
++++ b/chrome/browser/extensions/open_tab_helper.cc
+@@ -13,6 +13,7 @@
+ #include "chrome/browser/extensions/browser_window_util.h"
+ #include "chrome/browser/extensions/chrome_extension_function_details.h"
+ #include "chrome/browser/extensions/extension_tab_util.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/renderer_host/chrome_navigation_ui_data.h"
+ #include "chrome/browser/tab_list/tab_list_interface.h"
+@@ -252,8 +253,23 @@
+   navigate_params.web_app_navigation_data.emplace();
+   navigate_params.web_app_navigation_data->SetNavigationCapturingForceOff(true);
+ 
+-  MaybeSetPdfNavigateParams(function, navigate_params);
++  [[maybe_unused]] const bool from_pdf =
++      MaybeSetPdfNavigateParams(function, navigate_params);
+   MaybeSetInitiatorOrigin(function, navigate_params);
++#if !BUILDFLAG(IS_ANDROID)
++  if (params.orbit_container) {
++    navigate_params.orbit_container = orbit::GetContainerStorage(
++        browser.GetProfile(), *params.orbit_container);
++  } else if (content::WebContents* page =
++                 content::WebContents::FromRenderFrameHost(
++                     function.render_frame_host());
++             from_pdf && page) {
++    // A link in a PDF stays in the container of its tab.
++    navigate_params.orbit_container = orbit::GetStorageForNewTab(
++        browser.GetProfile(), validated_url, std::nullopt,
++        page->GetOutermostWebContents()->GetSiteInstance());
++  }
++#endif
+ 
+   base::WeakPtr<content::NavigationHandle> handle = Navigate(&navigate_params);
+   if (handle && params.bookmark_id) {
+diff --git a/chrome/browser/extensions/open_tab_helper.h b/chrome/browser/extensions/open_tab_helper.h
+--- a/chrome/browser/extensions/open_tab_helper.h
++++ b/chrome/browser/extensions/open_tab_helper.h
+@@ -33,6 +33,7 @@
+     std::optional<int> index;
+     std::optional<int> bookmark_id;
+     std::optional<int> split_with_tab_id;
++    std::optional<std::string> orbit_container;
+   };
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -58,6 +58,7 @@
+ #include "chrome/browser/notifications/notification_display_service_impl.h"
+ #include "chrome/browser/notifications/notifier_state_tracker.h"
+ #include "chrome/browser/notifications/platform_notification_service_impl.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/permissions/quiet_notification_permission_ui_state.h"
+ #include "chrome/browser/platform_experience/prefs.h"
+ #include "chrome/browser/prefs/chrome_pref_service_factory.h"
+@@ -2175,6 +2176,7 @@
+   registry->RegisterBooleanPref(prefs::kOrbitCloseWindowWithLastTab, true);
+   registry->RegisterBooleanPref(prefs::kOrbitWarnBeforeClosingTabs, false);
+   registry->RegisterBooleanPref(prefs::kOrbitFullscreenReminder, true);
++  orbit::RegisterContainerPrefs(registry);
+   registry->RegisterBooleanPref(prefs::kOrbitTabCloseButtons, true);
+   registry->RegisterBooleanPref(prefs::kOrbitTabMiddleClickCloses, true);
+   registry->RegisterBooleanPref(prefs::kOrbitTabSpeakerMutes, true);
+diff --git a/chrome/browser/prefs/BUILD.gn b/chrome/browser/prefs/BUILD.gn
+--- a/chrome/browser/prefs/BUILD.gn
++++ b/chrome/browser/prefs/BUILD.gn
+@@ -92,6 +92,7 @@
+     "//chrome/browser/metrics",
+     "//chrome/browser/net",
+     "//chrome/browser/new_tab_page/prefs",
++    "//chrome/browser/orbit_containers",
+     "//chrome/browser/permissions",
+     "//chrome/browser/platform_experience:prefs",
+     "//chrome/browser/preloading:prefs",
+diff --git a/chrome/browser/renderer_context_menu/BUILD.gn b/chrome/browser/renderer_context_menu/BUILD.gn
+--- a/chrome/browser/renderer_context_menu/BUILD.gn
++++ b/chrome/browser/renderer_context_menu/BUILD.gn
+@@ -136,6 +136,7 @@
+       "//chrome/browser/language",
+       "//chrome/browser/lens/region_search",
+       "//chrome/browser/media/router:media_router_feature",
++      "//chrome/browser/orbit_containers:menu",
+       "//chrome/browser/password_manager",
+       "//chrome/browser/pdf",
+       "//chrome/browser/predictors",
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -88,6 +88,7 @@
+ #include "chrome/browser/navigation_predictor/navigation_predictor_features.h"
+ #include "chrome/browser/navigation_predictor/navigation_predictor_keyed_service.h"
+ #include "chrome/browser/navigation_predictor/navigation_predictor_keyed_service_factory.h"
++#include "chrome/browser/orbit_containers/container_menu.h"
+ #include "chrome/browser/page_load_metrics/chrome_navigation_initiator.h"
+ #include "chrome/browser/password_manager/chrome_password_manager_client.h"
+ #include "chrome/browser/platform_util.h"
+@@ -2105,6 +2106,12 @@
+                 .value();
+         menu_model_.SetElementIdentifierAt(command_index,
+                                            kOpenLinkInSplitMenuItem);
++        orbit_container_menu_ = orbit::ContainerMenu::ForLink(
++            GetBrowser(), embedder_web_contents_, params_.link_url,
++            params_.frame_origin);
++        if (orbit_container_menu_) {
++          orbit_container_menu_->AddTo(menu_model_);
++        }
+       }
+     }
+ #endif
+@@ -3841,6 +3848,9 @@
+ 
+     case IDC_CONTENT_CONTEXT_LANGUAGE_SETTINGS:
+     case IDC_SEND_TAB_TO_SELF:
++#if !BUILDFLAG(IS_ANDROID)
++    case orbit::kContainerMenuCommandId:
++#endif
+       return true;
+ 
+     case IDC_CONTENT_CONTEXT_LENS_REGION_SEARCH:
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.h b/chrome/browser/renderer_context_menu/render_view_context_menu.h
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.h
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.h
+@@ -52,6 +52,11 @@
+ 
+ class AccessibilityLabelsMenuObserver;
+ class BrowserWindowInterface;
++
++namespace orbit {
++class ContainerMenu;
++}
++
+ #if BUILDFLAG(ENABLE_COMPOSE)
+ class ChromeComposeClient;
+ #endif
+@@ -667,6 +672,9 @@
+   const bool is_paste_and_match_style_enabled_;
+ 
+   std::unique_ptr<ui::SimpleMenuModel> send_tab_to_self_submenu_;
++#if !BUILDFLAG(IS_ANDROID)
++  std::unique_ptr<orbit::ContainerMenu> orbit_container_menu_;
++#endif
+ 
+   //  Used for CTR metrics of menu item for opening Glic.
+   bool glic_item_shown_ = false;
+diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resources/settings/BUILD.gn
+--- a/chrome/browser/resources/settings/BUILD.gn
++++ b/chrome/browser/resources/settings/BUILD.gn
+@@ -400,6 +400,8 @@
+     "privacy_page/privacy_guide/privacy_guide_welcome_fragment.ts",
+     "privacy_page/privacy_guide/step_indicator.html.ts",
+     "privacy_page/privacy_guide/step_indicator.ts",
++    "privacy_page/orbit_containers_dialog.html.ts",
++    "privacy_page/orbit_containers_dialog.ts",
+     "privacy_page/privacy_page.html.ts",
+     "privacy_page/privacy_page.ts",
+     "privacy_page/privacy_page_browser_proxy.ts",
+@@ -745,6 +747,7 @@
+     "performance_page/tab_discard/exception_tabbed_add_dialog.css",
+     "privacy_page/cookies_page.css",
+     "privacy_page/do_not_track_toggle.css",
++    "privacy_page/orbit_containers_dialog.css",
+     "privacy_page/personalization_options.css",
+     "privacy_page/privacy_guide/privacy_guide_completion_fragment.css",
+     "privacy_page/privacy_guide/privacy_guide_dialog.css",
+diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts b/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
+--- a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
++++ b/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
+@@ -54,6 +54,17 @@
+       @click="${this.onSiteSettingsLinkRowClick_}"
+       role-description="$i18n{subpageArrowRoleDescription}">
+   </cr-link-row>
++  <cr-link-row id="orbitContainers" start-icon="settings20:interests"
++      class="hr" ?hidden="${this.isGuest_}"
++      label="$i18n{orbitContainersTitle}"
++      sub-label="$i18n{orbitContainersNote}"
++      button-aria-description="$i18n{orbitContainersNote}"
++      @click="${this.onContainersClick_}">
++  </cr-link-row>
++  ${this.showContainers_ ? html`
++    <settings-orbit-containers-dialog @close="${this.onContainersClose_}">
++    </settings-orbit-containers-dialog>
++  ` : ''}
+   <cr-link-row id="orbitSitesOffLinkRow" external
+       start-icon="settings20:chrome-product" class="hr"
+       label="$i18n{orbitSitesOffLabel}"
+diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page.ts b/chrome/browser/resources/settings/privacy_page/privacy_page.ts
+--- a/chrome/browser/resources/settings/privacy_page/privacy_page.ts
++++ b/chrome/browser/resources/settings/privacy_page/privacy_page.ts
+@@ -13,6 +13,7 @@
+ import '../icons.html.js';
+ import '../privacy_icons.html.js';
+ import '../settings_page/settings_section.js';
++import './orbit_containers_dialog.js';
+ import './privacy_guide/privacy_guide_dialog.js';
+ 
+ import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
+@@ -74,6 +75,7 @@
+     return {
+       showClearBrowsingDataDialog_: {type: Boolean},
+       showPrivacyGuideDialog_: {type: Boolean},
++      showContainers_: {type: Boolean},
+ 
+       // The label of the confirmation toast that is displayed after deletion
+       // from 'Delete Browsing data' is completed.
+@@ -85,6 +87,8 @@
+ 
+   protected accessor showClearBrowsingDataDialog_: boolean = false;
+   protected accessor showPrivacyGuideDialog_: boolean = false;
++  protected accessor showContainers_: boolean = false;
++  protected readonly isGuest_: boolean = loadTimeData.getBoolean('isGuest');
+   protected accessor dbdDeletionConfirmationToastLabel_: string = '';
+   private readonly showUniversalOptOutSettings_: boolean =
+       loadTimeData.getBoolean('showUniversalOptOutSettings');
+@@ -117,6 +121,16 @@
+     Router.getInstance().navigateTo(routes.CLEAR_BROWSER_DATA);
+   }
+ 
++  protected onContainersClick_() {
++    this.showContainers_ = true;
++  }
++
++  protected async onContainersClose_() {
++    this.showContainers_ = false;
++    await this.updateComplete;
++    this.shadowRoot.querySelector<HTMLElement>('#orbitContainers')?.focus();
++  }
++
+   protected onCookiesClick_() {
+     this.interactedWithPage_();
+ 
+diff --git a/chrome/browser/sessions/BUILD.gn b/chrome/browser/sessions/BUILD.gn
+--- a/chrome/browser/sessions/BUILD.gn
++++ b/chrome/browser/sessions/BUILD.gn
+@@ -145,6 +145,7 @@
+       "//chrome/browser/extensions",
+       "//chrome/browser/media/webrtc",
+       "//chrome/browser/notifications",
++      "//chrome/browser/orbit_containers",
+       "//chrome/browser/page_content_annotations:extraction_service",
+       "//chrome/browser/performance_manager",
+       "//chrome/browser/profiles/keep_alive",
+diff --git a/chrome/browser/sessions/session_restore.cc b/chrome/browser/sessions/session_restore.cc
+--- a/chrome/browser/sessions/session_restore.cc
++++ b/chrome/browser/sessions/session_restore.cc
+@@ -42,6 +42,7 @@
+ #include "chrome/browser/after_startup_task_utils.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/buildflags.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/page_content_annotations/page_content_extraction_service_factory.h"
+ #include "chrome/browser/prefs/session_startup_pref.h"
+ #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
+@@ -1469,6 +1470,8 @@
+           is_first_tab ? ui::mojom::WindowOpenDisposition::kNewForegroundTab
+                        : ui::mojom::WindowOpenDisposition::kNewBackgroundTab;
+       params.tabstrip_add_types = add_types;
++      params.orbit_container = orbit::GetContainerStorage(
++          browser->GetProfile(), startup_tab.orbit_container);
+       is_first_tab = false;
+       Navigate(&params);
+     }
+diff --git a/chrome/browser/sessions/session_service_base.cc b/chrome/browser/sessions/session_service_base.cc
+--- a/chrome/browser/sessions/session_service_base.cc
++++ b/chrome/browser/sessions/session_service_base.cc
+@@ -25,6 +25,7 @@
+ #include "build/build_config.h"
+ #include "chrome/browser/apps/app_service/web_contents_app_id_utils.h"
+ #include "chrome/browser/browser_process.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/sessions/session_service_base_observer.h"
+ #include "chrome/browser/sessions/session_service_log.h"
+@@ -324,6 +325,12 @@
+     SetTabExtensionAppID(session_tab_helper->window_id(),
+                          session_tab_helper->session_id(), app_id);
+   }
++  if (const std::string container = orbit::GetContainerId(contents);
++      !container.empty()) {
++    ScheduleCommand(sessions::CreateAddTabExtraDataCommand(
++        session_tab_helper->session_id(), orbit::kContainerTabData,
++        container));
++  }
+ 
+   // Record the association between the SessionStorageNamespaceHandle and the
+   // tab.
+@@ -702,6 +709,12 @@
+     command_storage_manager()->AppendRebuildCommand(
+         sessions::CreateSetTabExtensionAppIDCommand(session_id, app_id));
+   }
++  if (const std::string container = orbit::GetContainerId(tab);
++      !container.empty()) {
++    command_storage_manager()->AppendRebuildCommand(
++        sessions::CreateAddTabExtraDataCommand(
++            session_id, orbit::kContainerTabData, container));
++  }
+ 
+   for (int i = min_index; i < max_index; ++i) {
+     NavigationEntry* entry = (i == pending_index)
+diff --git a/chrome/browser/tab_contents/tab_util.cc b/chrome/browser/tab_contents/tab_util.cc
+--- a/chrome/browser/tab_contents/tab_util.cc
++++ b/chrome/browser/tab_contents/tab_util.cc
+@@ -19,8 +19,10 @@
+ 
+ namespace tab_util {
+ 
+-scoped_refptr<SiteInstance> GetSiteInstanceForNewTab(Profile* profile,
+-                                                     GURL url) {
++scoped_refptr<SiteInstance> GetSiteInstanceForNewTab(
++    Profile* profile,
++    GURL url,
++    const std::optional<content::StoragePartitionConfig>& container) {
+   // Rewrite the |url| if necessary, to ensure that the SiteInstance is
+   // associated with a |url| that will actually be loaded.  For example,
+   // |url| set to chrome://newtab/ might actually result in a navigation to a
+@@ -28,6 +30,12 @@
+   content::BrowserURLHandler::GetInstance()->RewriteURLIfNecessary(&url,
+                                                                    profile);
+ 
++  if (container) {
++    return SiteInstance::CreateForFixedStoragePartition(
++        profile, SiteInstance::ShouldAssignSiteForURL(url) ? url : GURL(),
++        *container);
++  }
++
+   // If |url| is a WebUI or extension, we set the SiteInstance up front so that
+   // we don't end up with an extra process swap on the first navigation.
+   if (ChromeWebUIControllerFactory::GetInstance()->UseWebUIForURL(profile, url))
+diff --git a/chrome/browser/tab_contents/tab_util.h b/chrome/browser/tab_contents/tab_util.h
+--- a/chrome/browser/tab_contents/tab_util.h
++++ b/chrome/browser/tab_contents/tab_util.h
+@@ -5,7 +5,10 @@
+ #ifndef CHROME_BROWSER_TAB_CONTENTS_TAB_UTIL_H_
+ #define CHROME_BROWSER_TAB_CONTENTS_TAB_UTIL_H_
+ 
++#include <optional>
++
+ #include "content/public/browser/site_instance.h"
++#include "content/public/browser/storage_partition_config.h"
+ #include "url/gurl.h"
+ 
+ class Profile;
+@@ -13,8 +16,12 @@
+ namespace tab_util {
+ 
+ // Returns a new SiteInstance for WebUI and app URLs. Returns NULL otherwise.
+-scoped_refptr<content::SiteInstance> GetSiteInstanceForNewTab(Profile* profile,
+-                                                              GURL url);
++// With `container`, the tab keeps that storage until it closes.
++scoped_refptr<content::SiteInstance> GetSiteInstanceForNewTab(
++    Profile* profile,
++    GURL url,
++    const std::optional<content::StoragePartitionConfig>& container =
++        std::nullopt);
+ 
+ }  // namespace tab_util
+ 
+diff --git a/chrome/browser/ui/browser_live_tab_context.cc b/chrome/browser/ui/browser_live_tab_context.cc
+--- a/chrome/browser/ui/browser_live_tab_context.cc
++++ b/chrome/browser/ui/browser_live_tab_context.cc
+@@ -19,6 +19,7 @@
+ #include "chrome/browser/apps/app_service/web_contents_app_id_utils.h"
+ #include "chrome/browser/contextual_tasks/contextual_tasks_panel_controller.h"
+ #include "chrome/browser/glic/glic_tab_restore_helper.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/performance_manager/public/background_tab_loading_policy.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/sessions/session_service_utils.h"
+@@ -202,6 +203,10 @@
+   std::map<std::string, std::string> extra_data;
+   tabs::TabInterface* const tab = tab_strip_model_->GetTabAtIndex(index);
+ 
++  if (std::string container = orbit::GetContainerId(tab->GetContents());
++      !container.empty()) {
++    extra_data[orbit::kContainerTabData] = std::move(container);
++  }
+   glic::PopulateGlicExtraData(tab, &extra_data);
+   if (auto* contextual_tasks_controller =
+           contextual_tasks::ContextualTasksPanelController::From(
+diff --git a/chrome/browser/ui/browser_tabrestore.cc b/chrome/browser/ui/browser_tabrestore.cc
+--- a/chrome/browser/ui/browser_tabrestore.cc
++++ b/chrome/browser/ui/browser_tabrestore.cc
+@@ -13,6 +13,7 @@
+ #include "chrome/browser/apps/app_service/web_contents_app_id_utils.h"
+ #include "chrome/browser/contextual_tasks/contextual_tasks_tab_restore_data.h"
+ #include "chrome/browser/glic/glic_tab_restore_helper.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/sessions/session_restore.h"
+ #include "chrome/browser/sessions/session_service_base.h"
+@@ -36,6 +37,7 @@
+ #include "content/public/browser/render_widget_host_view.h"
+ #include "content/public/browser/restore_type.h"
+ #include "content/public/browser/session_storage_namespace_handle.h"
++#include "content/public/browser/site_instance.h"
+ #include "content/public/browser/web_contents.h"
+ #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
+ #include "ui/gfx/geometry/size.h"
+@@ -72,6 +74,15 @@
+       content::CreateMapWithDefaultSessionStorageNamespace(
+           browser->GetProfile(), session_storage_namespace);
+   WebContents::CreateParams create_params(browser->GetProfile());
++  if (const auto saved = extra_data.find(orbit::kContainerTabData);
++      saved != extra_data.end()) {
++    if (const auto container = orbit::GetContainerStorage(
++            browser->GetProfile(), saved->second)) {
++      create_params.site_instance =
++          content::SiteInstance::CreateForFixedStoragePartition(
++              browser->GetProfile(), GURL(), *container);
++    }
++  }
+   create_params.initially_hidden = initially_hidden;
+   create_params.desired_renderer_state =
+       WebContents::CreateParams::kNoRendererProcess;
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -484,6 +484,7 @@
+       "//chrome/browser/apps/app_service",
+       "//chrome/browser/contextual_tasks:tab_restore",
+       "//chrome/browser/glic",
++      "//chrome/browser/orbit_containers",
+       "//chrome/browser/profiles:profile",
+       "//chrome/browser/sessions",
+       "//chrome/browser/ui/browser_window",
+@@ -548,6 +549,7 @@
+       "//chrome/browser/apps/app_service",
+       "//chrome/browser/contextual_tasks",
+       "//chrome/browser/glic",
++      "//chrome/browser/orbit_containers",
+       "//chrome/browser/performance_manager",
+       "//chrome/browser/profiles:profile",
+       "//chrome/browser/sessions",
+diff --git a/chrome/browser/ui/navigator/browser_navigator.cc b/chrome/browser/ui/navigator/browser_navigator.cc
+--- a/chrome/browser/ui/navigator/browser_navigator.cc
++++ b/chrome/browser/ui/navigator/browser_navigator.cc
+@@ -24,6 +24,7 @@
+ #include "chrome/browser/apps/app_service/web_contents_app_id_utils.h"
+ #include "chrome/browser/apps/link_capturing/link_capturing_tab_data.h"
+ #include "chrome/browser/browser_about_handler.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
+ #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager_uma_helper.h"
+ #include "chrome/browser/platform_util.h"
+@@ -591,7 +592,11 @@
+   scoped_refptr<content::SiteInstance> initial_site_instance_for_new_contents =
+       params.opener ? params.opener->GetSiteInstance()
+                     : tab_util::GetSiteInstanceForNewTab(
+-                          params.browser->GetProfile(), url);
++                          params.browser->GetProfile(), url,
++                          orbit::GetStorageForNewTab(
++                              params.browser->GetProfile(), url,
++                              params.orbit_container,
++                              params.source_site_instance.get()));
+ 
+   WebContents::CreateParams create_params(
+       params.browser->GetProfile(), initial_site_instance_for_new_contents);
+diff --git a/chrome/browser/ui/navigator/browser_navigator_params.h b/chrome/browser/ui/navigator/browser_navigator_params.h
+--- a/chrome/browser/ui/navigator/browser_navigator_params.h
++++ b/chrome/browser/ui/navigator/browser_navigator_params.h
+@@ -25,6 +25,7 @@
+ #include "content/public/browser/reload_type.h"
+ #include "content/public/browser/render_frame_host.h"
+ #include "content/public/browser/site_instance.h"
++#include "content/public/browser/storage_partition_config.h"
+ #include "content/public/common/referrer.h"
+ #include "services/network/public/cpp/resource_request_body.h"
+ #include "services/network/public/cpp/shared_url_loader_factory.h"
+@@ -144,6 +145,10 @@
+   // The post data when the navigation uses POST.
+   scoped_refptr<network::ResourceRequestBody> post_data;
+ 
++  // The container of a new tab. Without it the tab is in the container of
++  // `source_site_instance`, if any.
++  std::optional<content::StoragePartitionConfig> orbit_container;
++
+   // Extra headers to add to the request for this page.  Headers are
+   // represented as "<name>: <value>" and separated by \r\n.  The entire string
+   // is terminated by \r\n.  May be empty if no extra headers are needed.
+diff --git a/chrome/browser/ui/navigator/BUILD.gn b/chrome/browser/ui/navigator/BUILD.gn
+--- a/chrome/browser/ui/navigator/BUILD.gn
++++ b/chrome/browser/ui/navigator/BUILD.gn
+@@ -46,6 +46,7 @@
+     "//base",
+     "//chrome/browser:browser_about_handler",
+     "//chrome/browser:primitives",
++    "//chrome/browser/orbit_containers",
+     "//chrome/browser/picture_in_picture",
+     "//chrome/browser/prefs",
+     "//chrome/browser/profiles:profile",
+diff --git a/chrome/browser/ui/startup/BUILD.gn b/chrome/browser/ui/startup/BUILD.gn
+--- a/chrome/browser/ui/startup/BUILD.gn
++++ b/chrome/browser/ui/startup/BUILD.gn
+@@ -232,6 +232,7 @@
+       "//chrome/browser/headless:command_processor",
+       "//chrome/browser/lifetime",
+       "//chrome/browser/obsolete_system",
++      "//chrome/browser/orbit_containers",
+       "//chrome/browser/prefs",
+       "//chrome/browser/prefs:util",
+       "//chrome/browser/privacy_sandbox:headers",
+diff --git a/chrome/browser/ui/startup/startup_browser_creator_impl.cc b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
+--- a/chrome/browser/ui/startup/startup_browser_creator_impl.cc
++++ b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
+@@ -29,6 +29,7 @@
+ #include "chrome/browser/headless/headless_command_processor.h"
+ #include "chrome/browser/headless/headless_mode_util.h"
+ #include "chrome/browser/lifetime/application_lifetime_desktop.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/prefs/session_startup_pref.h"
+ #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
+ #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
+@@ -427,7 +428,8 @@
+     // Active tab overwrites apply only to one tab per launch, and can only
+     // happen if there is already a tab open to replace
+     if (first_tab && browser->GetTabStripModel()->count() &&
+-        (is_active_tab_overwrite == TabOverWrite::kYes)) {
++        (is_active_tab_overwrite == TabOverWrite::kYes) &&
++        tab.orbit_container.empty()) {
+       NavigateParams params(browser, tab.url,
+                             ui::PAGE_TRANSITION_AUTO_TOPLEVEL);
+       params.disposition = ui::mojom::WindowOpenDisposition::kCurrentTab;
+@@ -459,6 +461,8 @@
+             ? ui::mojom::WindowOpenDisposition::kNewForegroundTab
+             : ui::mojom::WindowOpenDisposition::kNewBackgroundTab;
+     params.tabstrip_add_types = add_types;
++    params.orbit_container =
++        orbit::GetContainerStorage(profile_, tab.orbit_container);
+ 
+ #if BUILDFLAG(ENABLE_RLZ)
+     if (process_startup == chrome::startup::IsProcessStartup::kYes &&
+diff --git a/chrome/browser/ui/startup/startup_tab.h b/chrome/browser/ui/startup/startup_tab.h
+--- a/chrome/browser/ui/startup/startup_tab.h
++++ b/chrome/browser/ui/startup/startup_tab.h
+@@ -5,6 +5,7 @@
+ #ifndef CHROME_BROWSER_UI_STARTUP_STARTUP_TAB_H_
+ #define CHROME_BROWSER_UI_STARTUP_STARTUP_TAB_H_
+ 
++#include <string>
+ #include <vector>
+ 
+ #include "url/gurl.h"
+@@ -28,6 +29,9 @@
+ 
+   Type type = Type::kNormal;
+ 
++  // The id of the tab's container, if any.
++  std::string orbit_container;
++
+   // True if this tab was launched from an untrusted external custom protocol
+   // (e.g., google-chrome://) that was stripped on startup.
+   bool is_untrusted_launch = false;
+diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
+--- a/chrome/browser/ui/tabs/BUILD.gn
++++ b/chrome/browser/ui/tabs/BUILD.gn
+@@ -184,6 +184,7 @@
+       "//chrome/browser/extensions",
+       "//chrome/browser/glic",
+       "//chrome/browser/glic/browser_ui",
++      "//chrome/browser/orbit_containers:menu",
+       "//chrome/browser/profiles:profile",
+       "//chrome/browser/send_tab_to_self",
+       "//chrome/browser/ui:ui_features",
+@@ -599,6 +600,7 @@
+       "//chrome/browser/navigation_predictor",
+       "//chrome/browser/net",
+       "//chrome/browser/optimization_guide",
++      "//chrome/browser/orbit_containers",
+       "//chrome/browser/page_content_annotations",
+       "//chrome/browser/page_content_annotations:extraction_service",
+       "//chrome/browser/page_content_annotations:fetcher",
+diff --git a/chrome/browser/ui/tabs/pinned_tab_codec.cc b/chrome/browser/ui/tabs/pinned_tab_codec.cc
+--- a/chrome/browser/ui/tabs/pinned_tab_codec.cc
++++ b/chrome/browser/ui/tabs/pinned_tab_codec.cc
+@@ -6,9 +6,12 @@
+ 
+ #include <stddef.h>
+ 
++#include <optional>
++#include <string>
+ #include <utility>
+ 
+ #include "base/values.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
+@@ -29,9 +32,12 @@
+ const char kURL[] = "url";
+ 
+ // Returns a base::DictValue representing the supplied StartupTab.
+-base::DictValue EncodeTab(const GURL& url) {
++base::DictValue EncodeTab(const GURL& url, const std::string& container) {
+   base::DictValue dict;
+   dict.Set(kURL, url.spec());
++  if (!container.empty()) {
++    dict.Set(orbit::kContainerTabData, container);
++  }
+   return dict;
+ }
+ 
+@@ -48,7 +54,8 @@
+     NavigationEntry* entry =
+         web_contents->GetController().GetLastCommittedEntry();
+     if (entry) {
+-      serialized_tabs.Append(EncodeTab(entry->GetURL()));
++      serialized_tabs.Append(
++          EncodeTab(entry->GetURL(), orbit::GetContainerId(web_contents)));
+     }
+   }
+ }
+@@ -57,9 +64,15 @@
+ // on success.
+ std::optional<StartupTab> DecodeTab(const base::DictValue& value) {
+   const std::string* const url_string = value.FindString(kURL);
+-  return url_string ? std::make_optional(StartupTab(GURL(*url_string),
+-                                                    StartupTab::Type::kPinned))
+-                    : std::nullopt;
++  if (!url_string) {
++    return std::nullopt;
++  }
++  StartupTab tab(GURL(*url_string), StartupTab::Type::kPinned);
++  if (const std::string* const container =
++          value.FindString(orbit::kContainerTabData)) {
++    tab.orbit_container = *container;
++  }
++  return tab;
+ }
+ 
+ }  // namespace
+@@ -101,7 +114,7 @@
+   base::ListValue& values = update.Get();
+   values.clear();
+   for (const auto& tab : tabs) {
+-    values.Append(EncodeTab(tab.url));
++    values.Append(EncodeTab(tab.url, tab.orbit_container));
+   }
+ }
+ 
+diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
+--- a/chrome/browser/ui/tabs/tab_menu_model.cc
++++ b/chrome/browser/ui/tabs/tab_menu_model.cc
+@@ -22,6 +22,7 @@
+ #include "chrome/browser/glic/public/glic_keyed_service_factory.h"
+ #include "chrome/browser/glic/public/service/glic_instance_coordinator.h"
+ #include "chrome/browser/glic/resources/grit/glic_browser_resources.h"
++#include "chrome/browser/orbit_containers/container_menu.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/send_tab_to_self/send_tab_to_self_util.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+@@ -521,6 +522,12 @@
+   AddItemWithStringId(TabStripModel::CommandDuplicate,
+                       IDS_TAB_CXMENU_DUPLICATE);
+   SetElementIdentifierAt(GetItemCount() - 1, kDuplicateMenuItem);
++  orbit_container_menu_ = orbit::ContainerMenu::ForTab(
++      tab_strip_->delegate()->GetBrowserWindowInterface(),
++      context_tab_ptr->GetContents());
++  if (orbit_container_menu_) {
++    orbit_container_menu_->AddTo(*this);
++  }
+ 
+   bool will_pin = tab_strip_->WillContextMenuPin(context_tab);
+   AddItemWithStringId(
+@@ -750,7 +757,8 @@
+ // Overridden to check if the enabled status of the item
+ // should be evaluated by the extension matcher instead of the simple model.
+ bool TabMenuModel::IsEnabledAt(size_t index) const {
+-  if (GetCommandIdAt(index) == orbit::kBringAllTabsCommandId) {
++  if (GetCommandIdAt(index) == orbit::kBringAllTabsCommandId ||
++      GetCommandIdAt(index) == orbit::kContainerMenuCommandId) {
+     return true;
+   }
+ #if BUILDFLAG(ENABLE_EXTENSIONS)
+diff --git a/chrome/browser/ui/tabs/tab_menu_model.h b/chrome/browser/ui/tabs/tab_menu_model.h
+--- a/chrome/browser/ui/tabs/tab_menu_model.h
++++ b/chrome/browser/ui/tabs/tab_menu_model.h
+@@ -24,6 +24,10 @@
+ class TabStripModel;
+ class TabMenuModelDelegate;
+ 
++namespace orbit {
++class ContainerMenu;
++}
++
+ // A menu model that builds the contents of the tab context menu. To make sure
+ // the menu reflects the real state of the tab a new TabMenuModel should be
+ // created each time the menu is shown.
+@@ -108,6 +112,7 @@
+   std::unique_ptr<ui::SimpleMenuModel> glic_tab_sub_menu_model_;
+   std::unique_ptr<ui::SimpleMenuModel> contextual_tasks_tab_sub_menu_model_;
+   std::unique_ptr<ui::SimpleMenuModel> send_tab_to_self_submenu_;
++  std::unique_ptr<orbit::ContainerMenu> orbit_container_menu_;
+ 
+   // `tab_strip_` needs to outlive this class.
+   raw_ptr<TabStripModel> tab_strip_;
+diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
+--- a/chrome/browser/ui/toolbar/app_menu_model.cc
++++ b/chrome/browser/ui/toolbar/app_menu_model.cc
+@@ -37,6 +37,7 @@
+ #include "chrome/browser/glic/public/glic_enabling.h"
+ #include "chrome/browser/glic/resources/grit/glic_browser_resources.h"
+ #include "chrome/browser/media/router/media_router_feature.h"
++#include "chrome/browser/orbit_containers/container_menu.h"
+ #include "chrome/browser/prefs/incognito_mode_prefs.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/profiles/profile_attributes_entry.h"
+@@ -2142,6 +2143,8 @@
+       return IncognitoModePrefs::IsIncognitoTypeAllowed(
+           browser_->GetProfile(),
+           IncognitoModePrefs::IncognitoModeType::kStandard);
++    case orbit::kContainerMenuCommandId:
++      return true;
+     case kOtherDeviceTabsMenuPlaceholder:
+       // Gate dynamically as well since profile/sync state may change while
+       // the menu model is cached.
+@@ -2241,6 +2244,12 @@
+       this, IDC_NEW_TAB, new_tab_string_id,
+       features::IsRoundedIconsEnabled() ? kTabIcon : kNewTabRefreshOldIcon);
+ 
++  if (std::unique_ptr<orbit::ContainerMenu> containers =
++          orbit::ContainerMenu::ForNewTab(browser_)) {
++    containers->AddTo(*this);
++    sub_menus_.push_back(std::move(containers));
++  }
++
+   AddItemWithStringIdAndVectorIcon(
+       this, IDC_NEW_WINDOW, IDS_NEW_WINDOW,
+       features::IsRoundedIconsEnabled() ? kNewWindowIcon : kNewWindowOldIcon);
+diff --git a/chrome/browser/ui/toolbar/BUILD.gn b/chrome/browser/ui/toolbar/BUILD.gn
+--- a/chrome/browser/ui/toolbar/BUILD.gn
++++ b/chrome/browser/ui/toolbar/BUILD.gn
+@@ -143,6 +143,7 @@
+       "//chrome/browser/glic/resources:grit_grit",
+       "//chrome/browser/lifetime",
+       "//chrome/browser/media/router:media_router_feature",
++      "//chrome/browser/orbit_containers:menu",
+       "//chrome/browser/prefs",
+       "//chrome/browser/profiles",
+       "//chrome/browser/profiles:misc",
+diff --git a/chrome/browser/ui/views/location_bar/BUILD.gn b/chrome/browser/ui/views/location_bar/BUILD.gn
+--- a/chrome/browser/ui/views/location_bar/BUILD.gn
++++ b/chrome/browser/ui/views/location_bar/BUILD.gn
+@@ -117,6 +117,7 @@
+       "//chrome/browser/extensions",
+       "//chrome/browser/extensions/api/omnibox",
+       "//chrome/browser/glic",
++      "//chrome/browser/orbit_containers",
+       "//chrome/browser/page_info",
+       "//chrome/browser/record_replay:impl",
+       "//chrome/browser/search_engines",
+diff --git a/chrome/browser/ui/views/location_bar/location_icon_state_helper.cc b/chrome/browser/ui/views/location_bar/location_icon_state_helper.cc
+--- a/chrome/browser/ui/views/location_bar/location_icon_state_helper.cc
++++ b/chrome/browser/ui/views/location_bar/location_icon_state_helper.cc
+@@ -6,6 +6,7 @@
+ 
+ #include "build/branding_buildflags.h"
+ #include "chrome/browser/extensions/extension_ui_util.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/ui/omnibox/omnibox_controller.h"
+ #include "chrome/browser/ui/omnibox/omnibox_edit_model.h"
+ #include "chrome/grit/branded_strings.h"
+@@ -77,7 +78,14 @@
+     return l10n_util::GetStringUTF16(IDS_OMNIBOX_READER_MODE);
+   }
+ 
+-  return model->GetSecureDisplayText();
++  std::u16string text = model->GetSecureDisplayText();
++  if (text.empty()) {
++    if (const std::optional<orbit::Container> container =
++            orbit::GetContainer(web_contents)) {
++      return container->name;
++    }
++  }
++  return text;
+ }
+ 
+ bool ShouldShowSecurityChipText(const LocationBarModel* model,
+@@ -107,7 +115,8 @@
+     return true;
+   }
+ 
+-  return !model->GetSecureDisplayText().empty();
++  return !model->GetSecureDisplayText().empty() ||
++         orbit::GetContainer(web_contents).has_value();
+ }
+ 
+ std::optional<int> MaybeGetGradientGoogleSuperGIcon(
+diff --git a/chrome/browser/ui/views/location_bar/location_icon_view.cc b/chrome/browser/ui/views/location_bar/location_icon_view.cc
+--- a/chrome/browser/ui/views/location_bar/location_icon_view.cc
++++ b/chrome/browser/ui/views/location_bar/location_icon_view.cc
+@@ -11,6 +11,7 @@
+ #include "build/branding_buildflags.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/extensions/extension_ui_util.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+ #include "chrome/browser/ui/color/chrome_color_id.h"
+ #include "chrome/browser/ui/layout_constants.h"
+@@ -35,6 +36,7 @@
+ #include "ui/base/ui_base_features.h"
+ #include "ui/color/color_id.h"
+ #include "ui/gfx/animation/tween.h"
++#include "ui/gfx/color_utils.h"
+ #include "ui/gfx/geometry/insets.h"
+ #include "ui/gfx/image/image_skia.h"
+ #include "ui/views/accessibility/view_accessibility.h"
+@@ -107,6 +109,15 @@
+     security_level = GetSecurityLevel();
+   }
+ 
++  if (const std::optional<orbit::Container> container =
++          orbit::GetContainer(delegate_->GetWebContents());
++      container && display_text == container->name) {
++    return color_utils::BlendForMinContrast(
++               orbit::GetColorValue(container->color),
++               GetColorProvider()->GetColor(kColorLocationBarBackground))
++        .color;
++  }
++
+   return delegate_->GetSecurityChipColor(security_level);
+ }
+ 
+diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui/views/tabs/common/tab_view.cc
+--- a/chrome/browser/ui/views/tabs/common/tab_view.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_view.cc
+@@ -869,6 +869,17 @@
+   }
+ 
+   tab_styling()->PaintTab(canvas);
++  if (orientation_ == TabStripOrientation::kVertical) {
++    PaintVerticalContainerLine(canvas, GetLocalBounds(), GetTabInterface());
++  } else {
++    PaintContainerLine(
++        canvas,
++        gfx::SkRectToRectF(
++            tab_styling()
++                ->GetPath(TabStyle::PathType::kActiveTab, 1.0f, {})
++                .getBounds()),
++        GetTabInterface());
++  }
+ 
+   views::View::OnPaint(canvas);
+ }
+@@ -1013,6 +1024,7 @@
+ void TabView::OnOrbitOptionsChanged() {
+   alert_indicator_->UpdateEnabledForMuteToggle();
+   InvalidateLayout();
++  SchedulePaint();
+ }
+ 
+ bool TabView::ShouldEnableMuteToggle(int required_width) {
+diff --git a/chrome/browser/ui/views/tabs/shared/BUILD.gn b/chrome/browser/ui/views/tabs/shared/BUILD.gn
+--- a/chrome/browser/ui/views/tabs/shared/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/shared/BUILD.gn
+@@ -41,6 +41,7 @@
+     "//chrome/app:generated_resources_grit",
+     "//chrome/app/vector_icons",
+     "//chrome/browser:primitives",
++    "//chrome/browser/orbit_containers:menu",
+     "//chrome/browser/ui:browser_actions",
+     "//chrome/browser/ui:browser_commands",
+     "//chrome/browser/ui:browser_window_header",
+diff --git a/chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.cc b/chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.cc
+--- a/chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.cc
++++ b/chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.cc
+@@ -9,6 +9,7 @@
+ 
+ #include "base/metrics/user_metrics.h"
+ #include "chrome/app/chrome_command_ids.h"
++#include "chrome/browser/orbit_containers/container_menu.h"
+ #include "chrome/browser/ui/browser_commands.h"
+ #include "chrome/browser/ui/browser_window.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+@@ -38,6 +39,10 @@
+   // Build the menu.
+   AddItemWithStringId(IDC_NEW_TAB, IDS_NEW_TAB_BUTTON_CXMENU_NEW_TAB);
+   SetElementIdentifierAt(GetIndexOfCommandId(IDC_NEW_TAB).value(), kNewTab);
++  orbit_container_menu_ = orbit::ContainerMenu::ForNewTab(browser_);
++  if (orbit_container_menu_) {
++    orbit_container_menu_->AddTo(*this);
++  }
+ 
+   if (tab_strip_model->SupportsTabGroups()) {
+     AddNewTabInGroupItem();
+diff --git a/chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.h b/chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.h
+--- a/chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.h
++++ b/chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.h
+@@ -5,12 +5,18 @@
+ #ifndef CHROME_BROWSER_UI_VIEWS_TABS_SHARED_NEW_TAB_BUTTON_MENU_MODEL_H_
+ #define CHROME_BROWSER_UI_VIEWS_TABS_SHARED_NEW_TAB_BUTTON_MENU_MODEL_H_
+ 
++#include <memory>
++
+ #include "base/memory/raw_ptr.h"
+ #include "ui/base/interaction/element_identifier.h"
+ #include "ui/menus/simple_menu_model.h"
+ 
+ class BrowserWindowInterface;
+ 
++namespace orbit {
++class ContainerMenu;
++}
++
+ class NewTabButtonMenuModel : public ui::SimpleMenuModel,
+                               public ui::SimpleMenuModel::Delegate {
+  public:
+@@ -33,6 +39,7 @@
+   void AddNewSplitTabItem();
+ 
+   raw_ptr<BrowserWindowInterface> browser_;
++  std::unique_ptr<orbit::ContainerMenu> orbit_container_menu_;
+ };
+ 
+ #endif  // CHROME_BROWSER_UI_VIEWS_TABS_SHARED_NEW_TAB_BUTTON_MENU_MODEL_H_
+diff --git a/chrome/browser/ui/views/tabs/tab/BUILD.gn b/chrome/browser/ui/views/tabs/tab/BUILD.gn
+--- a/chrome/browser/ui/views/tabs/tab/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/tab/BUILD.gn
+@@ -57,6 +57,7 @@
+     "//chrome/browser:primitives",
+     "//chrome/browser/actor/resources:grit",
+     "//chrome/browser/favicon",
++    "//chrome/browser/orbit_containers",
+     "//chrome/browser/profiles:profile",
+     "//chrome/browser/ui:browser_element_identifiers",
+     "//chrome/browser/ui:ui_features",
+diff --git a/chrome/browser/ui/views/tabs/tab.cc b/chrome/browser/ui/views/tabs/tab.cc
+--- a/chrome/browser/ui/views/tabs/tab.cc
++++ b/chrome/browser/ui/views/tabs/tab.cc
+@@ -931,6 +931,12 @@
+ 
+ void Tab::OnPaint(gfx::Canvas* canvas) {
+   tab_style_views()->PaintTab(canvas);
++  PaintContainerLine(
++      canvas,
++      gfx::SkRectToRectF(tab_style_views()
++                             ->GetPath(TabStyle::PathType::kActiveTab, 1.0f, {})
++                             .getBounds()),
++      tab_handle_.Get());
+ }
+ 
+ void Tab::AddedToWidget() {
+@@ -1089,6 +1095,7 @@
+ void Tab::OnOrbitOptionsChanged() {
+   alert_indicator_button_->UpdateEnabledForMuteToggle();
+   InvalidateLayout();
++  SchedulePaint();
+ }
+ 
+ void Tab::ToggleTabAudioMute() {
+diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
+--- a/chrome/browser/ui/webui/settings/BUILD.gn
++++ b/chrome/browser/ui/webui/settings/BUILD.gn
+@@ -132,6 +132,7 @@
+     sources += [
+       "settings_default_browser_handler.h",
+       "settings_manage_profile_handler.h",
++      "orbit_containers_handler.h",
+       "system_handler.h",
+     ]
+   }
+@@ -377,10 +378,13 @@
+     sources += [
+       "settings_default_browser_handler.cc",
+       "settings_manage_profile_handler.cc",
++      "orbit_containers_handler.cc",
+       "system_handler.cc",
+     ]
+     deps += [
+       "//chrome/browser/default_browser",
++      "//chrome/browser/orbit_containers:menu",
++      "//chrome/browser/orbit_containers",
+       "//chrome/browser/profiles:gaia_info_update_service",
+       "//chrome/browser/ui/startup/default_browser_prompt",
+       "//chrome/browser/ui/webui:profile_helper",
+diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
+--- a/chrome/browser/ui/webui/settings/settings_ui.cc
++++ b/chrome/browser/ui/webui/settings/settings_ui.cc
+@@ -75,6 +75,7 @@
+ #include "chrome/browser/ui/webui/settings/metrics_reporting_handler.h"
+ #include "chrome/browser/ui/webui/settings/omnibox_everywhere_settings_handler.h"
+ #include "chrome/browser/ui/webui/settings/on_startup_handler.h"
++#include "chrome/browser/ui/webui/settings/orbit_containers_handler.h"
+ #include "chrome/browser/ui/webui/settings/password_manager_handler.h"
+ #include "chrome/browser/ui/webui/settings/people_handler.h"
+ #include "chrome/browser/ui/webui/settings/performance_handler.h"
+@@ -329,6 +330,7 @@
+   AddSettingsPageUIHandler(std::make_unique<DefaultBrowserHandler>());
+   AddSettingsPageUIHandler(std::make_unique<ManageProfileHandler>(profile));
+   AddSettingsPageUIHandler(std::make_unique<SystemHandler>());
++  AddSettingsPageUIHandler(std::make_unique<OrbitContainersHandler>(profile));
+ 
+ #endif
+ 
+@@ -530,6 +532,158 @@
+           ? u"\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u0627\u062e\u062a\u0635\u0627\u0631\u0627\u062a"
+           : u"Shortcuts saved");
+ 
++  // Settings > Privacy and security > Containers.
++  html_source->AddString(
++      "orbitContainersTitle",
++      orbit_arabic
++          ? u"\u0627\u0644\u062d\u0627\u0648\u064a\u0627\u062a"
++          : u"Containers");
++  html_source->AddString(
++      "orbitContainersNote",
++      orbit_arabic
++          ? u"\u0627\u0633\u062a\u062e\u062f\u0645 \u0645\u0648\u0642\u0639\u064b\u0627 \u0628\u062d\u0633\u0627\u0628\u0627\u062a \u0645\u062e\u062a\u0644\u0641\u0629 \u0641\u064a \u0627\u0644\u0648\u0642\u062a \u0646\u0641\u0633\u0647\u060c \u0641\u064a \u0639\u0644\u0627\u0645\u0627\u062a \u062a\u0628\u0648\u064a\u0628 \u0644\u0647\u0627 \u0645\u0644\u0641\u0627\u062a \u062a\u0639\u0631\u064a\u0641 \u0627\u0631\u062a\u0628\u0627\u0637 \u062e\u0627\u0635\u0629 \u0628\u0647\u0627"
++          : u"Use a site with different accounts at the same time, in tabs with their own cookies");
++  html_source->AddString(
++      "orbitContainersAbout",
++      orbit_arabic
++          ? u"\u0644\u0639\u0644\u0627\u0645\u0627\u062a \u0627\u0644\u062a\u0628\u0648\u064a\u0628 \u0641\u064a \u0627\u0644\u062d\u0627\u0648\u064a\u0629 \u0645\u0644\u0641\u0627\u062a \u062a\u0639\u0631\u064a\u0641 \u0627\u0631\u062a\u0628\u0627\u0637 \u0648\u0628\u064a\u0627\u0646\u0627\u062a \u0645\u0648\u0627\u0642\u0639 \u062e\u0627\u0635\u0629 \u0628\u0647\u0627\u060c \u0648\u062e\u0637 \u0628\u0644\u0648\u0646 \u0627\u0644\u062d\u0627\u0648\u064a\u0629. \u062a\u064f\u0641\u062a\u062d \u0631\u0648\u0627\u0628\u0637\u0647\u0627 \u0641\u064a \u0627\u0644\u062d\u0627\u0648\u064a\u0629 \u0646\u0641\u0633\u0647\u0627. \u0627\u0644\u0633\u062c\u0644\u0651 \u0648\u0643\u0644\u0645\u0627\u062a \u0627\u0644\u0645\u0631\u0648\u0631 \u0648\u0623\u0630\u0648\u0646\u0627\u062a \u0627\u0644\u0645\u0648\u0627\u0642\u0639 \u0645\u0634\u062a\u0631\u0643\u0629 \u0645\u0639 \u0639\u0644\u0627\u0645\u0627\u062a \u0627\u0644\u062a\u0628\u0648\u064a\u0628 \u0627\u0644\u0623\u062e\u0631\u0649."
++          : u"Tabs in a container have their own cookies and site data, and a line in its color. The links in them open in the same container. History, passwords and site permissions are shared with your other tabs.");
++  html_source->AddString(
++      "orbitContainersUse",
++      orbit_arabic
++          ? u"\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u062d\u0627\u0648\u064a\u0629\u060c \u0627\u0646\u0642\u0631 \u0628\u0632\u0631 \u0627\u0644\u0645\u0627\u0648\u0633 \u0627\u0644\u0623\u064a\u0645\u0646 \u0639\u0644\u0649 \u0632\u0631 \u0639\u0644\u0627\u0645\u0629 \u0627\u0644\u062a\u0628\u0648\u064a\u0628 \u0627\u0644\u062c\u062f\u064a\u062f\u0629 \u0623\u0648 \u0639\u0644\u0649 \u0639\u0644\u0627\u0645\u0629 \u062a\u0628\u0648\u064a\u0628 \u0623\u0648 \u0631\u0627\u0628\u0637."
++          : u"To use one, right-click the new tab button, a tab or a link.");
++  html_source->AddString(
++      "orbitContainersAdd",
++      orbit_arabic
++          ? u"\u0625\u0636\u0627\u0641\u0629 \u062d\u0627\u0648\u064a\u0629"
++          : u"Add container");
++  html_source->AddString(
++      "orbitContainersStart",
++      orbit_arabic
++          ? u"\u0627\u0628\u062f\u0623 \u0628\u0640:"
++          : u"Start with:");
++  html_source->AddString(
++      "orbitContainersPersonal",
++      orbit_arabic
++          ? u"\u0634\u062e\u0635\u064a"
++          : u"Personal");
++  html_source->AddString(
++      "orbitContainersWork",
++      orbit_arabic
++          ? u"\u0627\u0644\u0639\u0645\u0644"
++          : u"Work");
++  html_source->AddString(
++      "orbitContainersBanking",
++      orbit_arabic
++          ? u"\u0627\u0644\u0628\u0646\u0643"
++          : u"Banking");
++  html_source->AddString(
++      "orbitContainersShopping",
++      orbit_arabic
++          ? u"\u0627\u0644\u062a\u0633\u0648\u0651\u0642"
++          : u"Shopping");
++  html_source->AddString(
++      "orbitContainersName",
++      orbit_arabic
++          ? u"\u0627\u0644\u0627\u0633\u0645"
++          : u"Name");
++  html_source->AddString(
++      "orbitContainersColor",
++      orbit_arabic
++          ? u"\u0627\u0644\u0644\u0648\u0646"
++          : u"Color");
++  html_source->AddString(
++      "orbitContainersBlue",
++      orbit_arabic
++          ? u"\u0623\u0632\u0631\u0642"
++          : u"Blue");
++  html_source->AddString(
++      "orbitContainersTeal",
++      orbit_arabic
++          ? u"\u0623\u0632\u0631\u0642 \u0645\u062e\u0636\u0631\u0651"
++          : u"Teal");
++  html_source->AddString(
++      "orbitContainersGreen",
++      orbit_arabic
++          ? u"\u0623\u062e\u0636\u0631"
++          : u"Green");
++  html_source->AddString(
++      "orbitContainersYellow",
++      orbit_arabic
++          ? u"\u0623\u0635\u0641\u0631"
++          : u"Yellow");
++  html_source->AddString(
++      "orbitContainersOrange",
++      orbit_arabic
++          ? u"\u0628\u0631\u062a\u0642\u0627\u0644\u064a"
++          : u"Orange");
++  html_source->AddString(
++      "orbitContainersRed",
++      orbit_arabic
++          ? u"\u0623\u062d\u0645\u0631"
++          : u"Red");
++  html_source->AddString(
++      "orbitContainersPink",
++      orbit_arabic
++          ? u"\u0648\u0631\u062f\u064a"
++          : u"Pink");
++  html_source->AddString(
++      "orbitContainersPurple",
++      orbit_arabic
++          ? u"\u0628\u0646\u0641\u0633\u062c\u064a"
++          : u"Purple");
++  html_source->AddString(
++      "orbitContainersOpen",
++      orbit_arabic
++          ? u"\u0639\u0644\u0627\u0645\u0629 \u062a\u0628\u0648\u064a\u0628 \u062c\u062f\u064a\u062f\u0629"
++          : u"New tab");
++  html_source->AddString(
++      "orbitContainersOpenIn",
++      orbit_arabic
++          ? u"\u0639\u0644\u0627\u0645\u0629 \u062a\u0628\u0648\u064a\u0628 \u062c\u062f\u064a\u062f\u0629 \u0641\u064a $1"
++          : u"New tab in $1");
++  html_source->AddString(
++      "orbitContainersEdit",
++      orbit_arabic
++          ? u"\u062a\u0639\u062f\u064a\u0644 $1"
++          : u"Edit $1");
++  html_source->AddString(
++      "orbitContainersDelete",
++      orbit_arabic
++          ? u"\u062d\u0630\u0641 $1"
++          : u"Delete $1");
++  html_source->AddString(
++      "orbitContainersDeleteSure",
++      orbit_arabic
++          ? u"\u062d\u0630\u0641 $1\u061f \u0633\u062a\u064f\u063a\u0644\u0642 \u0639\u0644\u0627\u0645\u0627\u062a \u062a\u0628\u0648\u064a\u0628\u0647\u0627 \u0648\u062a\u064f\u062d\u0630\u0641 \u0645\u0644\u0641\u0627\u062a \u062a\u0639\u0631\u064a\u0641 \u0627\u0644\u0627\u0631\u062a\u0628\u0627\u0637 \u0648\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0645\u0648\u0627\u0642\u0639 \u0627\u0644\u062e\u0627\u0635\u0629 \u0628\u0647\u0627."
++          : u"Delete $1? Its tabs close, and its cookies and site data are deleted.");
++  html_source->AddString(
++      "orbitContainersClear",
++      orbit_arabic
++          ? u"\u062d\u0630\u0641 \u0645\u0644\u0641\u0627\u062a \u062a\u0639\u0631\u064a\u0641 \u0627\u0644\u0627\u0631\u062a\u0628\u0627\u0637 \u0648\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0645\u0648\u0627\u0642\u0639 \u0627\u0644\u062e\u0627\u0635\u0629 \u0628\u0647\u0627"
++          : u"Delete its cookies and site data");
++  html_source->AddString(
++      "orbitContainersCleared",
++      orbit_arabic
++          ? u"\u062a\u0645 \u062d\u0630\u0641 \u0645\u0644\u0641\u0627\u062a \u062a\u0639\u0631\u064a\u0641 \u0627\u0644\u0627\u0631\u062a\u0628\u0627\u0637 \u0648\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0645\u0648\u0627\u0642\u0639"
++          : u"Cookies and site data deleted");
++  html_source->AddString(
++      "orbitContainersNotCleared",
++      orbit_arabic
++          ? u"\u062a\u0639\u0630\u0651\u0631 \u062d\u0630\u0641 \u0628\u0639\u0636 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a"
++          : u"Some data could not be deleted");
++  html_source->AddString(
++      "orbitContainersSaved",
++      orbit_arabic
++          ? u"\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u062d\u0627\u0648\u064a\u0629"
++          : u"Container saved");
++  html_source->AddString(
++      "orbitContainersDeleted",
++      orbit_arabic
++          ? u"\u062a\u0645 \u062d\u0630\u0641 \u0627\u0644\u062d\u0627\u0648\u064a\u0629"
++          : u"Container deleted");
++
+   // Settings > System: Orbit's switches.
+   html_source->AddString(
+       "orbitCloseWindowWithLastTab",
+diff --git a/chrome/browser/web_applications/BUILD.gn b/chrome/browser/web_applications/BUILD.gn
+--- a/chrome/browser/web_applications/BUILD.gn
++++ b/chrome/browser/web_applications/BUILD.gn
+@@ -507,6 +507,7 @@
+     "//chrome/browser/favicon",
+     "//chrome/browser/image_decoder",
+     "//chrome/browser/metrics",
++    "//chrome/browser/orbit_containers",
+     "//chrome/browser/profiles:profile",
+     "//chrome/browser/profiles:profile_manager",
+     "//chrome/browser/profiles/keep_alive",
+diff --git a/chrome/browser/web_applications/commands/garbage_collect_storage_partitions_command.cc b/chrome/browser/web_applications/commands/garbage_collect_storage_partitions_command.cc
+--- a/chrome/browser/web_applications/commands/garbage_collect_storage_partitions_command.cc
++++ b/chrome/browser/web_applications/commands/garbage_collect_storage_partitions_command.cc
+@@ -14,6 +14,7 @@
+ #include "base/functional/concurrent_closures.h"
+ #include "base/memory/weak_ptr.h"
+ #include "base/values.h"
++#include "chrome/browser/orbit_containers/containers.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/web_applications/extensions_manager.h"
+ #include "chrome/browser/web_applications/locks/all_apps_lock.h"
+@@ -21,6 +22,7 @@
+ #include "chrome/browser/web_applications/web_app_registrar.h"
+ #include "chrome/common/pref_names.h"
+ #include "components/prefs/pref_service.h"
++#include "content/public/browser/storage_partition.h"
+ 
+ namespace web_app {
+ 
+@@ -74,6 +76,15 @@
+   // Get all paths from Web App system.
+   allowlist.merge(lock_->isolation_delegate().GetIsolatedStoragePaths());
+ 
++  // Orbit's containers.
++  for (const orbit::Container& container : orbit::GetContainers(profile_)) {
++    allowlist.insert(
++        profile_
++            ->GetStoragePartition(
++                *orbit::GetContainerStorage(profile_, container.id))
++            ->GetPath());
++  }
++
+   base::ListValue* debug_paths =
+       GetMutableDebugValue().EnsureList("allow_list_paths");
+   for (const auto& path : allowlist) {
+diff --git a/chrome/common/extensions/api/tabs.json b/chrome/common/extensions/api/tabs.json
+--- a/chrome/common/extensions/api/tabs.json
++++ b/chrome/common/extensions/api/tabs.json
+@@ -82,7 +82,8 @@
+           "incognito": {"type": "boolean", "description": "Whether the tab is in an incognito window."},
+           "width": {"type": "integer", "optional": true, "description": "The width of the tab in pixels."},
+           "height": {"type": "integer", "optional": true, "description": "The height of the tab in pixels."},
+-          "sessionId": {"type": "string", "optional": true, "description": "The session ID used to uniquely identify a tab obtained from the $(ref:sessions) API."}
++          "sessionId": {"type": "string", "optional": true, "description": "The session ID used to uniquely identify a tab obtained from the $(ref:sessions) API."},
++          "orbitContainer": {"type": "string", "optional": true, "nodoc": true, "description": "The container of the tab. Only present for Orbit's built-in extension."}
+         }
+       },
+       {
+@@ -404,6 +405,12 @@
+                 "optional": true,
+                 "description": "The ID of the tab that opened this tab. If specified, the opener tab must be in the same window as the newly created tab."
+               },
++              "orbitContainer": {
++                "type": "string",
++                "optional": true,
++                "nodoc": true,
++                "description": "The container to open the tab in. Only for Orbit's built-in extension."
++              },
+               "splitWithTabId": {
+                 "type": "integer",
+                 "minimum": 0,
+diff --git a/content/browser/host_zoom_map_impl.cc b/content/browser/host_zoom_map_impl.cc
+--- a/content/browser/host_zoom_map_impl.cc
++++ b/content/browser/host_zoom_map_impl.cc
+@@ -17,11 +17,13 @@
+ #include "content/browser/renderer_host/navigation_entry_impl.h"
+ #include "content/browser/renderer_host/render_frame_host_impl.h"
+ #include "content/browser/renderer_host/render_process_host_impl.h"
++#include "content/browser/storage_partition_impl.h"
+ #include "content/browser/web_contents/web_contents_impl.h"
+ #include "content/public/browser/browser_context.h"
+ #include "content/public/browser/browser_thread.h"
+ #include "content/public/browser/content_browser_client.h"
+ #include "content/public/browser/host_zoom_map.h"
++#include "content/public/browser/orbit_container_storage.h"
+ #include "content/public/browser/render_frame_host.h"
+ #include "content/public/browser/site_instance.h"
+ #include "content/public/browser/storage_partition.h"
+@@ -132,6 +134,11 @@
+     StoragePartition* storage_partition) {
+   CHECK_CURRENTLY_ON(BrowserThread::UI, base::NotFatalUntil::M160);
+   CHECK(storage_partition);
++  if (IsOrbitContainer(storage_partition->GetConfig())) {
++    return GetDefaultForBrowserContext(
++        static_cast<StoragePartitionImpl*>(storage_partition)
++            ->browser_context());
++  }
+   return storage_partition->GetHostZoomMap();
+ }
+ 
+diff --git a/content/browser/notifications/blink_notification_service_impl.cc b/content/browser/notifications/blink_notification_service_impl.cc
+--- a/content/browser/notifications/blink_notification_service_impl.cc
++++ b/content/browser/notifications/blink_notification_service_impl.cc
+@@ -16,9 +16,11 @@
+ #include "content/browser/notifications/platform_notification_context_impl.h"
+ #include "content/browser/notifications/platform_notification_service_routing.h"
+ #include "content/browser/renderer_host/render_process_host_impl.h"
++#include "content/browser/storage_partition_impl.h"
+ #include "content/public/browser/browser_task_traits.h"
+ #include "content/public/browser/browser_thread.h"
+ #include "content/public/browser/notification_database_data.h"
++#include "content/public/browser/orbit_container_storage.h"
+ #include "content/public/browser/permission_controller.h"
+ #include "content/public/browser/permission_descriptor_util.h"
+ #include "content/public/browser/platform_notification_service.h"
+@@ -334,6 +336,15 @@
+     return;
+   }
+ 
++  // Events of a service worker are sent to the site's normal storage, so a
++  // page in a container cannot have them.
++  if (StoragePartitionImpl* storage =
++          service_worker_context_->storage_partition();
++      storage && IsOrbitContainer(storage->GetConfig())) {
++    std::move(callback).Run(PersistentNotificationError::PERMISSION_DENIED);
++    return;
++  }
++
+   if (CheckPermissionStatus() != blink::mojom::PermissionStatus::GRANTED) {
+     std::move(callback).Run(PersistentNotificationError::PERMISSION_DENIED);
+     return;
+diff --git a/content/browser/push_messaging/push_messaging_manager.cc b/content/browser/push_messaging/push_messaging_manager.cc
+--- a/content/browser/push_messaging/push_messaging_manager.cc
++++ b/content/browser/push_messaging/push_messaging_manager.cc
+@@ -26,9 +26,11 @@
+ #include "content/browser/service_worker/service_worker_context_core.h"
+ #include "content/browser/service_worker/service_worker_context_wrapper.h"
+ #include "content/browser/service_worker/service_worker_registry.h"
++#include "content/browser/storage_partition_impl.h"
+ #include "content/public/browser/browser_context.h"
+ #include "content/public/browser/browser_thread.h"
+ #include "content/public/browser/child_process_host.h"
++#include "content/public/browser/orbit_container_storage.h"
+ #include "content/public/browser/permission_controller.h"
+ #include "content/public/browser/permission_descriptor_util.h"
+ #include "content/public/browser/permission_request_description.h"
+@@ -209,6 +211,17 @@
+     return;
+   }
+ 
++  // Events of a service worker are sent to the site's normal storage, so a
++  // page in a container cannot have them.
++  if (StoragePartitionImpl* storage =
++          service_worker_context_->storage_partition();
++      storage && IsOrbitContainer(storage->GetConfig())) {
++    SendSubscriptionError(
++        std::move(data),
++        blink::mojom::PushRegistrationStatus::SERVICE_NOT_AVAILABLE);
++    return;
++  }
++
+   // Registrations created on behalf of a fenced frame may not have push
+   // subscriptions. Together with the IsRequestFromFencedFrame() check above
+   // this also catches requests from service workers running in such a frame
+diff --git a/content/browser/web_contents/web_contents_impl.cc b/content/browser/web_contents/web_contents_impl.cc
+--- a/content/browser/web_contents/web_contents_impl.cc
++++ b/content/browser/web_contents/web_contents_impl.cc
+@@ -162,6 +162,7 @@
+ #include "content/public/browser/navigation_details.h"
+ #include "content/public/browser/navigation_throttle_registry.h"
+ #include "content/public/browser/navigation_ui_data.h"
++#include "content/public/browser/orbit_container_storage.h"
+ #include "content/public/browser/permission_descriptor_util.h"
+ #include "content/public/browser/picture_in_picture_window_controller.h"
+ #include "content/public/browser/preload_pipeline_info.h"
+@@ -5877,6 +5878,9 @@
+       // as long as they preserve the guest's StoragePartition.
+       site_instance =
+           SiteInstance::CreateForGuest(GetBrowserContext(), partition_config);
++    } else if (IsOrbitContainer(partition_config)) {
++      site_instance = SiteInstance::CreateForFixedStoragePartition(
++          GetBrowserContext(), GURL(), partition_config);
+     } else {
+       site_instance = SiteInstance::Create(GetBrowserContext());
+     }

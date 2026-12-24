@@ -22,29 +22,32 @@ fi
 
 # On Windows, compilers that ninja already started keep the log pipe open after ninja stops, so
 # they are stopped when the budget runs out.
-stop_windows_tools() {
-  taskkill //F //T //IM ninja.exe
-  taskkill //F //IM clang-cl.exe
-  taskkill //F //IM lld-link.exe
-  taskkill //F //IM python3.exe
-  taskkill //F //IM python.exe
-}
+stop_windows_tools() { bash ../tools/chromium/stop-windows-tools.sh; }
 watchdog=""
 case "$(uname -s)" in
   MINGW*|MSYS*) { sleep $((COMPILE_SECONDS + 200)); stop_windows_tools; } > /dev/null 2>&1 & watchdog=$! ;;
 esac
 
+rm -f ../ninja.pid ../memory-watch.txt
+bash ../tools/chromium/memory-watch.sh ../ninja.pid ../memory-watch.txt &
+watch=$!
+
 started=$SECONDS
-timeout --signal=INT --kill-after=180 "$COMPILE_SECONDS" ninja -C out/Release -k 0 $TARGETS 2>&1 |
+# exec keeps the shell's pid, so ../ninja.pid names the timeout that memory-watch.sh can interrupt.
+sh -c 'echo $$ > ../ninja.pid; exec "$@"' sh \
+  timeout --signal=INT --kill-after=180 "$COMPILE_SECONDS" ninja -C out/Release -k 0 $TARGETS 2>&1 |
   tee ../ninja.log |
   grep -E --line-buffered "^\[[0-9]+000/|^FAILED|^ninja: " |
   awk '{ print substr($0, 1, 200); fflush() }'
 status=${PIPESTATUS[0]}
+kill "$watch" 2> /dev/null
 if [ -n "$watchdog" ]; then
   kill "$watchdog" 2> /dev/null
   stop_windows_tools > /dev/null 2>&1
 fi
 echo "compiled for $((SECONDS - started)) seconds, ninja status $status"
+memory=$(cat ../memory-watch.txt 2> /dev/null)
+echo "memory-watch: ${memory:-no sample}"
 { free -h 2>/dev/null || vm_stat 2>/dev/null || true; } | head -6
 df -h .
 du -sh out/Release
@@ -61,6 +64,7 @@ echo "$left" | steps_in > out/remaining-steps
 {
   echo "### Stage $STAGE result"
   echo "Compiled for $(((SECONDS - started) / 60)) minutes. Remaining: \`$left\`. Failed steps: $failures"
+  echo "Memory: ${memory:-no sample}"
 } >> "$GITHUB_STEP_SUMMARY"
 echo "next=$((STAGE + 1))" >> "$GITHUB_OUTPUT"
 

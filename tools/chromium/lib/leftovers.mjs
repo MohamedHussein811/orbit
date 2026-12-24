@@ -20,9 +20,10 @@ const ALLOWED = new RegExp(
 
 // Search engine choices, import sources and links to an engine's own page name Google on purpose.
 const ALLOWED_LINES = [
-  /^Google$/,
+  /^Google(?: \(Default\))?$/,
+  /^Search Google or (?:type a URL|enter an address)$/,
   /^(?:Edit|Remove) Google$/,
-  /^(?:More actions for|Click to open Edit dialog for) Google$/,
+  /^(?:More actions for|Click to open Edit dialog for) Google(?: \(Default\))?$/,
   /^(?:Google Chrome|Chromium|Microsoft Edge|Mozilla Firefox|Safari|Brave|Opera)$/,
   /google\.com\/search\?q=%s|\{google:baseURL\}/,
 ];

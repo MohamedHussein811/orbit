@@ -1,0 +1,142 @@
+diff --git a/chrome/browser/profiles/pref_service_builder_utils.cc b/chrome/browser/profiles/pref_service_builder_utils.cc
+--- a/chrome/browser/profiles/pref_service_builder_utils.cc
++++ b/chrome/browser/profiles/pref_service_builder_utils.cc
+@@ -51,23 +51,6 @@
+ 
+ // Orbit's privacy defaults for each profile, set once every service has registered its prefs.
+ // They change only the default value, so a person's own choice in Settings still wins.
+-base::DictValue OrbitSearchEngine(const char* name,
+-                                  const char* keyword,
+-                                  const char* search_url,
+-                                  const char* suggest_url,
+-                                  const char* favicon_url,
+-                                  int id) {
+-  base::DictValue engine;
+-  engine.Set("name", name);
+-  engine.Set("keyword", keyword);
+-  engine.Set("search_url", search_url);
+-  engine.Set("suggest_url", suggest_url);
+-  engine.Set("favicon_url", favicon_url);
+-  engine.Set("encoding", "UTF-8");
+-  engine.Set("id", id);
+-  return engine;
+-}
+-
+ void SetOrbitDefault(user_prefs::PrefRegistrySyncable* registry,
+                      const char* name,
+                      base::Value value) {
+@@ -79,37 +62,6 @@
+ }
+ 
+ void SetOrbitProfileDefaults(user_prefs::PrefRegistrySyncable* registry) {
+-  base::ListValue engines;
+-  // Google is the default search engine (the fallback default is the engine
+-  // with Google's id) and comes first in the list.
+-  engines.Append(OrbitSearchEngine(
+-      "Google", "google.com", "https://www.google.com/search?q={searchTerms}",
+-      "https://www.google.com/complete/search?client=chrome&q={searchTerms}",
+-      "https://www.google.com/favicon.ico", 1));
+-  engines.Append(OrbitSearchEngine(
+-      "DuckDuckGo", "duckduckgo.com", "https://duckduckgo.com/?q={searchTerms}",
+-      "https://duckduckgo.com/ac/?q={searchTerms}&type=list",
+-      "https://duckduckgo.com/favicon.ico", 92));
+-  engines.Append(OrbitSearchEngine(
+-      "Bing", "bing.com", "https://www.bing.com/search?q={searchTerms}",
+-      "https://www.bing.com/osjson.aspx?query={searchTerms}",
+-      "https://www.bing.com/favicon.ico", 3));
+-  engines.Append(OrbitSearchEngine(
+-      "Ecosia", "ecosia.org", "https://www.ecosia.org/search?q={searchTerms}",
+-      "https://ac.ecosia.org/autocomplete?q={searchTerms}&type=list",
+-      "https://www.ecosia.org/favicon.ico", 101));
+-  engines.Append(OrbitSearchEngine(
+-      "Brave Search", "search.brave.com",
+-      "https://search.brave.com/search?q={searchTerms}",
+-      "https://search.brave.com/api/suggest?q={searchTerms}",
+-      "https://cdn.search.brave.com/serp/favicon.ico", 109));
+-  engines.Append(OrbitSearchEngine(
+-      "Startpage", "startpage.com",
+-      "https://www.startpage.com/sp/search?q={searchTerms}",
+-      "https://www.startpage.com/osuggestions?q={searchTerms}",
+-      "https://www.startpage.com/favicon.ico", 113));
+-  SetOrbitDefault(registry, "search_provider_overrides", base::Value(std::move(engines)));
+-
+   SetOrbitDefault(registry, "profile.cookie_controls_mode", base::Value(1));
+   SetOrbitDefault(registry, "https_only_mode_enabled", base::Value(true));
+   SetOrbitDefault(registry, "safebrowsing.enabled", base::Value(false));
+diff --git a/components/regional_capabilities/regional_capabilities_service.cc b/components/regional_capabilities/regional_capabilities_service.cc
+--- a/components/regional_capabilities/regional_capabilities_service.cc
++++ b/components/regional_capabilities/regional_capabilities_service.cc
+@@ -46,6 +46,60 @@
+ namespace regional_capabilities {
+ namespace {
+ 
++// Orbit offers the same engines in every country. Google is first and the
++// default. The addresses carry no partner or browser codes; the ids are
++// Chromium's.
++constexpr PrepopulatedEngine kOrbitSearchEngines[] = {
++    {.name = u"Google",
++     .keyword = u"google.com",
++     .favicon_url = "https://www.google.com/favicon.ico",
++     .search_url = "https://www.google.com/search?q={searchTerms}",
++     .encoding = "UTF-8",
++     .suggest_url = "https://www.google.com/complete/search?client=chrome&q={searchTerms}",
++     .type = SEARCH_ENGINE_GOOGLE,
++     .id = 1},
++    {.name = u"DuckDuckGo",
++     .keyword = u"duckduckgo.com",
++     .favicon_url = "https://duckduckgo.com/favicon.ico",
++     .search_url = "https://duckduckgo.com/?q={searchTerms}",
++     .encoding = "UTF-8",
++     .suggest_url = "https://duckduckgo.com/ac/?q={searchTerms}&type=list",
++     .type = SEARCH_ENGINE_DUCKDUCKGO,
++     .id = 92},
++    {.name = u"Bing",
++     .keyword = u"bing.com",
++     .favicon_url = "https://www.bing.com/favicon.ico",
++     .search_url = "https://www.bing.com/search?q={searchTerms}",
++     .encoding = "UTF-8",
++     .suggest_url = "https://www.bing.com/osjson.aspx?query={searchTerms}",
++     .type = SEARCH_ENGINE_BING,
++     .id = 3},
++    {.name = u"Ecosia",
++     .keyword = u"ecosia.org",
++     .favicon_url = "https://www.ecosia.org/favicon.ico",
++     .search_url = "https://www.ecosia.org/search?q={searchTerms}",
++     .encoding = "UTF-8",
++     .suggest_url = "https://ac.ecosia.org/autocomplete?q={searchTerms}&type=list",
++     .type = SEARCH_ENGINE_ECOSIA,
++     .id = 101},
++    {.name = u"Brave Search",
++     .keyword = u"search.brave.com",
++     .favicon_url = "https://cdn.search.brave.com/serp/favicon.ico",
++     .search_url = "https://search.brave.com/search?q={searchTerms}",
++     .encoding = "UTF-8",
++     .suggest_url = "https://search.brave.com/api/suggest?q={searchTerms}",
++     .type = SEARCH_ENGINE_BRAVE,
++     .id = 109},
++    {.name = u"Startpage",
++     .keyword = u"startpage.com",
++     .favicon_url = "https://www.startpage.com/favicon.ico",
++     .search_url = "https://www.startpage.com/sp/search?q={searchTerms}",
++     .encoding = "UTF-8",
++     .suggest_url = "https://www.startpage.com/osuggestions?q={searchTerms}",
++     .type = SEARCH_ENGINE_STARTPAGE,
++     .id = 113},
++};
++
+ // LINT.IfChange(CountryIdStoreStatus)
+ enum class CountryIdStoreStatus {
+   kValidStaticCountryId = 0,
+@@ -415,9 +469,9 @@
+     }
+     CHECK(!engines.empty());
+   } else {
+-    engines = GetPrepopulatedEngines(
+-        GetCountryIdInternal(), profile_prefs_.get(),
+-        GetActiveProgramSettings().search_engine_list_type);
++    for (const PrepopulatedEngine& engine : kOrbitSearchEngines) {
++      engines.push_back(&engine);
++    }
+   }
+ 
+   ApplyPrepopulatedEnginesMigration(engines);

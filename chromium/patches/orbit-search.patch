@@ -23,7 +23,7 @@ diff --git a/chrome/browser/extensions/api/search/search_api.cc b/chrome/browser
 +#include "url/gurl.h"
  #include "extensions/browser/api/constants.h"
  #include "extensions/buildflags/buildflags.h"
- #include "ui/base/page_transition_types.h"
+ #include "ui/base/mojom/window_open_disposition.mojom.h"
 @@ -196,4 +202,151 @@
    Respond(NoArguments());
  }
@@ -345,6 +345,6 @@ diff --git a/extensions/browser/extension_function_histogram_value.h b/extension
 +  SEARCH_SETDEFAULT = 1994,
 +  SEARCH_GETSTARTUP = 1995,
 +  SEARCH_SETSTARTUP = 1996,
-   // Last entry: Add new entries above, then run:
-   // tools/metrics/histograms/update_extension_histograms.py
-   ENUM_BOUNDARY
+   EXPERIMENTALAIDATA_GETTEXTSURROUNDINGSELECTION = 1993,
+   CONTEXTUALTASKSPRIVATE_REGISTERAIMTHREADFORPROMO = 1994,
+   AUTOFILLPRIVATE_GETLOYALTYCARDLIST = 1995,

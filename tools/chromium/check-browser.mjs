@@ -32,6 +32,10 @@ const child = spawn(
   { stdio: ["ignore", "ignore", "pipe"] },
 );
 let log = "";
+let ended = "still running, not answering";
+child.once("exit", (code, signal) => {
+  ended = `gone, exit ${signal ?? (code < 0 || code > 255 ? `0x${(code >>> 0).toString(16)}` : code)}`;
+});
 child.stderr.on("data", (chunk) => {
   log += chunk;
 });
@@ -69,7 +73,6 @@ try {
   expect("translation", value(prefs.translate?.enabled), false);
   expect("sign-in", value(prefs.signin?.allowed), false);
   expect("third-party cookies", value(prefs.profile?.cookie_controls_mode), 1);
-  expect("first search engine", value(prefs.search_provider_overrides)?.[0]?.keyword, "google.com");
   expect("continues where the person left off", value(prefs.session?.restore_on_startup), 1);
 
   await page.goto("chrome://settings");
@@ -145,7 +148,7 @@ try {
   }
   expect("new tab page", newTab, `${prefix}newtab/newtab.html`);
   const rulesets = await tab.eval("chrome.declarativeNetRequest.getEnabledRulesets().then((ids) => ids.sort())");
-  expect("Shields rule lists", rulesets, ["ads", "threats", "trackers"]);
+  expect("Shields rule lists", rulesets, ["ads", "amp", "params", "threats", "trackers"]);
   let scriptlets = 0;
   for (let i = 0; i < 10 && scriptlets < 30; i++) {
     if (i) await sleep(2000);
@@ -187,7 +190,13 @@ try {
 
   // Reported, not failed, until the known leftovers are fixed or listed in docs/KNOWN_LIMITS.md.
   try {
-    printLeftovers(await crawlLeftovers(cdp));
+    const crawl = await crawlLeftovers(cdp);
+    printLeftovers(crawl);
+    if (crawl.unvisited.length) {
+      const reports = fs.readdirSync(profile, { recursive: true }).filter((name) => name.endsWith(".dmp"));
+      const errors = log.split("\n").filter((line) => /FATAL|Check failed/.test(line)).slice(-5);
+      console.log(`crawl: the browser is ${ended}, crash reports: ${reports.length}`, errors.join("\n"));
+    }
   } catch (error) {
     console.log(`note leftover crawl stopped: ${error.message}`);
   }

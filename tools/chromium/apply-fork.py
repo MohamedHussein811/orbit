@@ -21,6 +21,7 @@ NAME = re.compile(r"Chromium(?!OS| OS| Authors|<ph name=\"END_LINK_CHROMIUM\")")
 STRING_FILES = [
     "chrome/app/chromium_strings.grd",
     "components/components_chromium_strings.grd",
+    "components/privacy_sandbox_strings.grd",
 ]
 XTB = re.compile(r'<file path="([^"]+\.xtb)"')
 TRANSLATION_ID = re.compile(r'<translation id="(\d+)"')
@@ -40,15 +41,36 @@ CHROME_STRING_FILES = [
     "components/components_strings.grd",
     "extensions/strings/extensions_strings.grd",
 ]
-# "Google Chrome" naming the browser itself in the system's verify-it's-you prompts.
-GOOGLE_CHROME_SELF = re.compile(r"Google(?: |&nbsp;)Chrome(?= (?:is trying|wants)\b)")
+# "Google Chrome" naming the browser itself: the system's verify-it's-you prompts and the help link.
+GOOGLE_CHROME_SELF = re.compile(r"Google(?: |&nbsp;)Chrome(?= (?:is trying|wants|help)\b)")
+# Addresses of internal pages as people read them. Links and placeholders keep the real address.
+ADDRESS_STRING_FILES = [
+    "chrome/app/generated_resources.grd",
+    "components/components_strings.grd",
+    "components/components_chromium_strings.grd",
+    "ui/strings/ui_strings.grd",
+]
+SHOWN_ADDRESS = re.compile(r"""(<ph\b[^>]*/>|<ph\b.*?</ph>|<!--.*?-->|<[a-z][^>]*>)|(?<!["'])chrome://(?=[a-z])""", re.DOTALL)
 ABOUT_VERSION = re.compile(
     r'(<message name="IDS_ABOUT_VERSION_(?:COMPANY_NAME|COPYRIGHT)"[^>]*>)(.*?)(</message>)', re.DOTALL
 )
 YOU_AND_GOOGLE = re.compile(r"(>\s*)You and Google(\s*</message>)")
+# Sentences and clauses about data in a Google account, which Orbit has no sign-in for. Translations
+# lose the last sentence too. The clause is only taken out where it is known to end the sentence.
+NOT_IN_ACCOUNT = re.compile(r"(\bpasskeys are [^.]*\.) They aren't saved to your Google Account\.")
+NOT_IN_ACCOUNT_TRANSLATED = re.compile(r"^(.*?[.。।])\s*[^.。।]*Google[^.。।]*[.。।]?\s*$", re.DOTALL)
+EXCEPT_ACCOUNT = re.compile(r", except your Google Account if you're signed in to \w+\.")
+EXCEPT_ACCOUNT_AR = re.compile(r"، باستثناء حسابك على Google[^.،]*\.")
 DEFAULT_MENU_ITEM = re.compile(
     r'(<message name="IDS_SET_BROWSER_AS_DEFAULT_MENU_ITEM"[^>]*>\s*)Set Orbit as your default browser(\s*</message>)'
 )
+# The build-type label on Settings > About ("Developer Build" for every non-official build). The
+# placeholder stays, empty, so the string keeps its five arguments.
+VERSION_CHANNEL = re.compile(
+    r'(<message name="IDS_SETTINGS_ABOUT_PAGE_BROWSER_VERSION"[^>]*>.*?</ph>)  \((<ph name="PRODUCT_CHANNEL">.*?</ph>)\) ',
+    re.DOTALL,
+)
+VERSION_CHANNEL_TRANSLATED = re.compile(r'\s*[(（]\s*(<ph name="PRODUCT_CHANNEL" />)\s*[)）],?\s*')
 ARABIC = re.compile("[؀-ۿ]")
 GET_STARTED_AR = "البدء"
 # Orbit says private, not Incognito. Grds with Incognito in user-visible messages.
@@ -57,6 +79,7 @@ INCOGNITO_STRING_FILES = [
     "components/components_strings.grd",
     "chrome/app/chromium_strings.grd",
     "ui/strings/ui_strings.grd",
+    "components/privacy_sandbox_strings.grd",
 ]
 MESSAGE_BODY = re.compile(r"(<message\b[^>]*>)(.*?)(</message>)", re.DOTALL)
 MARKUP = re.compile(r"(<ph\b.*?</ph>|<[^>]+>)", re.DOTALL)
@@ -345,6 +368,35 @@ def rename_chrome(src):
     return changed
 
 
+def orbit_addresses(text):
+    return SHOWN_ADDRESS.sub(lambda m: m.group(1) or "orbit://", text)
+
+
+def rename_addresses(src):
+    """Shows the addresses of internal pages as orbit:// in texts."""
+    sys.path.insert(0, str(src / "tools" / "grit"))
+    changed = []
+    for relative in ADDRESS_STRING_FILES:
+        changed += rename_messages(src, relative, orbit_addresses, orbit_addresses)
+    return changed
+
+
+def without_google_account(src):
+    """Settings texts without their mention of a Google account."""
+    sys.path.insert(0, str(src / "tools" / "grit"))
+    return rename_messages(
+        src,
+        "chrome/app/generated_resources.grd",
+        lambda text: NOT_IN_ACCOUNT.sub(r"\1", text),
+        lambda text: NOT_IN_ACCOUNT_TRANSLATED.sub(r"\1", text),
+    ) + rename_messages(
+        src,
+        "chrome/app/chromium_strings.grd",
+        lambda text: EXCEPT_ACCOUNT.sub(".", text),
+        lambda text: EXCEPT_ACCOUNT_AR.sub(".", text),
+    )
+
+
 def png_width(path):
     return int.from_bytes(path.read_bytes()[16:20], "big")
 
@@ -354,9 +406,10 @@ def mac_icons(src):
     with tempfile.TemporaryDirectory() as work:
         work = pathlib.Path(work)
         catalog = work / "Assets.xcassets"
-        shutil.copytree(theme / "Assets.xcassets", catalog)
-        for png in catalog.rglob("*.png"):
+        pictures = sorted((theme / "Assets.xcassets").rglob("*.png"))
+        for png in pictures:
             shutil.copyfile(FORK / "mac-icons" / f"icon_{png_width(png)}.png", png)
+        shutil.copytree(theme / "Assets.xcassets", catalog)
         # macOS 26 draws app icons from the Icon Composer file; earlier releases use the bitmaps
         # in the catalog. The arguments follow Chromium's tools/mac/icons/compile_car.py.
         icon = work / "AppIcon.icon"
@@ -383,7 +436,7 @@ def mac_icons(src):
             check=True,
         )
         shutil.copyfile(compiled / "Assets.car", theme / "Assets.car")
-    return [theme / "Assets.car"] + sorted(path for path in (theme / "AppIcon.icon").rglob("*") if path.is_file())
+    return pictures + [theme / "Assets.car"] + sorted(path for path in (theme / "AppIcon.icon").rglob("*") if path.is_file())
 
 
 def default_menu_item(src):
@@ -400,9 +453,32 @@ def default_menu_item(src):
     )
 
 
+def about_version_label(src):
+    """Settings > About shows the version without Chromium's build-type label. version_ui.cc passes
+    an empty label (orbit-settings.patch)."""
+    sys.path.insert(0, str(src / "tools" / "grit"))
+    found = []
+
+    def english(text):
+        result, count = VERSION_CHANNEL.subn(r"\1 \2", text)
+        found.append(count)
+        return result
+
+    def translation(text):
+        result, count = VERSION_CHANNEL_TRANSLATED.subn(r" \1", text)
+        if count != 1:
+            sys.exit(f"IDS_SETTINGS_ABOUT_PAGE_BROWSER_VERSION translation not recognized: {text}")
+        return result
+
+    changed = rename_messages(src, "chrome/app/generated_resources.grd", english, translation)
+    if sum(found) != 1:
+        sys.exit(f"IDS_SETTINGS_ABOUT_PAGE_BROWSER_VERSION found {sum(found)} times")
+    return changed
+
+
 def main():
     src = pathlib.Path(sys.argv[1]).resolve()
-    changed = copy_overlay(src) + orbit_version(src) + apply_patches(src) + brand_strings(src) + about_version_names(src) + default_menu_item(src) + rename_chrome(src)
+    changed = copy_overlay(src) + orbit_version(src) + apply_patches(src) + brand_strings(src) + about_version_names(src) + default_menu_item(src) + about_version_label(src) + rename_chrome(src) + rename_addresses(src) + without_google_account(src)
     changed += rename_incognito(src, INCOGNITO_STRING_FILES)
     if sys.platform == "darwin":
         changed += mac_icons(src)
@@ -412,6 +488,8 @@ def main():
     }
     (src / "orbit-fork-files.json").write_text(json.dumps(hashes, indent=1, sort_keys=True))
     print(f"{len(hashes)} files changed")
+    guard = FORK.parent / "tools" / "guard" / "chrome-logos.py"
+    subprocess.run([sys.executable, "-I", str(guard), "check", str(src), "desktop"], check=True)
 
 
 if __name__ == "__main__":

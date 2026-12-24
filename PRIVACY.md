@@ -10,7 +10,7 @@ default), all of which can be changed in Settings.
 
 | What | Where it goes | What it sends | How to turn it off |
 | --- | --- | --- | --- |
-| Browser updates (Windows) | GitHub Releases of the Orbit project | A plain download request every few hours, with no cookies or identifiers. GitHub sees the device's IP address | Clear "Keep Orbit up to date automatically" in Orbit's setup |
+| Browser updates (Windows, macOS) | GitHub Releases of the Orbit project | A plain download request every few hours, with no cookies or identifiers. GitHub sees the device's IP address | Windows: clear "Keep Orbit up to date automatically" in Orbit's setup. macOS: `defaults write org.novatech.orbit OrbitAutomaticUpdates -bool NO` |
 | Browser updates (Android) | GitHub Releases of the Orbit project | When Orbit starts, and when it comes back to the screen more than five hours after the last check, a plain download request for the release feed, with no cookies or identifiers. A newer version downloads on Wi-Fi, or on mobile data when you tap Update. GitHub sees the device's IP address | Not available yet |
 | Built-in extension updates (Shields rules) | GitHub Releases of the Orbit project | A daily update check for the extension, as Chromium does for any extension with an update address | Not available; it carries the blocking rules |
 | New release note on the new tab page | GitHub Releases of the Orbit project | A daily download of a small file that names the newest version | "Orbit updates" on Orbit's privacy page |

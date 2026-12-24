@@ -8,11 +8,7 @@ if [ "$(uname)" = "Darwin" ]; then
   echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
   xcodebuild -version
   xcrun --sdk macosx --show-sdk-version
-  # The source archive carries Linux's Python. Build steps need the Mac one, at the pinned version.
-  version=$(sed -n "s/^ *'cpython3_version': '\([^']*\)',.*/\1/p" src/DEPS)
-  test -n "$version"
-  tools/chromium/cipd.sh infra/3pp/tools/cpython3/mac-arm64 "$version" src/third_party/cpython3/host
-  src/third_party/cpython3/host/bin/python3 --version
+  tools/chromium/host-python.sh mac-arm64
   python3 -I tools/chromium/fetch-deps.py src \
     src/third_party/typescript/mac-arm64/src \
     src/third_party/llvm-libclang \
@@ -38,11 +34,16 @@ elif is_windows; then
   # The archive also holds Linux ninja at this path, which Windows tools would try to run.
   rm -f src/third_party/ninja/ninja
   cygpath -w "$PWD/src/third_party/ninja" >> "$GITHUB_PATH"
-  # GN checks that the interpreter path in .gn exists exactly as written, with no .exe.
-  cp -p src/third_party/cpython3/host/bin/python3.exe src/third_party/cpython3/host/bin/python3
+  # GN checks that the interpreter path in .gn exists exactly as written, with no .exe. Copied by
+  # Python: Git Bash's rm and cp take python3 to mean python3.exe when only that exists.
+  python -I -c 'import os, shutil, sys; p = sys.argv[1]; os.path.lexists(p) and os.remove(p); shutil.copy2(p + ".exe", p)' \
+    src/third_party/cpython3/host/bin/python3
+  ls -la src/third_party/cpython3/host/bin/ | grep -i python
 else
   sudo apt-get update -qq
   sudo apt-get install -y -qq ninja-build zstd python3 lld pkg-config > /dev/null
+  tools/chromium/host-python.sh linux-amd64
+  python3 -I tools/chromium/fetch-deps.py src src/third_party/llvm-libclang
   cd src
   sudo build/install-build-deps.sh --no-prompt --no-arm --no-chromeos-fonts --no-nacl > /dev/null
 fi

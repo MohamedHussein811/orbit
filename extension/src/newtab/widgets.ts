@@ -1,7 +1,7 @@
 // The dashboard's widgets. Each one renders into its own frame and keeps working when another fails.
 
 import { t, uiLanguage } from "../shared/i18n.ts";
-import { engineForKeyword, searchUrl, type SearchEngine, type Settings } from "../shared/settings.ts";
+import { ENGINE_NAMES, engineForKeyword, searchUrl, type SearchEngine, type Settings } from "../shared/settings.ts";
 import { browserEngine, canSetBrowserEngine } from "../shared/search.ts";
 import { CATEGORIES, PERIODS, sanitizeStats, summarize, type Category, type Period } from "../shared/stats.ts";
 import type { Message } from "../shared/shields.ts";
@@ -38,15 +38,6 @@ const locale = () => chrome.i18n.getUILanguage();
 function looksLikeAddress(text: string): boolean {
   return /^[a-z][a-z0-9+.-]*:\/\//i.test(text) || /^[^\s/]+\.[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(text) || /^localhost(:\d+)?(\/\S*)?$/i.test(text);
 }
-
-export const ENGINE_NAMES: Record<Exclude<SearchEngine, "default">, string> = {
-  google: "Google",
-  duckduckgo: "DuckDuckGo",
-  bing: "Bing",
-  ecosia: "Ecosia",
-  brave: "Brave Search",
-  startpage: "Startpage",
-};
 
 const searchLabel = (engine: SearchEngine) => (engine === "default" ? t("searchPlaceholder") : t("searchWithEngine", ENGINE_NAMES[engine]));
 const narrowScreen = matchMedia("(max-width: 36rem)");
@@ -155,7 +146,7 @@ export function mountStats(root: HTMLElement, context: WidgetContext): void {
   root.append(
     h("div", { class: "widget-head" }, h("h2", {}, t("widgetProtection")), select),
     h("dl", { class: "meters" }, ...CATEGORIES.map((category) => rows[category].row)),
-    h("div", { class: "foot foot-end" }, footEnd),
+    h("div", { class: "foot" }, h("a", { class: "link", href: "../privacy/privacy.html#recap" }, t("recapOpen")), footEnd),
   );
   const changed = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
     if (!root.isConnected) {

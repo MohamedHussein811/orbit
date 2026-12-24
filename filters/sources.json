@@ -78,6 +78,93 @@
       "homepage": "https://github.com/MohamedHussein811/orbit/blob/main/filters/orbit.txt",
       "license": "MPL-2.0",
       "attribution": "NovaTech"
+    },
+    "easylistCookies": {
+      "name": "EasyList Cookie Notices",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-cookies.txt",
+      "homepage": "https://easylist.to/",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "minBytes": 600000
+    },
+    "ublockCookies": {
+      "name": "uBlock filters Cookie Notices",
+      "url": "https://ublockorigin.github.io/uAssets/filters/annoyances-cookies.txt",
+      "homepage": "https://github.com/uBlockOrigin/uAssets",
+      "license": "GPL-3.0",
+      "attribution": "The uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
+      "minBytes": 150000
+    },
+    "easylistNewsletters": {
+      "name": "EasyList Newsletter Notices",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-newsletters.txt",
+      "homepage": "https://easylist.to/",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "minBytes": 120000
+    },
+    "easylistSocial": {
+      "name": "EasyList Social Widgets",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-social.txt",
+      "homepage": "https://easylist.to/",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "minBytes": 150000
+    },
+    "easylistChat": {
+      "name": "EasyList Chat Widgets",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-chat.txt",
+      "homepage": "https://easylist.to/",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "minBytes": 4000
+    },
+    "easylistAi": {
+      "name": "EasyList Anti AI Suggestions",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-ai.txt",
+      "homepage": "https://easylist.to/",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "minBytes": 5000
+    },
+    "easylistNotifications": {
+      "name": "EasyList Notifications",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-notifications.txt",
+      "homepage": "https://easylist.to/",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "minBytes": 30000
+    },
+    "easylistAnnoyances": {
+      "name": "EasyList Annoyances",
+      "url": "https://ublockorigin.github.io/uAssets/thirdparties/easylist-annoyances.txt",
+      "homepage": "https://easylist.to/",
+      "license": "CC-BY-SA-3.0-or-later OR GPL-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "minBytes": 60000
+    },
+    "ublockAnnoyances": {
+      "name": "uBlock filters Other Annoyances",
+      "url": "https://ublockorigin.github.io/uAssets/filters/annoyances-others.txt",
+      "homepage": "https://github.com/uBlockOrigin/uAssets",
+      "license": "GPL-3.0",
+      "attribution": "The uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets)",
+      "minBytes": 150000
+    },
+    "adguardUrl": {
+      "name": "AdGuard URL Tracking filter",
+      "url": "https://filters.adtidy.org/extension/ublock/filters/17.txt",
+      "homepage": "https://github.com/AdguardTeam/AdguardFilters",
+      "license": "GPL-3.0",
+      "attribution": "The AdGuard filter authors (https://github.com/AdguardTeam/AdguardFilters)",
+      "minBytes": 80000
+    },
+    "orbitParams": {
+      "name": "Orbit campaign tags",
+      "file": "filters/orbit-params.txt",
+      "homepage": "https://github.com/MohamedHussein811/orbit/blob/main/filters/orbit-params.txt",
+      "license": "MPL-2.0",
+      "attribution": "NovaTech"
     }
   },
   "cosmetic": [
@@ -116,11 +203,32 @@
         "ublockPrivacy"
       ]
     },
+    "params": {
+      "format": "params",
+      "lists": [
+        "easylist",
+        "easyprivacy",
+        "listear",
+        "ublock",
+        "ublockBadware",
+        "ublockPrivacy",
+        "ublockQuickFixes",
+        "ublockUnbreak",
+        "orbit"
+      ]
+    },
     "threats": {
       "format": "hosts",
       "lists": [
         "urlhaus",
         "phishing"
+      ]
+    },
+    "tracking-pages": {
+      "format": "pages",
+      "lists": [
+        "easyprivacy",
+        "ublockPrivacy"
       ]
     }
   },
@@ -142,5 +250,32 @@
     "base": "https://raw.githubusercontent.com/gorhill/uBlock/ec0d05341697d9e9bb5f701c130bea4bf3d8e269/src/web_accessible_resources/",
     "license": "GPL-3.0",
     "attribution": "Raymond Hill and the uBlock Origin contributors (https://github.com/gorhill/uBlock)"
+  },
+  "optional": {
+    "cookies": [
+      "easylistCookies",
+      "ublockCookies"
+    ],
+    "newsletters": [
+      "easylistNewsletters"
+    ],
+    "social": [
+      "easylistSocial"
+    ],
+    "chat": [
+      "easylistChat"
+    ],
+    "ai": [
+      "easylistAi"
+    ],
+    "annoyances": [
+      "easylistAnnoyances",
+      "easylistNotifications",
+      "ublockAnnoyances"
+    ],
+    "params": [
+      "adguardUrl",
+      "orbitParams"
+    ]
   }
 }

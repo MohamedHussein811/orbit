@@ -1,0 +1,370 @@
+diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -95,6 +95,7 @@
+ #endif  // BUILDFLAG(IS_ANDROID)
+ 
+ #define IDC_ORBIT_WORKSPACES            34068
++#define IDC_ORBIT_FOCUS_MODE            34069
+ 
+ // Web app window commands
+ #define IDC_COPY_URL                    34071
+diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
+--- a/chrome/browser/ui/actions/chrome_action_id.h
++++ b/chrome/browser/ui/actions/chrome_action_id.h
+@@ -58,6 +58,7 @@
+   E(kActionMaximizeWindow, IDC_MAXIMIZE_WINDOW) \
+   E(kActionNameWindow, IDC_NAME_WINDOW) \
+   E(kActionOrbitWorkspaces, IDC_ORBIT_WORKSPACES) \
++  E(kActionOrbitFocusMode, IDC_ORBIT_FOCUS_MODE) \
+   E(kActionOpenInPwaWindow, IDC_OPEN_IN_PWA_WINDOW) \
+   E(kActionMoveTabToNewWindow, IDC_MOVE_TAB_TO_NEW_WINDOW) \
+   /* Web app window commands */ \
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -143,6 +143,7 @@
+ #include "chrome/browser/ui/lens/lens_string_utils.h"
+ #include "chrome/browser/ui/location_bar/location_bar.h"
+ #include "chrome/browser/ui/omnibox/ai_mode_page_action_controller.h"
++#include "chrome/browser/ui/orbit/focus_mode.h"
+ #include "chrome/browser/ui/page_action/page_action_controller.h"
+ #include "chrome/browser/ui/page_action/page_action_triggers.h"
+ #include "chrome/browser/ui/page_info/page_info_dialog.h"
+@@ -3183,6 +3184,20 @@
+           .AddSynonyms(GetSynonymsForAction(IDS_ACTION_SYNONYMS_NAME_WINDOW))
+           .Build());
+ 
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                if (auto* const focus_mode = orbit::FocusMode::From(bwi)) {
++                  focus_mode->Toggle();
++                }
++              },
++              bwi))
++          .SetActionId(kActionOrbitFocusMode)
++          .SetText(orbit::FocusMode::Label())
++          .Build());
++
+   // orbit://workspaces, a page of Orbit's built-in extension.
+   root_action_item_->AddChild(
+       actions::ActionItem::Builder(
+diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -722,6 +722,7 @@
+   command_updater_->UpdateCommandEnabled(IDC_EXIT, true);
+   command_updater_->UpdateCommandEnabled(IDC_NAME_WINDOW, true);
+   command_updater_->UpdateCommandEnabled(IDC_ORBIT_WORKSPACES, true);
++  command_updater_->UpdateCommandEnabled(IDC_ORBIT_FOCUS_MODE, true);
+   command_updater_->UpdateCommandEnabled(IDC_TOGGLE_VERTICAL_TABS, true);
+   command_updater_->UpdateCommandEnabled(IDC_VERTICAL_TABS_SEND_FEEDBACK, true);
+   command_updater_->UpdateCommandEnabled(
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -333,6 +333,7 @@
+       "//chrome/browser/ui/fuzzy_search",
+       "//chrome/browser/ui/interaction",
+       "//chrome/browser/ui/lens",
++      "//chrome/browser/ui/orbit:focus_mode",
+       "//chrome/browser/ui/page_action",
+       "//chrome/browser/ui/page_info",
+       "//chrome/browser/ui/page_info:about_this_site_icon",
+diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
+--- a/chrome/browser/ui/toolbar/app_menu_model.cc
++++ b/chrome/browser/ui/toolbar/app_menu_model.cc
+@@ -74,6 +74,7 @@
+ #include "chrome/browser/ui/lens/lens_overlay_entry_point_controller.h"
+ #include "chrome/browser/ui/lens/lens_string_utils.h"
+ #include "chrome/browser/ui/managed_ui.h"
++#include "chrome/browser/ui/orbit/focus_mode.h"
+ #include "chrome/browser/ui/profiles/profile_colors_util.h"
+ #include "chrome/browser/ui/profiles/profile_view_utils.h"
+ #include "chrome/browser/ui/safety_hub/menu_notification_service_factory.h"
+@@ -1105,6 +1106,11 @@
+       this, IDC_NAME_WINDOW, IDS_NAME_WINDOW,
+       features::IsRoundedIconsEnabled() ? kWebAssetIcon : kNameWindowOldIcon);
+ 
++  if (const auto* const focus_mode = orbit::FocusMode::From(browser);
++      focus_mode && focus_mode->IsAvailable()) {
++    AddCheckItem(IDC_ORBIT_FOCUS_MODE, orbit::FocusMode::Label());
++  }
++
+   AddItemWithIcon(
+       IDC_ORBIT_WORKSPACES,
+       base::i18n::GetDefaultIcuLocale().language_subtag() == "ar"
+@@ -2097,6 +2103,10 @@
+   if (command_id == IDC_PROFILING_ENABLED) {
+     return content::Profiling::BeingProfiled();
+   }
++  if (command_id == IDC_ORBIT_FOCUS_MODE) {
++    const auto* const focus_mode = orbit::FocusMode::From(browser_);
++    return focus_mode && focus_mode->enabled();
++  }
+   if (command_id == IDC_TOGGLE_REQUEST_TABLET_SITE) {
+     return chrome::IsRequestingTabletSite(browser_);
+   }
+diff --git a/chrome/browser/ui/toolbar/BUILD.gn b/chrome/browser/ui/toolbar/BUILD.gn
+--- a/chrome/browser/ui/toolbar/BUILD.gn
++++ b/chrome/browser/ui/toolbar/BUILD.gn
+@@ -172,6 +172,7 @@
+       "//chrome/browser/ui/hats",
+       "//chrome/browser/ui/lens",
+       "//chrome/browser/ui/navigator",
++      "//chrome/browser/ui/orbit:focus_mode",
+       "//chrome/browser/ui/profiles",
+       "//chrome/browser/ui/safety_hub",
+       "//chrome/browser/ui/send_tab_to_self",
+diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
+--- a/chrome/browser/ui/views/frame/browser_view.cc
++++ b/chrome/browser/ui/views/frame/browser_view.cc
+@@ -111,6 +111,7 @@
+ #include "chrome/browser/ui/omnibox/omnibox_edit_model.h"
+ #include "chrome/browser/ui/omnibox/omnibox_popup_state_manager.h"
+ #include "chrome/browser/ui/omnibox/omnibox_popup_view.h"
++#include "chrome/browser/ui/orbit/focus_mode.h"
+ #include "chrome/browser/ui/omnibox/omnibox_view.h"
+ #include "chrome/browser/ui/page_action/page_action_icon_type.h"
+ #include "chrome/browser/ui/performance_controls/tab_resource_usage_tab_helper.h"
+@@ -1022,6 +1023,7 @@
+   SetLayoutManager(nullptr);
+ 
+   tab_search_bubble_host_.reset();
++  orbit_focus_mode_.reset();
+ 
+   global_error_observation_.Reset();
+ 
+@@ -1530,9 +1532,16 @@
+   GetFrameView()->OnTabStripStateChanged();
+ 
+   UpdateTabSearchBubbleHost();
++  if (orbit_focus_mode_) {
++    orbit_focus_mode_->Update();
++  }
+   InvalidateLayout();
+ }
+ 
++bool BrowserView::IsToolbarOverPage() const {
++  return orbit_focus_mode_ && orbit_focus_mode_->IsActive();
++}
++
+ ///////////////////////////////////////////////////////////////////////////////
+ // BrowserView, BrowserWindow implementation:
+ 
+@@ -2301,6 +2310,10 @@
+       ->fullscreen_controller()
+       ->WindowFullscreenStateChanged();
+ 
++  if (orbit_focus_mode_) {
++    orbit_focus_mode_->Update();
++  }
++
+   if (base::FeatureList::IsEnabled(features::kAsyncFullscreenWindowState)) {
+     ToolbarSizeChanged(false);
+     GetFrameView()->OnFullscreenStateChanged();
+@@ -2352,6 +2365,9 @@
+     return;
+   }
+ #endif
++  if (orbit_focus_mode_) {
++    orbit_focus_mode_->Reveal();
++  }
+   if (!IsLocationBarVisible()) {
+     return;
+   }
+@@ -2408,6 +2424,10 @@
+ }
+ 
+ void BrowserView::FocusToolbar() {
++  if (orbit_focus_mode_) {
++    orbit_focus_mode_->Reveal();
++  }
++
+   // Temporarily reveal the top-of-window views (if not already revealed) so
+   // that the toolbar is visible and is considered focusable. If the
+   // toolbar gains focus, ImmersiveModeController will keep the top-of-window
+@@ -2841,6 +2861,9 @@
+ }
+ 
+ void BrowserView::OnFocusBookmarksToolbar() {
++  if (orbit_focus_mode_) {
++    orbit_focus_mode_->Reveal();
++  }
+   if (bookmark_bar_view_ && bookmark_bar_view_->GetVisible() &&
+       bookmark_bar_view_->GetPreferredSize().height() != 0) {
+     bookmark_bar_view_->SetPaneFocusAndFocusDefault();
+@@ -2855,6 +2878,9 @@
+   // location.
+   //
+   // Not used on the Mac, which has a normal menu bar.
++  if (orbit_focus_mode_) {
++    orbit_focus_mode_->Reveal();
++  }
+   if (toolbar_->GetAppMenuFocused()) {
+     RestoreFocus();
+   } else {
+@@ -3030,6 +3056,9 @@
+ }
+ 
+ bool BrowserView::IsBookmarkBarVisible() const {
++  if (orbit_focus_mode_ && orbit_focus_mode_->HidesToolbar()) {
++    return false;
++  }
+   if (!WindowFeatureController::From(browser_)->SupportsWindowFeature(
+           WindowFeatureController::WindowFeature::kFeatureBookmarkBar)) {
+     return false;
+@@ -3068,6 +3097,9 @@
+ }
+ 
+ bool BrowserView::IsToolbarVisible() const {
++  if (orbit_focus_mode_ && orbit_focus_mode_->HidesToolbar()) {
++    return false;
++  }
+ #if BUILDFLAG(IS_MAC)
+   // Immersive full screen makes it possible to display the toolbar when
+   // kShowFullscreenToolbar is not set.
+@@ -3210,6 +3242,10 @@
+ }
+ 
+ void BrowserView::ShowAppMenu() {
++  if (orbit_focus_mode_) {
++    orbit_focus_mode_->Reveal();
++  }
++
+   auto* control = ToolbarButtonProvider::From(browser_)->GetAppMenuControl();
+   if (!control) {
+     return;
+@@ -5195,6 +5231,25 @@
+   immersive_mode_controller->Init(this);
+   immersive_mode_controller->AddObserver(this);
+ 
++  if (GetIsNormalType() && horizontal_tab_strip_region_view_) {
++    orbit_focus_mode_ = std::make_unique<orbit::FocusMode>(
++        browser()->GetUnownedUserDataHost(), this, top_container_,
++        horizontal_tab_strip_region_view_,
++        base::BindRepeating(
++            [](const BrowserView* view) {
++              return !view->IsFullscreen() && view->ShouldDrawTabStrip() &&
++                     !view->ShouldDrawVerticalTabStrip();
++            },
++            base::Unretained(this)),
++        base::BindRepeating(
++            [](BrowserView* view) {
++              view->EnsureFocusOrder();
++              view->InvalidateLayout();
++              view->GetWidget()->GetRootView()->DeprecatedLayoutImmediately();
++            },
++            base::Unretained(this)));
++  }
++
+   // WebAppFrameToolbarView depends on ImmersiveModeController so initialize it
+   // here.
+   if (GetIsWebAppType()) {
+diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/views/frame/browser_view.h
+--- a/chrome/browser/ui/views/frame/browser_view.h
++++ b/chrome/browser/ui/views/frame/browser_view.h
+@@ -108,6 +108,10 @@
+ class AnimationRunner;
+ }  // namespace gfx
+ 
++namespace orbit {
++class FocusMode;
++}
++
+ namespace tabs {
+ class VerticalTabStripStateController;
+ }  // namespace tabs
+@@ -339,6 +343,9 @@
+   // Returns whether a vertical tabstrip should be shown.
+   bool ShouldDrawVerticalTabStrip() const;
+ 
++  // Whether the toolbar lies over the page when shown (Orbit's focus mode).
++  bool IsToolbarOverPage() const;
++
+   // Returns whether the webapp frame toolbar should be drawn.
+   bool ShouldDrawWebAppFrameToolbar() const;
+ 
+@@ -1346,6 +1353,9 @@
+   // This is non-null on Chrome OS only.
+   std::unique_ptr<TopControlsSlideController> top_controls_slide_controller_;
+ 
++  // Null in windows without tabs.
++  std::unique_ptr<orbit::FocusMode> orbit_focus_mode_;
++
+   // Used to allow a single layout operation once the top controls slide
+   // behavior starts. This needed since sliding the top controls and the page
+   // contents is done using layer transform. A layout operation while sliding is
+diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -856,6 +856,7 @@
+     "//chrome/browser/ui/location_bar",
+     "//chrome/browser/ui/navigator",
+     "//chrome/browser/ui/omnibox",
++    "//chrome/browser/ui/orbit:focus_mode",
+     "//chrome/browser/ui/page_action:icon_type",
+     "//chrome/browser/ui/performance_controls",
+     "//chrome/browser/ui/profiles",
+diff --git a/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate.h b/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate.h
+--- a/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate.h
++++ b/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate.h
+@@ -47,6 +47,7 @@
+   virtual WindowState GetBrowserWindowState() const = 0;
+   virtual views::LayoutAlignment GetWindowTitleAlignment() const = 0;
+   virtual bool IsToolbarVisible() const = 0;
++  virtual bool IsToolbarOverPage() const = 0;
+   virtual bool IsBookmarkBarVisible() const = 0;
+   virtual bool IsInfobarVisible() const = 0;
+   virtual bool IsContentsSeparatorEnabled() const = 0;
+diff --git a/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate_impl.cc
+--- a/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate_impl.cc
++++ b/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate_impl.cc
+@@ -149,6 +149,10 @@
+   return browser_view_->IsToolbarVisible();
+ }
+ 
++bool BrowserViewLayoutDelegateImpl::IsToolbarOverPage() const {
++  return browser_view_->IsToolbarOverPage();
++}
++
+ bool BrowserViewLayoutDelegateImpl::IsBookmarkBarVisible() const {
+   return browser_view_->IsBookmarkBarVisible();
+ }
+diff --git a/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate_impl.h b/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate_impl.h
+--- a/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate_impl.h
++++ b/chrome/browser/ui/views/frame/layout/browser_view_layout_delegate_impl.h
+@@ -31,6 +31,7 @@
+   WindowState GetBrowserWindowState() const override;
+   views::LayoutAlignment GetWindowTitleAlignment() const override;
+   bool IsToolbarVisible() const override;
++  bool IsToolbarOverPage() const override;
+   bool IsBookmarkBarVisible() const override;
+   bool IsInfobarVisible() const override;
+   bool IsContentsSeparatorEnabled() const override;
+diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
+--- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
++++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
+@@ -1060,7 +1060,9 @@
+         top_container_layout, top_container_params, needs_exclusion);
+     top_container_layout.bounds =
+         GetTopContainerBoundsInParent(top_container_local_bounds, params);
+-    params.SetTop(top_container_layout.bounds.bottom());
++    if (!delegate().IsToolbarOverPage()) {
++      params.SetTop(top_container_layout.bounds.bottom());
++    }
+ 
+     // Possibly bump the leading margin of the top container out to cover the
+     // caption buttons, leaving all of the child views in the same absolute
+@@ -1084,7 +1086,7 @@
+         layout_data_->tab_strip_type == TabStripType::kHorizontal;
+     const bool rail_visible =
+         layout_data_->tab_strip_type != TabStripType::kNone &&
+-        delegate().IsToolbarVisible() &&
++        delegate().IsToolbarVisible() && !delegate().IsToolbarOverPage() &&
+         !is_fullscreen(layout_data_->window_state);
+     gfx::Rect rail_bounds;
+     if (rail_visible) {

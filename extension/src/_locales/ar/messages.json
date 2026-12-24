@@ -321,7 +321,7 @@
     "message": "قياسي"
   },
   "fpStandardDetail": {
-    "message": "تختلف قراءات الرسم والصوت والرسوميات من موقع لآخر، وتُقرّب تفاصيل العتاد. هذا الخيار الأقل تأثيرًا على عمل المواقع."
+    "message": "تختلف قراءات الرسم والصوت والرسوميات من موقع لآخر، وتُقرّب تفاصيل العتاد، وترى المواقع لغتك الأولى فقط. هذا الخيار الأقل تأثيرًا على عمل المواقع."
   },
   "fpStrict": {
     "message": "صارم"
@@ -398,6 +398,9 @@
   "sitesOffTitle": {
     "message": "مواقع أُوقفت لها الدروع"
   },
+  "sitesOffPrivate": {
+    "message": "النوافذ الخاصة، حتى إغلاقها"
+  },
   "turnShieldsOn": {
     "message": "تشغيل الدروع"
   },
@@ -435,7 +438,7 @@
     "message": "تحديثات Orbit"
   },
   "updatesDetail": {
-    "message": "يسأل Orbit مرة يوميًا صفحة إصداراته على GitHub عن رقم أحدث إصدار، ويخبرك في صفحة علامة التبويب الجديدة عند صدور إصدار أحدث. لا يحمل الطلب أي شيء عنك أو عن تصفحك. على Windows وLinux يثبّت Orbit الإصدارات الجديدة بنفسه أيضًا، وعلى Windows يتيح معالج الإعداد خيارًا لإيقاف ذلك."
+    "message": "يسأل Orbit مرة يوميًا صفحة إصداراته على GitHub عن رقم أحدث إصدار، ويخبرك في صفحة علامة التبويب الجديدة عند صدور إصدار أحدث. لا يحمل الطلب أي شيء عنك أو عن تصفحك. على Windows وmacOS وLinux يثبّت Orbit الإصدارات الجديدة بنفسه أيضًا، وعلى Windows يتيح معالج الإعداد خيارًا لإيقاف ذلك."
   },
   "updatesCheck": {
     "message": "أخبرني عند صدور إصدار جديد"
@@ -955,5 +958,464 @@
   },
   "widgetOff": {
     "message": "متوقف"
+  },
+  "ampTitle": {
+    "message": "صفحات AMP"
+  },
+  "ampDetail": {
+    "message": "صفحات AMP نسخ من المقالات تقدّمها Google وغيرها بدل صفحة الناشر نفسه، وتتيح لشركة واحدة أن ترى ما تقرؤه على مواقع كثيرة."
+  },
+  "ampLeave": {
+    "message": "افتح صفحة الناشر بدلًا منها"
+  },
+  "countTitle": {
+    "message": "زر الدروع"
+  },
+  "countShow": {
+    "message": "أظهر عدد العناصر المحظورة على زر الدروع"
+  },
+  "directTitle": {
+    "message": "روابط التتبّع"
+  },
+  "directDetail": {
+    "message": "تمر بعض الروابط عبر متتبِّع يسجّل النقرة ثم يحوّلك إلى الصفحة. يقرأ Orbit عنوان الصفحة من الرابط ويفتحها مباشرة، فلا يصل أي طلب إلى المتتبِّع. ولنسخ رابط بنفسك دون أجزاء التتبّع، اختر \"نسخ رابط نظيف\" من قائمة الرابط."
+  },
+  "directOpen": {
+    "message": "تجاوز المتتبِّعات المعروفة في الروابط"
+  },
+  "recallTitle": {
+    "message": "ميزة Recall من Microsoft"
+  },
+  "recallDetail": {
+    "message": "على بعض الأجهزة يستطيع Windows حفظ صور لشاشتك كل بضع ثوانٍ لتبحث فيها لاحقًا. يخبر Orbit نظام Windows أن علامات تبويبه خاصة، فلا تحفظها Recall. لقطات الشاشة التي تلتقطها بنفسك تعمل كالمعتاد. ويتوقف Windows أيضًا عن التعلّم مما تكتبه في المواقع. يسري التغيير على علامات التبويب الجديدة."
+  },
+  "recallBlock": {
+    "message": "إبقاء Orbit خارج Recall"
+  },
+  "forgetOnClose": {
+    "message": "انسَ هذا الموقع عند إغلاقه"
+  },
+  "forgetNow": {
+    "message": "انسَ هذا الموقع الآن"
+  },
+  "forgetOnCloseNote": {
+    "message": "عند إغلاق آخر علامة تبويب للموقع يمسح Orbit ملفات الارتباط والبيانات الخاصة به، وستحتاج إلى تسجيل الدخول من جديد."
+  },
+  "forgetDone": {
+    "message": "مُسحت ملفات الارتباط والبيانات الخاصة بهذا الموقع."
+  },
+  "forgetFailed": {
+    "message": "تعذّر ذلك. حاول مرة أخرى."
+  },
+  "forgetTitle": {
+    "message": "مواقع ينساها Orbit"
+  },
+  "forgetDetail": {
+    "message": "عند إغلاق آخر علامة تبويب لأحد هذه المواقع يمسح Orbit ملفات الارتباط والبيانات المخزّنة والملفات المؤقتة الخاصة به. تُمسح ملفات الارتباط للموقع كله: نسيان mail.example.com يسجّل خروجك من example.com أيضًا. أضف موقعًا من زر الدروع وأنت تتصفحه."
+  },
+  "forgetNone": {
+    "message": "لا توجد مواقع بعد."
+  },
+  "forgetStop": {
+    "message": "إيقاف النسيان"
+  },
+  "cleanCopied": {
+    "message": "تنظيف الروابط عندما ينسخها زر النسخ في الموقع"
+  },
+  "optionalTitle": {
+    "message": "المزيد مما يمكن إخفاؤه"
+  },
+  "optionalDetail": {
+    "message": "قوائم إضافية لأشياء ليست إعلانات ولا متتبِّعات. جميعها متوقفة حتى تختارها. إذا تعطّل موقع بسبب إحداها فأوقف الدروع لذلك الموقع."
+  },
+  "optionalCookies": {
+    "message": "إشعارات ملفات الارتباط"
+  },
+  "optionalCookiesDetail": {
+    "message": "يخفي الإشعار دون الرد عليه. بعض المواقع تنتظر ردًا قبل أن تعمل."
+  },
+  "optionalNewsletters": {
+    "message": "نوافذ الاشتراك في النشرات البريدية"
+  },
+  "optionalAnnoyances": {
+    "message": "النوافذ المنبثقة واللافتات"
+  },
+  "optionalAnnoyancesDetail": {
+    "message": "لافتات تنزيل التطبيقات وطلبات تفعيل الإشعارات وغيرها من المقاطعات."
+  },
+  "optionalSocial": {
+    "message": "أزرار وأدوات التواصل الاجتماعي"
+  },
+  "optionalChat": {
+    "message": "نوافذ الدردشة"
+  },
+  "optionalAi": {
+    "message": "اقتراحات الذكاء الاصطناعي"
+  },
+  "optionalAiDetail": {
+    "message": "إجابات ومساعدات الذكاء الاصطناعي التي تضيفها المواقع ومحركات البحث إلى صفحاتها."
+  },
+  "optionalShorts": {
+    "message": "مقاطع YouTube Shorts"
+  },
+  "optionalParams": {
+    "message": "المزيد من أجزاء التتبّع في العناوين"
+  },
+  "optionalParamsDetail": {
+    "message": "يزيل عددًا أكبر بكثير من معلمات التتبّع من العناوين التي تفتحها."
+  },
+  "socialTitle": {
+    "message": "شبكات التواصل في المواقع الأخرى"
+  },
+  "socialDetail": {
+    "message": "تُخبر أزرار تسجيل الدخول والمنشورات المضمّنة هذه الشبكات بالصفحات التي تزورها. قد يمنعك حظرها من تسجيل الدخول إلى موقع بذلك الحساب. مواقع الشبكات نفسها لا تتأثر."
+  },
+  "socialFacebook": {
+    "message": "حظر أزرار Facebook ومنشوراته المضمّنة"
+  },
+  "socialX": {
+    "message": "حظر المنشورات المضمّنة من X"
+  },
+  "socialLinkedin": {
+    "message": "حظر أزرار LinkedIn ومنشوراته المضمّنة"
+  },
+  "privateTitle": {
+    "message": "النوافذ الخاصة"
+  },
+  "privateDetail": {
+    "message": "خيارات للنوافذ الخاصة وحدها. إذا كانت إحداها مفتوحة عند اختيار محرك البحث فأغلق كل النوافذ الخاصة ليبدأ العمل به."
+  },
+  "privateSearchLabel": {
+    "message": "محرك البحث"
+  },
+  "privateSearchSame": {
+    "message": "مثل النوافذ الأخرى"
+  },
+  "privateAutofillLabel": {
+    "message": "عرض كلمات المرور والعناوين والبطاقات المحفوظة"
+  },
+  "siteOptions": {
+    "message": "خيارات هذا الموقع"
+  },
+  "optionScripts": {
+    "message": "حظر البرامج النصية"
+  },
+  "optionFingerprinting": {
+    "message": "بصمة المتصفح"
+  },
+  "optionCookies": {
+    "message": "ملفات الارتباط"
+  },
+  "sameAsEverywhere": {
+    "message": "الافتراضي ($1)"
+  },
+  "cookiesDefault": {
+    "message": "حظر المواقع الأخرى"
+  },
+  "cookiesAllow": {
+    "message": "السماح للكل"
+  },
+  "cookiesBlock": {
+    "message": "حظر الكل"
+  },
+  "optionsFailed": {
+    "message": "تعذّر حفظ التغيير. حاول مرة أخرى."
+  },
+  "ownOptionsTitle": {
+    "message": "مواقع لها خياراتها الخاصة"
+  },
+  "ownOptionsNone": {
+    "message": "لا توجد مواقع لها خيارات خاصة. اضبطها من زر الدروع وأنت في الموقع."
+  },
+  "ownOptionsReset": {
+    "message": "إعادة الضبط"
+  },
+  "scriptsBlocked": {
+    "message": "البرامج النصية محظورة"
+  },
+  "fingerprintingIs": {
+    "message": "بصمة المتصفح: $1"
+  },
+  "reportSite": {
+    "message": "الإبلاغ عن موقع معطّل"
+  },
+  "pickElement": {
+    "message": "إخفاء عنصر في هذه الصفحة"
+  },
+  "pickHint": {
+    "message": "اختر ما تريد إخفاءه في هذه الصفحة."
+  },
+  "pickOne": {
+    "message": "سيُخفى عنصر واحد."
+  },
+  "pickMany": {
+    "message": "عدد العناصر التي ستُخفى: $1."
+  },
+  "pickLarger": {
+    "message": "أكبر"
+  },
+  "pickSmaller": {
+    "message": "أصغر"
+  },
+  "pickSimilar": {
+    "message": "والعناصر المشابهة أيضًا"
+  },
+  "pickHide": {
+    "message": "إخفاء"
+  },
+  "showHidden": {
+    "message": "إظهار العناصر المخفية مجددًا ($1)"
+  },
+  "hiddenTitle": {
+    "message": "العناصر المخفية"
+  },
+  "hiddenNone": {
+    "message": "لا شيء مخفي. اختر «إخفاء عنصر في هذه الصفحة» من زر الدروع وأنت في الموقع."
+  },
+  "hiddenPrivate": {
+    "message": "إخفاؤها في النوافذ الخاصة أيضًا"
+  },
+  "hiddenShow": {
+    "message": "إظهار مجددًا"
+  },
+  "cookiesAre": {
+    "message": "ملفات الارتباط: $1"
+  },
+  "listedTitle": {
+    "message": "صفحة مدرجة في قائمة حظر"
+  },
+  "listedExplain": {
+    "message": "هذا العنوان مدرج في قائمة عامة لمواقع الإعلانات والتتبّع. قد يكون دوره مجرد تحويلك إلى صفحة أخرى. يمكنك الرجوع، أو المتابعة إذا كنت تثق به."
+  },
+  "warnTracking": {
+    "message": "التنبيه قبل فتح موقع تتبّع معروف"
+  },
+  "recapOpen": {
+    "message": "عرض الملخّص"
+  },
+  "recapTitle": {
+    "message": "ما حظرته الدروع"
+  },
+  "recapDetail": {
+    "message": "يحتفظ Orbit بمجموع واحد لكل يوم على هذا الجهاز، ولا يحتفظ أبدًا بالمواقع أو العناوين التي جاء منها الحظر."
+  },
+  "recapSince": {
+    "message": "محظور منذ $1"
+  },
+  "recapPerDay": {
+    "message": "نحو $1 في اليوم."
+  },
+  "recapBusiest": {
+    "message": "أكثر الأيام: $1، وفيه $2."
+  },
+  "customTitle": {
+    "message": "مرشّحاتك الخاصة"
+  },
+  "customDetail": {
+    "message": "تُكتب بالطريقة التي تستخدمها أدوات حظر الإعلانات مثل uBlock Origin وAdblock Plus. تعمل مرشّحاتك إلى جانب قوائم Orbit، وفي النوافذ الخاصة أيضًا."
+  },
+  "customOwn": {
+    "message": "المرشّحات، واحد في كل سطر"
+  },
+  "customUnsupported": {
+    "message": "غير مستخدمة لأن المتصفح لا يملك طريقة لتطبيقها: $1"
+  },
+  "customLists": {
+    "message": "قوائم ترشيح حسب العنوان"
+  },
+  "customListsDetail": {
+    "message": "ينزّل Orbit كل قائمة من عنوانها ويتحقق من تغيّرها كل بضعة أيام. تحدد القائمة ما يُحظر ويُخفى في كل المواقع، فلا تضف إلا القوائم التي تثق بها."
+  },
+  "customAddress": {
+    "message": "عنوان قائمة الترشيح"
+  },
+  "customAdd": {
+    "message": "إضافة القائمة"
+  },
+  "customUpdate": {
+    "message": "التحديث الآن"
+  },
+  "customRemove": {
+    "message": "إزالة"
+  },
+  "customFilters": {
+    "message": "عدد المرشّحات: $1"
+  },
+  "customUpdated": {
+    "message": "آخر تحديث $1"
+  },
+  "customFailed": {
+    "message": "تعذّر آخر تحديث، وتُستخدم هذه النسخة"
+  },
+  "customOver": {
+    "message": "لم تُطبّق لأن المتصفح لا يتسع لها أو لا يستطيع تطبيقها: $1"
+  },
+  "customWorking": {
+    "message": "جارٍ التطبيق…"
+  },
+  "customErrorAddress": {
+    "message": "هذا ليس عنوان ويب آمنًا. يجب أن يبدأ بـ https://"
+  },
+  "customErrorKnown": {
+    "message": "هذه القائمة موجودة بالفعل."
+  },
+  "customErrorFetch": {
+    "message": "تعذّر تنزيل القائمة."
+  },
+  "customErrorFormat": {
+    "message": "لا توجد مرشّحات في هذا العنوان."
+  },
+  "customErrorSize": {
+    "message": "الحجم أكبر من المسموح."
+  },
+  "customErrorOther": {
+    "message": "لم يقبل المتصفح هذه المرشّحات. لم يتغيّر شيء."
+  },
+  "shieldsName": {
+    "message": "الدروع"
+  },
+  "shieldsStateOn": {
+    "message": "تعمل، والمحظور في هذه الصفحة: $1"
+  },
+  "shieldsStateOff": {
+    "message": "متوقفة في هذا الموقع"
+  },
+  "workspacesTitle": {
+    "message": "مساحات العمل"
+  },
+  "workspacesIntro": {
+    "message": "احفظ النوافذ وعلامات التبويب المفتوحة، وافتحها من جديد لاحقًا. تبقى محفوظة على هذا الجهاز."
+  },
+  "workspacesEmpty": {
+    "message": "لا توجد مساحات عمل محفوظة بعد."
+  },
+  "workspaceName": {
+    "message": "الاسم"
+  },
+  "workspaceSave": {
+    "message": "حفظ النوافذ المفتوحة"
+  },
+  "workspaceOpenNow": {
+    "message": "المفتوح الآن: $1"
+  },
+  "workspaceNothing": {
+    "message": "لا توجد صفحات مفتوحة لحفظها."
+  },
+  "workspaceSize": {
+    "message": "النوافذ: $1. علامات التبويب: $2."
+  },
+  "workspaceSaved": {
+    "message": "حُفظت في $1."
+  },
+  "workspaceSavedNow": {
+    "message": "حُفظت «$1»."
+  },
+  "workspaceOpen": {
+    "message": "فتح"
+  },
+  "workspaceSwitch": {
+    "message": "فتح وإغلاق النوافذ الأخرى"
+  },
+  "workspaceReplace": {
+    "message": "استبدال بالنوافذ المفتوحة"
+  },
+  "workspaceReplaced": {
+    "message": "تحتوي «$1» الآن على النوافذ المفتوحة."
+  },
+  "workspaceRename": {
+    "message": "إعادة التسمية"
+  },
+  "workspaceDelete": {
+    "message": "حذف"
+  },
+  "workspaceDeleted": {
+    "message": "حُذفت «$1»."
+  },
+  "workspaceTabs": {
+    "message": "عرض علامات التبويب"
+  },
+  "workspaceOpening": {
+    "message": "جارٍ الفتح…"
+  },
+  "workspaceOpened": {
+    "message": "فُتحت «$1»."
+  },
+  "workspaceRefused": {
+    "message": "تم الفتح. صفحات لا يمكن للمتصفح فتحها من جديد: $1."
+  },
+  "workspaceFailed": {
+    "message": "لم تُفتح مساحة العمل هذه."
+  },
+  "undo": {
+    "message": "تراجع"
+  },
+  "archiveTitle": {
+    "message": "الصفحات المفقودة"
+  },
+  "archiveDetail": {
+    "message": "عندما لا تعود الصفحة موجودة، يعرض Orbit البحث عن نسخة محفوظة في أرشيف الإنترنت (Wayback Machine). لا يُرسَل شيء قبل أن تطلب النسخة."
+  },
+  "archiveOffer": {
+    "message": "عرض نسخة محفوظة"
+  },
+  "archiveCard": {
+    "message": "هذه الصفحة مفقودة"
+  },
+  "archiveCardDetail": {
+    "message": "قد توجد نسخة محفوظة في Wayback Machine. البحث عنها يرسل عنوان هذه الصفحة إلى archive.org."
+  },
+  "archiveLook": {
+    "message": "البحث عن نسخة"
+  },
+  "archiveClose": {
+    "message": "لا، شكرًا"
+  },
+  "archiveNever": {
+    "message": "عدم عرض هذا مرة أخرى"
+  },
+  "readerView": {
+    "message": "وضع القراءة"
+  },
+  "readerNone": {
+    "message": "لم يُعثر على مقال في هذه الصفحة."
+  },
+  "readerClose": {
+    "message": "إغلاق وضع القراءة"
+  },
+  "readerLook": {
+    "message": "النص والألوان"
+  },
+  "readerTime": {
+    "message": "مدة القراءة: $1 د"
+  },
+  "readerSmaller": {
+    "message": "نص أصغر"
+  },
+  "readerLarger": {
+    "message": "نص أكبر"
+  },
+  "readerAuto": {
+    "message": "تلقائي"
+  },
+  "readerLight": {
+    "message": "فاتح"
+  },
+  "readerSepia": {
+    "message": "بيج"
+  },
+  "readerDark": {
+    "message": "داكن"
+  },
+  "readerSans": {
+    "message": "خط بسيط"
+  },
+  "readerSerif": {
+    "message": "خط كلاسيكي"
+  },
+  "readerAlways": {
+    "message": "فتح كل مقال في وضع القراءة"
+  },
+  "readerNotHere": {
+    "message": "ليس في $1"
   }
 }

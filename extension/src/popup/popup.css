@@ -111,9 +111,54 @@ body.off #shield-check {
   text-align: center;
 }
 
+.site-options {
+  display: grid;
+  margin: 0.5rem 0.75rem 0;
+  border-top: 1px solid var(--line);
+  padding-top: 0.5rem;
+}
+
+.site-options[hidden] {
+  display: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  padding: 0 0.6rem;
+}
+
+.option select {
+  max-width: 11.5rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.details[hidden] {
+  display: none;
+}
+
+.option-note {
+  padding: 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.option-note:empty {
+  display: none;
+}
+
 .links {
   display: grid;
-  padding: 0.5rem 0.5rem 0.6rem;
+  padding: 0.5rem 0.75rem 0.6rem;
+}
+
+.row-button[hidden] {
+  display: none;
 }
 
 .row-button {

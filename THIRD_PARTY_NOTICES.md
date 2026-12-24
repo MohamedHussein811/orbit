@@ -14,8 +14,19 @@ Shields ships rules compiled from these lists. `filters/rules/meta.json` records
 - Liste AR, by the Liste AR authors (https://code.google.com/p/liste-ar-adblock/), used under CC BY-SA 3.0.
 - uBlock filters, with Badware risks, Privacy, Quick fixes and Unbreak, by the uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets), used under the GNU General Public License 3.0. The lists' source is that repository; `filters/rules/meta.json` records the hash of each copy Orbit compiled. The scriptlets these lists name run through Orbit's own implementations (`extension/src/sites/scriptlets.ts`), not uBlock Origin's code.
 - uBlock Origin's resource files (`filters/rules/resources`), by Raymond Hill and the uBlock Origin contributors (https://github.com/gorhill/uBlock), used unchanged under the GNU General Public License 3.0. They are the harmless stand-ins that redirect filters load in place of blocked files; `filters/sources.json` names the commit they come from.
+- EasyList's Cookie Notices, Newsletter Notices, Social Widgets, Chat Widgets, Anti AI Suggestions, Notifications and Annoyances lists, by The EasyList authors (https://easylist.to/), used under CC BY-SA 3.0. Off until the person turns them on.
+- uBlock filters' Cookie Notices and Other Annoyances lists, by the uBlock Origin filter list authors (https://github.com/uBlockOrigin/uAssets), used under the GNU General Public License 3.0. Off until the person turns them on.
+- AdGuard URL Tracking filter, by the AdGuard filter authors (https://github.com/AdguardTeam/AdguardFilters), used under the GNU General Public License 3.0. Off until the person turns it on.
 - Malicious URL Blocklist, by Ming Di Leom (https://gitlab.com/malware-filter/urlhaus-filter), CC0 1.0, from URLhaus data by abuse.ch. Not endorsed by abuse.ch.
 - Phishing URL Blocklist, by Ming Di Leom (https://gitlab.com/malware-filter/phishing-filter), used under CC BY-SA 4.0, from OpenPhish, IPThreat and PhishTank data. Not endorsed by those sources.
+
+## Link lists
+
+The tables of links that pass through a tracker and of tracking parameters (`orbit_direct_links_rules.h` and `orbit_clean_links_rules.h` in `chromium/overlay/chrome/browser/`) are generated from Brave's debounce and clean URL lists (https://github.com/brave/adblock-lists), used under the Mozilla Public License 2.0.
+
+## Reader view
+
+Reader view finds the article of a page with Mozilla's Readability 0.6.0 (https://github.com/mozilla/readability), copyright 2010 Arc90 Inc, used unchanged under the Apache License 2.0. The files and the license are in `extension/src/vendor/readability/`.
 
 ## Fonts
 

@@ -12,6 +12,7 @@
     "alarms",
     "bookmarks",
     "browsingData",
+    "contentSettings",
     "declarativeNetRequest",
     "declarativeNetRequestFeedback",
     "favicon",
@@ -21,6 +22,7 @@
     "search",
     "sidePanel",
     "storage",
+    "tabGroups",
     "tabs",
     "topSites",
     "unlimitedStorage",
@@ -51,7 +53,20 @@
     "rule_resources": [
       { "id": "ads", "enabled": true, "path": "rules/ads.json" },
       { "id": "trackers", "enabled": true, "path": "rules/trackers.json" },
-      { "id": "threats", "enabled": true, "path": "rules/threats.json" }
+      { "id": "params", "enabled": true, "path": "rules/params.json" },
+      { "id": "threats", "enabled": true, "path": "rules/threats.json" },
+      { "id": "tracking-pages", "enabled": false, "path": "rules/tracking-pages.json" },
+      { "id": "amp", "enabled": true, "path": "amp/rules.json" },
+      { "id": "optional-cookies", "enabled": false, "path": "rules/optional/cookies.json" },
+      { "id": "optional-newsletters", "enabled": false, "path": "rules/optional/newsletters.json" },
+      { "id": "optional-social", "enabled": false, "path": "rules/optional/social.json" },
+      { "id": "optional-chat", "enabled": false, "path": "rules/optional/chat.json" },
+      { "id": "optional-ai", "enabled": false, "path": "rules/optional/ai.json" },
+      { "id": "optional-annoyances", "enabled": false, "path": "rules/optional/annoyances.json" },
+      { "id": "optional-params", "enabled": false, "path": "rules/optional/params.json" },
+      { "id": "social-facebook", "enabled": false, "path": "social/facebook.json" },
+      { "id": "social-x", "enabled": false, "path": "social/x.json" },
+      { "id": "social-linkedin", "enabled": false, "path": "social/linkedin.json" }
     ]
   },
   "content_security_policy": {

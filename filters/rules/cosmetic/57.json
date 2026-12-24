@@ -129,6 +129,7 @@
 "politico.com":{"hide":["#pol-01-wrap",".adlib-sticky-footer",".border-gray-vulcan-92:has(> #banner-wrap)",".gallery-carousel-ad",".pt-\\[1\\.25rem\\]",".styles_container__zuzL0","div[class*=\"styles_ad\"]","div[class][rowindex]:has(> .ad)"],"show":["a[onmousedown^=\"this.href='https://paid.outbrain.com/network/redir?\"][target=\"_blank\"]"],"style":[["div[class*=\"styles_withAd\"]","padding-top: 0 !important;"]]},
 "pornblade.com":{"hide":["#e_v + aside[id]","#wrapper_content > aside[id]",".vjs-overlayed"]},
 "pornvideotop.com":{"hide":["#user18div"]},
+"pornvio.com":{"hide":[".fq-natcard","a[rel*=\"sponsored\"]"]},
 "powvideo.net":{"hide":["#overlay"]},
 "procrackerz.org":{"style":[[".onp-sl-content","display: block !important;"]]},
 "qz.com":{"hide":["#engage-1",".article-content-ad",".ay-ad-slot",".k3mqd","[style=\"min-height:300px\"]","div[class*=\":block\"]:has(> .ay-ad-slot)","div[class*=\"my-\"]:has(> .ay-ad-slot)","div[class=\"hidden md:block\"]","div[class^=\"sc-\"]:has(> div[class=\"ad-unit\"])","div[class^=\"sc-\"]:has(> div[is=\"bulbs-dfp\"])"],"style":[[".e76xF.bJlt-","padding-top:0px !important"]]},

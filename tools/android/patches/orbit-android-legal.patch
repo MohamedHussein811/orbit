@@ -32,17 +32,17 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/feedback/HelpAn
 diff --git a/chrome/browser/feedback/android/java/src/org/chromium/chrome/browser/feedback/HelpAndFeedbackLauncherDelegate.java b/chrome/browser/feedback/android/java/src/org/chromium/chrome/browser/feedback/HelpAndFeedbackLauncherDelegate.java
 --- a/chrome/browser/feedback/android/java/src/org/chromium/chrome/browser/feedback/HelpAndFeedbackLauncherDelegate.java
 +++ b/chrome/browser/feedback/android/java/src/org/chromium/chrome/browser/feedback/HelpAndFeedbackLauncherDelegate.java
-@@ -17,8 +17,7 @@
- /** Delegate that handles the display of the HelpAndFeedback flows. */
+@@ -24,8 +24,7 @@
  @NullMarked
  public interface HelpAndFeedbackLauncherDelegate {
+     String TAG = "HelpAndFeedback";
 -    String FALLBACK_SUPPORT_URL = "https://support.google.com/chrome/topic/6069782";
 -    String P_LINK_URL_PREFIX = "https://support.google.com/chrome/?p=";
 +    String FALLBACK_SUPPORT_URL = "https://github.com/MohamedHussein811/orbit#readme";
  
      /**
       * Starts an activity showing a help page for the specified context ID.
-@@ -47,7 +46,7 @@
+@@ -54,7 +53,7 @@
       * @return The generated help URL.
       */
      static String getPLinkHelpUrl(String helpContext) {
@@ -51,3 +51,12 @@ diff --git a/chrome/browser/feedback/android/java/src/org/chromium/chrome/browse
      }
  
      /**
+@@ -86,7 +85,7 @@
+             if (!trimmed.isEmpty()) homepageHelpContexts.add(trimmed);
+         }
+         String pLinkUrl =
+-                homepageHelpContexts.contains(helpContext) ? null : P_LINK_URL_PREFIX + helpContext;
++                homepageHelpContexts.contains(helpContext) ? null : FALLBACK_SUPPORT_URL;
+         Log.d(TAG, "Help context: %s, p-link URL: %s", helpContext, pLinkUrl);
+         return pLinkUrl;
+     }

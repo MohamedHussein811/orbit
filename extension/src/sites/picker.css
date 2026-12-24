@@ -1,0 +1,25 @@
+/* The element picker, over the whole page. panel.css comes before it. */
+
+:host {
+  inset: 0;
+  cursor: crosshair;
+}
+
+.surface {
+  position: fixed;
+  inset: 0;
+}
+
+.box {
+  position: fixed;
+  box-sizing: border-box;
+  border: 2px solid var(--orbit-primary);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--orbit-primary) 25%, transparent);
+  pointer-events: none;
+}
+
+.panel.top {
+  top: 16px;
+  bottom: auto;
+}

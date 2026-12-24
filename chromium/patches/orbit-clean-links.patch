@@ -1,0 +1,220 @@
+diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -317,6 +317,7 @@
+ #define IDC_CONTENT_CONTEXT_OPENLINKOFFTHERECORD 50102
+ #define IDC_CONTENT_CONTEXT_SAVELINKAS 50103
+ #define IDC_CONTENT_CONTEXT_COPYLINKLOCATION 50104
++#define IDC_CONTENT_CONTEXT_ORBIT_COPYCLEANLINK 50105
+ #define IDC_CONTENT_CONTEXT_COPYLINKTEXT 50107
+ #define IDC_CONTENT_CONTEXT_OPENLINKINPROFILE 50108
+ #define IDC_CONTENT_CONTEXT_OPENLINKBOOKMARKAPP 50109
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1018,9 +1018,14 @@
+     "chrome_resource_bundle_helper.h",
+     "chrome_runtime_mutable_features.cc",
+     "file_select_helper.cc",
++    "orbit_clean_links.cc",
++    "orbit_clean_links.h",
++    "orbit_clean_links_rules.h",
+     "orbit_direct_links.cc",
+     "orbit_direct_links.h",
+     "orbit_direct_links_rules.h",
++    "orbit_link_address.cc",
++    "orbit_link_address.h",
+     "font_family_cache.cc",
+     "font_family_cache.h",
+     "global_features.cc",
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -170,6 +170,7 @@
+ #include "chrome/browser/privacy_sandbox/privacy_sandbox_settings_factory.h"
+ #include "chrome/browser/private_verification_tokens/private_verification_tokens_service_factory.h"
+ #include "chrome/browser/private_verification_tokens/private_verification_tokens_url_loader_throttle.h"
++#include "chrome/browser/orbit_clean_links.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/profiles/profile_io_data.h"
+ #include "chrome/browser/profiles/profile_manager.h"
+@@ -3896,6 +3897,18 @@
+       ->GetBoolean(prefs::kOrbitBlockRecall);
+ }
+ 
++std::u16string ChromeContentBrowserClient::CleanCopiedText(
++    content::BrowserContext* browser_context,
++    const std::u16string& text) {
++  if (!browser_context ||
++      !Profile::FromBrowserContext(browser_context)
++           ->GetPrefs()
++           ->GetBoolean(prefs::kOrbitCleanCopiedLinks)) {
++    return text;
++  }
++  return orbit::CleanCopiedText(text);
++}
++
+ bool ChromeContentBrowserClient::IsFullCookieAccessAllowed(
+     content::BrowserContext* browser_context,
+     content::WebContents* web_contents,
+diff --git a/chrome/browser/chrome_content_browser_client.h b/chrome/browser/chrome_content_browser_client.h
+--- a/chrome/browser/chrome_content_browser_client.h
++++ b/chrome/browser/chrome_content_browser_client.h
+@@ -435,6 +435,8 @@
+       content::BrowserContext* browser_context,
+       const url::Origin& destination_origin) override;
+   bool ShouldBlockRecall(content::BrowserContext* browser_context) override;
++  std::u16string CleanCopiedText(content::BrowserContext* browser_context,
++                                 const std::u16string& text) override;
+   bool IsFullCookieAccessAllowed(
+       content::BrowserContext* browser_context,
+       content::WebContents* web_contents,
+diff --git a/chrome/browser/extensions/pref_mapping.cc b/chrome/browser/extensions/pref_mapping.cc
+--- a/chrome/browser/extensions/pref_mapping.cc
++++ b/chrome/browser/extensions/pref_mapping.cc
+@@ -91,6 +91,8 @@
+      APIPermissionID::kPrivacy, APIPermissionID::kPrivacy},
+     {"orbitBlockRecall", prefs::kOrbitBlockRecall, APIPermissionID::kPrivacy,
+      APIPermissionID::kPrivacy},
++    {"orbitCleanCopiedLinks", prefs::kOrbitCleanCopiedLinks,
++     APIPermissionID::kPrivacy, APIPermissionID::kPrivacy},
+     {"translationServiceEnabled", translate::prefs::kOfferTranslateEnabled,
+      APIPermissionID::kPrivacy, APIPermissionID::kPrivacy},
+     {"webRTCIPHandlingPolicy", prefs::kWebRTCIPHandlingPolicy,
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -2165,6 +2165,7 @@
+   registry->RegisterBooleanPref(prefs::kOrbitDirectLinks, true);
+   registry->RegisterBooleanPref(prefs::kOrbitHideLanguages, true);
+   registry->RegisterBooleanPref(prefs::kOrbitBlockRecall, true);
++  registry->RegisterBooleanPref(prefs::kOrbitCleanCopiedLinks, true);
+   registry->RegisterBooleanPref(prefs::kOrbitCloseWindowWithLastTab, true);
+   registry->RegisterBooleanPref(prefs::kOrbitWarnBeforeClosingTabs, false);
+   registry->RegisterBooleanPref(prefs::kOrbitFullscreenReminder, true);
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -96,6 +96,7 @@
+ #include "chrome/browser/predictors/loading_predictor_factory.h"
+ #include "chrome/browser/prefs/incognito_mode_prefs.h"
+ #include "chrome/browser/preloading/preloading_prefs.h"
++#include "chrome/browser/orbit_clean_links.h"
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/profiles/profile_attributes_entry.h"
+ #include "chrome/browser/profiles/profile_attributes_storage.h"
+@@ -557,6 +558,7 @@
+        {IDC_CONTENT_CONTEXT_SAVEAVAS, 7},
+        {IDC_CONTENT_CONTEXT_SAVEIMAGEAS, 8},
+        {IDC_CONTENT_CONTEXT_COPYLINKLOCATION, 9},
++       {IDC_CONTENT_CONTEXT_ORBIT_COPYCLEANLINK, 9},
+        {IDC_CONTENT_CONTEXT_COPYIMAGELOCATION, 10},
+        {IDC_CONTENT_CONTEXT_COPYAVLOCATION, 11},
+        {IDC_CONTENT_CONTEXT_COPYIMAGE, 12},
+@@ -2274,6 +2276,14 @@
+                                   params_.link_url.SchemeIs(url::kMailToScheme)
+                                       ? IDS_CONTENT_CONTEXT_COPYEMAILADDRESS
+                                       : IDS_CONTENT_CONTEXT_COPYLINKLOCATION);
++  if (orbit::CleanLink(params_.unfiltered_link_url).is_valid()) {
++    menu_model_.AddItem(
++        IDC_CONTENT_CONTEXT_ORBIT_COPYCLEANLINK,
++        g_browser_process->GetApplicationLocale().starts_with("ar")
++            ? u"\u0646\u0633\u062e \u0631\u0627\u0628\u0637 "
++              u"\u0646\u0638\u064a\u0641"
++            : u"Copy clean link");
++  }
+   if (features::IsMenuSimplificationEnabled() && !params_.has_image_contents &&
+       GetLoadedReadingListModelForUrl(browser_context_, params_.link_url)) {
+     menu_model_.AddItemWithStringIdAndIcon(
+@@ -3702,6 +3712,7 @@
+              IsOpenLinkAllowedByDlp(params_.link_url);
+ 
+     case IDC_CONTENT_CONTEXT_COPYLINKLOCATION:
++    case IDC_CONTENT_CONTEXT_ORBIT_COPYCLEANLINK:
+       return params_.unfiltered_link_url.is_valid();
+ 
+     case IDC_CONTENT_CONTEXT_ADD_LINK_TO_READING_LIST:
+@@ -4111,6 +4122,11 @@
+       WriteURLToClipboard(params_.unfiltered_link_url, id);
+       break;
+ 
++    case IDC_CONTENT_CONTEXT_ORBIT_COPYCLEANLINK:
++      WriteURLToClipboard(orbit::CleanLink(params_.unfiltered_link_url),
++                          IDC_CONTENT_CONTEXT_COPYLINKLOCATION);
++      break;
++
+     case IDC_CONTENT_CONTEXT_ADD_LINK_TO_READING_LIST: {
+       ReadingListModel* model =
+           GetLoadedReadingListModelForUrl(browser_context_, params_.link_url);
+diff --git a/chrome/common/extensions/api/privacy.json b/chrome/common/extensions/api/privacy.json
+--- a/chrome/common/extensions/api/privacy.json
++++ b/chrome/common/extensions/api/privacy.json
+@@ -174,6 +174,11 @@
+             "value": ["orbitBlockRecall", {"type":"boolean"}],
+             "description": "If enabled, Windows treats tabs as private, which keeps them out of Microsoft Recall. The value of this preference is of type boolean, and the default value is <code>true</code>."
+           },
++          "orbitCleanCopiedLinks": {
++            "$ref": "types.ChromeSetting",
++            "value": ["orbitCleanCopiedLinks", {"type":"boolean"}],
++            "description": "If enabled, known tracking parameters are taken out of an address a page copies. The value of this preference is of type boolean, and the default value is <code>true</code>."
++          },
+           "doNotTrackEnabled": {
+             "$ref": "types.ChromeSetting",
+             "value": ["doNotTrackEnabled", {"type":"boolean"}],
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -3210,6 +3210,9 @@
+ // Orbit: Windows treats tabs as private, which keeps them out of Recall.
+ inline constexpr char kOrbitBlockRecall[] = "orbit.block_recall";
+ 
++// Orbit: known tracking parameters are taken out of an address a page copies.
++inline constexpr char kOrbitCleanCopiedLinks[] = "orbit.clean_copied_links";
++
+ }  // namespace prefs
+ 
+ #endif  // CHROME_COMMON_PREF_NAMES_H_
+diff --git a/content/browser/renderer_host/clipboard_host_impl.cc b/content/browser/renderer_host/clipboard_host_impl.cc
+--- a/content/browser/renderer_host/clipboard_host_impl.cc
++++ b/content/browser/renderer_host/clipboard_host_impl.cc
+@@ -894,7 +894,8 @@
+     return;
+   }
+   ClipboardPasteData data;
+-  data.text = text;
++  data.text = GetContentClient()->browser()->CleanCopiedText(
++      context_->GetBrowserContext(), text);
+   ++pending_writes_;
+   GetContentClient()->browser()->IsClipboardCopyAllowedByPolicy(
+       context_->CreateClipboardEndpoint(),
+diff --git a/content/public/browser/content_browser_client.cc b/content/public/browser/content_browser_client.cc
+--- a/content/public/browser/content_browser_client.cc
++++ b/content/public/browser/content_browser_client.cc
+@@ -363,6 +363,12 @@
+   return false;
+ }
+ 
++std::u16string ContentBrowserClient::CleanCopiedText(
++    BrowserContext* browser_context,
++    const std::u16string& text) {
++  return text;
++}
++
+ bool ContentBrowserClient::ShouldSwapBrowsingInstancesForNavigation(
+     SiteInstance* site_instance,
+     const GURL& current_effective_url,
+diff --git a/content/public/browser/content_browser_client.h b/content/public/browser/content_browser_client.h
+--- a/content/public/browser/content_browser_client.h
++++ b/content/public/browser/content_browser_client.h
+@@ -779,6 +779,11 @@
+   // private, which keeps them out of Microsoft Recall.
+   virtual bool ShouldBlockRecall(BrowserContext* browser_context);
+ 
++  // Returns the text to put on the clipboard when a page copies `text`.
++  // `browser_context` can be null.
++  virtual std::u16string CleanCopiedText(BrowserContext* browser_context,
++                                         const std::u16string& text);
++
+   // Called when a SiteInstance is first associated with both a process and a
+   // site. SiteInstances may be created with or without a site, and they may
+   // get a process before or after their site is set. This call is only

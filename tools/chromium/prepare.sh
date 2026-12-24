@@ -41,7 +41,8 @@ mkdir -p out/gn
 if is_windows; then
   cp -p buildtools/win/gn.exe out/gn/gn.exe
 elif [ "$(uname)" = "Darwin" ]; then
-  python3 tools/gn/bootstrap/bootstrap.py --skip-generate-buildfiles -j"$(sysctl -n hw.ncpu)" -o out/gn/gn
+  # Xcode's clang. Without CXX, GN's bootstrap downloads its own clang with the cipd tool.
+  CXX=clang++ python3 tools/gn/bootstrap/bootstrap.py --skip-generate-buildfiles -j"$(sysctl -n hw.ncpu)" -o out/gn/gn
 else
   CC="$PWD/third_party/llvm-build/Release+Asserts/bin/clang" \
   CXX="$PWD/third_party/llvm-build/Release+Asserts/bin/clang++" \

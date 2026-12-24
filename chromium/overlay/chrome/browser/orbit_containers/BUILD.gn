@@ -1,0 +1,54 @@
+# Copyright 2026 NovaTech. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+source_set("orbit_containers") {
+  sources = [
+    "containers.cc",
+    "containers.h",
+  ]
+
+  public_deps = [
+    "//base",
+    "//content/public/browser",
+    "//skia",
+  ]
+
+  deps = [
+    "//components/pref_registry",
+    "//components/prefs",
+    "//components/user_prefs",
+    "//url",
+  ]
+}
+
+if (!is_android) {
+  source_set("menu") {
+    sources = [
+      "container_menu.cc",
+      "container_menu.h",
+    ]
+
+    public_deps = [
+      "//base",
+      "//content/public/browser",
+      "//ui/menus",
+    ]
+
+    deps = [
+      ":orbit_containers",
+      "//base:i18n",
+      "//chrome/app/vector_icons",
+      "//chrome/browser/profiles:profile",
+      "//chrome/browser/ui/browser_window",
+      "//chrome/browser/ui/navigator",
+      "//chrome/browser/ui/tabs:tab_enums",
+      "//chrome/browser/ui/tabs:tab_strip",
+      "//chrome/common",
+      "//ui/base",
+      "//ui/base:features",
+      "//ui/color",
+      "//url",
+    ]
+  }
+}

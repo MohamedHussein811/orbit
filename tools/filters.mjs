@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compilePopups, compileScriptlets, cosmeticShard, REDIRECT_RESOURCES } from "./filter-compiler.mjs";
+import { compileCosmetic, compileFilters, compileHidingExceptions, compileHosts, compilePages, compileParams, compilePopups, compileScriptlets, cosmeticShard, preprocess, REDIRECT_RESOURCES } from "../extension/src/shared/filter-compiler.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCES = path.join(ROOT, "filters", "sources.json");
@@ -38,76 +38,6 @@ async function downloadList(url, seen = new Set()) {
     else parts.push(line);
   }
   return parts.join("\n");
-}
-
-/** Capabilities lists may test with `!#if`. Orbit applies rules the way uBlock Origin Lite
- * (Manifest V3, Chromium) does. */
-const ENVIRONMENT = new Set(["env_chromium", "env_mv3", "ext_ublock", "cap_user_stylesheet"]);
-
-function evaluateCondition(expression) {
-  const tokens = expression.match(/!|\(|\)|&&|\|\||[\w-]+/g) ?? [];
-  let at = 0;
-  const primary = () => {
-    const token = tokens[at++];
-    if (token === "!") return !primary();
-    if (token === "(") {
-      const value = or();
-      at++;
-      return value;
-    }
-    return ENVIRONMENT.has(token);
-  };
-  const and = () => {
-    let value = primary();
-    while (tokens[at] === "&&") {
-      at++;
-      value = primary() && value;
-    }
-    return value;
-  };
-  const or = () => {
-    let value = and();
-    while (tokens[at] === "||") {
-      at++;
-      value = and() || value;
-    }
-    return value;
-  };
-  return or();
-}
-
-/**
- * Keeps the lines whose `!#if` blocks hold for Orbit. A Safari block made only of network filters
- * is kept too: those are lookahead-free versions of regex filters that Chromium's rule engine
- * (RE2) cannot read in their usual form.
- */
-export function preprocess(text) {
-  const out = [];
-  const stack = [];
-  const networkOnly = (lines) => {
-    const rules = lines.filter((line) => line.trim() && !line.startsWith("!"));
-    return rules.length > 0 && rules.every((line) => !/#[@?$%]?#|\$\$/.test(line));
-  };
-  for (const line of text.split(/\r?\n/)) {
-    const directive = /^!#(if|else|endif)\b\s*(.*)$/.exec(line.trim());
-    if (directive) {
-      const [, kind, expression] = directive;
-      if (kind === "if") stack.push({ active: evaluateCondition(expression), safari: expression.trim() === "env_safari", held: [] });
-      else if (kind === "else" && stack.length) {
-        const frame = stack.at(-1);
-        if (frame.safari && stack.slice(0, -1).every((outer) => outer.active) && networkOnly(frame.held)) out.push(...frame.held);
-        frame.active = !frame.active;
-        frame.safari = false;
-      } else if (kind === "endif") {
-        const frame = stack.pop();
-        if (frame?.safari && stack.every((outer) => outer.active) && networkOnly(frame.held)) out.push(...frame.held);
-      }
-      continue;
-    }
-    if (stack.every((frame) => frame.active)) out.push(line);
-    else if (stack.at(-1)?.safari && stack.slice(0, -1).every((frame) => frame.active)) stack.at(-1).held.push(line);
-  }
-  return out.join("\n");
 }
 
 /** Refuses a list that came back truncated or empty, which would silently weaken blocking. Small
@@ -167,6 +97,38 @@ async function writeResources(source, meta) {
 /** One rule per line, so git stores small changes between updates as small differences. */
 const ruleFile = (rules) => `[\n${rules.map((rule) => JSON.stringify(rule)).join(",\n")}\n]\n`;
 
+const hidingCss = (selectors) => selectors.map((selector) => `${selector}{display:none!important}\n`).join("");
+const shardFile = (shard) => `{\n${Object.entries(shard).map(([key, entry]) => `${JSON.stringify(key)}:${JSON.stringify(entry)}`).join(",\n")}\n}\n`;
+
+/**
+ * Lists the person can turn on: one ruleset and one stylesheet for each choice. Hiding rules for
+ * single sites share the shard files of rules/optional/cosmetic, by choice and then by host.
+ */
+function writeOptional(choices, texts, meta) {
+  const dir = path.join(RULES_DIR, "optional");
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(path.join(dir, "cosmetic"), { recursive: true });
+  const shards = [];
+  const index = {};
+  meta.optional = {};
+  for (const [choice, lists] of Object.entries(choices)) {
+    const inputs = lists.map((id) => texts[id]);
+    const { rules } = choice === "params" ? compileParams(inputs) : compileFilters(inputs);
+    fs.writeFileSync(path.join(dir, `${choice}.json`), ruleFile(rules));
+    const cosmetic = compileCosmetic(inputs);
+    if (cosmetic.generic.length) fs.writeFileSync(path.join(dir, `${choice}.css`), hidingCss(cosmetic.generic));
+    index[choice] = { css: cosmetic.generic.length > 0, except: compileHidingExceptions(inputs).generic };
+    cosmetic.shards.forEach((shard, n) => {
+      if (Object.keys(shard).length) (shards[n] ??= {})[choice] = shard;
+      else shards[n] ??= {};
+    });
+    meta.optional[choice] = { rules: rules.length, generic: cosmetic.generic.length, sites: cosmetic.shards.reduce((total, shard) => total + Object.keys(shard).length, 0), lists };
+    console.error(`compiled optional ${choice}:`, JSON.stringify(meta.optional[choice]));
+  }
+  shards.forEach((shard, n) => fs.writeFileSync(path.join(dir, "cosmetic", `${n}.json`), shardFile(shard)));
+  fs.writeFileSync(path.join(dir, "index.json"), `${JSON.stringify(index)}\n`);
+}
+
 async function update() {
   const sources = JSON.parse(fs.readFileSync(SOURCES, "utf8"));
   const meta = { generated: new Date().toISOString(), lists: {}, rulesets: {} };
@@ -183,7 +145,8 @@ async function update() {
   const redirect = `chrome-extension://${extensionId()}/blocked/blocked.html`;
   for (const [name, ruleset] of Object.entries(sources.rulesets)) {
     const inputs = ruleset.lists.map((id) => texts[id]);
-    const { rules, stats } = ruleset.format === "hosts" ? compileHosts(inputs, { redirect }) : compileFilters(inputs);
+    const compile = { hosts: (texts) => compileHosts(texts, { redirect }), params: compileParams, pages: compilePages, filters: compileFilters }[ruleset.format];
+    const { rules, stats } = compile(inputs);
     fs.writeFileSync(path.join(RULES_DIR, `${name}.json`), ruleFile(rules));
     meta.rulesets[name] = { rules: rules.length, ...stats };
     console.error(`compiled ${name}: ${rules.length} rules`, JSON.stringify(stats));
@@ -191,13 +154,12 @@ async function update() {
   const cosmeticInputs = sources.cosmetic.map((id) => texts[id]);
   const cosmetic = compileCosmetic(cosmeticInputs);
   // One rule per selector, so one selector the browser rejects cannot cancel the others.
-  fs.writeFileSync(path.join(RULES_DIR, "cosmetic-generic.css"), cosmetic.generic.map((selector) => `${selector}{display:none!important}\n`).join(""));
+  fs.writeFileSync(path.join(RULES_DIR, "cosmetic-generic.css"), hidingCss(cosmetic.generic));
   const shardDir = path.join(RULES_DIR, "cosmetic");
   fs.rmSync(shardDir, { recursive: true, force: true });
   fs.mkdirSync(shardDir, { recursive: true });
   cosmetic.shards.forEach((shard, index) => {
-    const lines = Object.entries(shard).map(([host, entry]) => `${JSON.stringify(host)}:${JSON.stringify(entry)}`);
-    fs.writeFileSync(path.join(shardDir, `${index}.json`), `{\n${lines.join(",\n")}\n}\n`);
+    fs.writeFileSync(path.join(shardDir, `${index}.json`), shardFile(shard));
   });
   meta.cosmetic = { generic: cosmetic.generic.length, sites: cosmetic.shards.reduce((total, shard) => total + Object.keys(shard).length, 0), ...cosmetic.stats };
   console.error("compiled cosmetic:", JSON.stringify(meta.cosmetic));
@@ -205,6 +167,7 @@ async function update() {
   fs.writeFileSync(path.join(RULES_DIR, "hiding-exceptions.json"), `${JSON.stringify(hiding)}\n`);
   meta.hidingExceptions = { generic: hiding.generic.length, specific: hiding.specific.length };
   console.error("compiled hiding exceptions:", JSON.stringify(meta.hidingExceptions));
+  writeOptional(sources.optional, texts, meta);
   await writeResources(sources.resources, meta);
   const popups = compilePopups(sources.popups.map((id) => texts[id]));
   fs.writeFileSync(path.join(RULES_DIR, "popups.json"), `${JSON.stringify(popups)}

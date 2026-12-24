@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -222,6 +222,12 @@
+@@ -218,6 +218,12 @@
    }
    s_allowlist = new PrefsUtil::TypedPrefMap();
  
@@ -17,7 +17,7 @@ diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chro
 diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
 --- a/chrome/browser/prefs/browser_prefs.cc
 +++ b/chrome/browser/prefs/browser_prefs.cc
-@@ -2004,6 +2004,10 @@
+@@ -2162,6 +2162,10 @@
  void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
                            const std::string& locale) {
    TRACE_EVENT0("browser", "chrome::RegisterProfilePrefs");
@@ -31,7 +31,7 @@ diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browse
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-@@ -311,6 +311,11 @@
+@@ -310,6 +310,11 @@
            .menuOptions="${this.fontSizeOptions_}">
        </settings-dropdown-menu>
      </div>
@@ -46,7 +46,7 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.h
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
-@@ -457,6 +457,10 @@
+@@ -459,6 +459,10 @@
      Router.getInstance().navigateTo(routes.FONTS);
    }
  
@@ -57,7 +57,7 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.t
    protected onDisableExtensionClick_() {
      PrefService.getInstance().refreshPrefFromBackend('homepage');
    }
-@@ -747,6 +751,9 @@
+@@ -753,6 +757,9 @@
      if (routes.FONTS) {
        map.set(routes.FONTS.path, '#customize-fonts-subpage-trigger');
      }
@@ -70,7 +70,7 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.t
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page_index.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page_index.html.ts
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page_index.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page_index.html.ts
-@@ -18,6 +18,10 @@
+@@ -17,6 +17,10 @@
    <settings-appearance-fonts-page slot="view" id="fonts"
        data-parent-view-id="parent" route-path="${this.routes_.FONTS.path}">
    </settings-appearance-fonts-page>
@@ -80,7 +80,7 @@ diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page_i
 +  </settings-orbit-menu-page>
  </cr-view-manager>
  <!--_html_template_end_-->`;
-   // clang-format on
+ }
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page_index.ts b/chrome/browser/resources/settings/appearance_page/appearance_page_index.ts
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page_index.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page_index.ts
@@ -133,9 +133,9 @@ diff --git a/chrome/browser/resources/settings/appearance_page/orbit_menu_page.h
 +  <div id="description" class="cr-row first cr-padded-text">
 +    $i18n{orbitMenuDescription}
 +  </div>
-+  ${this.rows_.map(row => html`
-+    <settings-toggle-button class="hr" pref-key="${this.prefKey_(row)}"
-+        label="${this.label_(row)}">
++  ${this.rows_.map(item => html`
++    <settings-toggle-button class="hr" pref-key="${this.prefKey_(item)}"
++        label="${this.label_(item)}">
 +    </settings-toggle-button>
 +  `)}
 +</settings-subpage>
@@ -234,7 +234,7 @@ diff --git a/chrome/browser/resources/settings/appearance_page/orbit_menu_page.t
 diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resources/settings/BUILD.gn
 --- a/chrome/browser/resources/settings/BUILD.gn
 +++ b/chrome/browser/resources/settings/BUILD.gn
-@@ -202,6 +202,8 @@
+@@ -172,6 +172,8 @@
      "appearance_page/appearance_page.ts",
      "appearance_page/appearance_page_index.html.ts",
      "appearance_page/appearance_page_index.ts",
@@ -243,7 +243,7 @@ diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resourc
      "appearance_page/home_url_input.html.ts",
      "appearance_page/home_url_input.ts",
      "autofill_page/account_card.html.ts",
-@@ -589,6 +591,7 @@
+@@ -653,6 +655,7 @@
      "appearance_page/appearance_fonts_page.css",
      "appearance_page/appearance_page.css",
      "appearance_page/appearance_page_index.css",
@@ -254,15 +254,15 @@ diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resourc
 diff --git a/chrome/browser/resources/settings/lazy_load.ts b/chrome/browser/resources/settings/lazy_load.ts
 --- a/chrome/browser/resources/settings/lazy_load.ts
 +++ b/chrome/browser/resources/settings/lazy_load.ts
-@@ -10,6 +10,7 @@
- import './ai_page/offer_writing_help_page.js';
+@@ -12,6 +12,7 @@
+ // </if>
  import './ai_page/skills_page.js';
  import './appearance_page/appearance_fonts_page.js';
 +import './appearance_page/orbit_menu_page.js';
  import './autofill_page/contact_info/contact_info_page.js';
  import './autofill_page/identity_docs/identity_docs_page.js';
- // <if expr="is_win or is_macosx">
-@@ -173,6 +174,7 @@
+ import './autofill_page/offers_and_loyalty_cards/offers_and_loyalty_cards_page.js';
+@@ -172,6 +173,7 @@
  // </if>
  export {SettingsSkillsPageElement} from './ai_page/skills_page.js';
  export {SettingsAppearanceFontsPageElement} from './appearance_page/appearance_fonts_page.js';
@@ -273,9 +273,9 @@ diff --git a/chrome/browser/resources/settings/lazy_load.ts b/chrome/browser/res
 diff --git a/chrome/browser/resources/settings/route.ts b/chrome/browser/resources/settings/route.ts
 --- a/chrome/browser/resources/settings/route.ts
 +++ b/chrome/browser/resources/settings/route.ts
-@@ -214,6 +214,7 @@
+@@ -314,6 +314,7 @@
          '/appearance', 'appearance',
-         loadTimeData.getString('appearancePageTitle'));
+         loadTimeData.getString('appearancePageTitle'), 'settings:palette');
      r.FONTS = r.APPEARANCE.createChild('/fonts');
 +    r.ORBIT_MENU = r.APPEARANCE.createChild('/customizeMenu');
    }
@@ -284,7 +284,7 @@ diff --git a/chrome/browser/resources/settings/route.ts b/chrome/browser/resourc
 diff --git a/chrome/browser/resources/settings/router.ts b/chrome/browser/resources/settings/router.ts
 --- a/chrome/browser/resources/settings/router.ts
 +++ b/chrome/browser/resources/settings/router.ts
-@@ -34,6 +34,7 @@
+@@ -35,6 +35,7 @@
    DOWNLOADS: Route;
    EDIT_DICTIONARY: Route;
    FONTS: Route;
@@ -295,7 +295,7 @@ diff --git a/chrome/browser/resources/settings/router.ts b/chrome/browser/resour
 diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
 --- a/chrome/browser/ui/toolbar/app_menu_model.cc
 +++ b/chrome/browser/ui/toolbar/app_menu_model.cc
-@@ -1253,6 +1253,7 @@
+@@ -1291,6 +1291,7 @@
  
  void AppMenuModel::Init() {
    Build();
@@ -303,8 +303,8 @@ diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/too
  
  #if BUILDFLAG(IS_CHROMEOS)
    PrefService* const local_state = g_browser_process->local_state();
-@@ -2531,6 +2532,65 @@
-       features::IsRoundedIconsEnabled() ? kZoomInIcon : kZoomInOldIcon);
+@@ -2629,6 +2630,65 @@
+ #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
  }
  
 +void AppMenuModel::RemoveRowsHiddenInSettings() {
@@ -372,7 +372,7 @@ diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/too
 diff --git a/chrome/browser/ui/toolbar/app_menu_model.h b/chrome/browser/ui/toolbar/app_menu_model.h
 --- a/chrome/browser/ui/toolbar/app_menu_model.h
 +++ b/chrome/browser/ui/toolbar/app_menu_model.h
-@@ -355,6 +355,9 @@
+@@ -366,6 +366,9 @@
    // Builds the menu model, adding appropriate menu items.
    virtual void Build();
  
@@ -385,7 +385,7 @@ diff --git a/chrome/browser/ui/toolbar/app_menu_model.h b/chrome/browser/ui/tool
 diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
 --- a/chrome/browser/ui/webui/settings/settings_ui.cc
 +++ b/chrome/browser/ui/webui/settings/settings_ui.cc
-@@ -101,6 +101,7 @@
+@@ -105,6 +105,7 @@
  #include "chrome/common/chrome_features.h"
  #include "chrome/common/pref_names.h"
  #include "chrome/common/url_constants.h"
@@ -393,7 +393,7 @@ diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui
  #include "chrome/grit/generated_resources.h"
  #include "chrome/grit/settings_resources.h"
  #include "chrome/grit/settings_resources_map.h"
-@@ -393,6 +394,59 @@
+@@ -414,6 +415,59 @@
                       u"\u0635\u0644\u0629"
                     : u"Related services");
  
@@ -456,7 +456,7 @@ diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui
 diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
 --- a/chrome/common/pref_names.h
 +++ b/chrome/common/pref_names.h
-@@ -3325,6 +3325,34 @@
+@@ -3166,6 +3166,34 @@
  // Value indicating that the CPU performance tier has not been overridden.
  inline constexpr int kCpuPerformanceTierOverrideNone = -1;
  

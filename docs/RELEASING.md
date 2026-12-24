@@ -76,7 +76,7 @@ Two keys sign what installed copies trust. Their private parts are repository se
 
 | Secret | Public part | Signs |
 | --- | --- | --- |
-| `ORBIT_UPDATE_KEY` | `chromium/update-key.pub`, built into the browser | `orbit-update.json`, the Windows updater's feed (Ed25519) |
+| `ORBIT_UPDATE_KEY` | `chromium/update-key.pub`, built into the browser | `orbit-update.json`, the updaters' feed (Ed25519) |
 | `ORBIT_APT_KEY` | `tools/chromium/linux/orbit-archive-keyring.asc`, shipped in the .deb | The apt package list (OpenPGP, Ed25519) |
 
 Losing a private key means installed copies can no longer be updated by that route; keep an offline backup. Replacing a key needs a release that ships the new public part, signed with the old key.
@@ -92,9 +92,15 @@ Run the **Release** workflow by hand with a tag (`vX.Y.Z`) and the run ids of gr
 - the installers and Linux packages,
 - `orbit-extension.crx` and `orbit-extension-updates.xml`: the built-in extension's `update_url` points at `releases/latest/download/orbit-extension-updates.xml`, so installed copies get new Shields rules from each release without reinstalling. Updates must be signed with the same extension key (`ORBIT_EXTENSION_KEY`), and the extension version is the commit count, so it always increases,
 - `latest.json`: the new tab page checks it once a day (Orbit privacy page, "Orbit updates", on by default) and shows a note when a release carries a newer browser,
-- `orbit-update.json` and `orbit-update.json.sig`: the updaters' feed, signed with `ORBIT_UPDATE_KEY`: the Windows setup (version, address, size, SHA-256) and the Android APKs (version code, address, size, SHA-256 per CPU),
+- `orbit-update.json` and `orbit-update.json.sig`: the updaters' feed, signed with `ORBIT_UPDATE_KEY`: the Windows setup (version, address, size, SHA-256), the signed Mac disk image (the same, and the oldest macOS it runs on) and the Android APKs (version code, address, size, SHA-256 per CPU),
 - `Packages`, `Packages.gz`, `Release`, `InRelease`, `Release.gpg`: a flat apt repository signed with `ORBIT_APT_KEY` (`tools/apt-repo.sh`), served from `releases/latest/download/`,
 - `SHA256SUMS.txt` for every file.
+
+### Shields rules between releases
+
+To send new Shields rules without a browser release, branch `fix/shields-<version>` from the released tag, change only what the fix needs, rebuild the rules (`node tools/filters.mjs update`) and set `RELEASE` in `.github/workflows/extension-update.yml`. Pushing the branch builds and signs the extension and tries the update in the released browser (`tools/chromium/check-extension-update.mjs`); it publishes nothing. Then add the files of its `orbit-extension-update` artifact to that release, `orbit-extension-updates.xml` last, and run the workflow again to check the published update. The next browser release must have a higher extension version (the commit count).
+
+### Android files in a release
 
 With `android_run` (a green **Orbit browser (Android arm64)** build of the same commit), the release also carries `Orbit-<version>-android-arm64.apk`: `tools/android/sign.sh` signs the build's App Bundle with the Android upload key and has bundletool build one universal APK from it, about half the size of Chromium's own APK. With `android_x64_run` (a green **Orbit browser (Android)** x64 build of the same commit) it also carries `Orbit-<version>-android-x64.apk` for x86_64 devices such as Chromebooks. The feed lists each APK with its version code, and the signed bundles are kept as the `orbit-android-bundles` artifact.
 
@@ -119,4 +125,4 @@ Orbit for Android is published on GitHub Releases and novatecheg.com/orbit, not 
 - **Android** (`orbit-android-updater.patch`): when Orbit starts, and when it comes back to the screen more than five hours after the last check, it reads `orbit-update.json` from the latest release. When the entry for its CPU has a higher version code, the menu button shows Chromium's update badge and the menu offers "Update Orbit"; Settings > About Orbit shows the state. The APK downloads in the background on unmetered networks (on mobile data when the person taps Update), resumes after interruptions, and must match the feed's size and SHA-256, Orbit's package name, the version code and the installed app's signing certificate. PackageInstaller then installs it with Android's confirmation when the person taps Update. On Android 12 and later Orbit also asks Android to install it without a confirmation while Orbit is in the background, which Android allows only when Orbit installed the running version itself. Android refuses an update with another signer or a lower version code.
 - **Linux**: apt updates Orbit with the rest of the system from the signed package list.
 - **All systems**: Orbit watches the installed version (Chromium does this only for Google Chrome) and, once a newer one is installed, the menu offers to relaunch.
-- **macOS**: not yet. A safe self-update needs the Apple signing secrets first.
+- **macOS** (`orbit_updater_mac.mm`, `orbit_update_install_mac.mm`): the same feed, schedule and checks as Windows, with the `mac` entry: the signed disk image, its size, SHA-256 and the oldest macOS it runs on. The app in the disk image must satisfy the installed app's own signing requirement. It is prepared in a temporary folder on the same volume together with a copy of the running version's framework, which open windows still start tabs from, and swapped with the installed app in one step. Copies that are unsigned, or that this user cannot write, do not update themselves. `mac-update-check.yml` runs the install step on a Mac with two published releases.

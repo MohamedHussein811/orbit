@@ -1,6 +1,6 @@
 // Converts Orbit's declarativeNetRequest rules (filters/rules/*.json) into WebKit content
 // blocker lists for the iPhone app. Rules WebKit cannot express exactly are skipped and counted,
-// never approximated, the same policy as filter-compiler.mjs.
+// never approximated, the same policy as the extension's filter-compiler.mjs.
 //
 // Usage: node tools/apple-rules.mjs <output folder> [rules folder]
 import fs from "node:fs";

@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1,
+    "priority": 4,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "requestDomains": [
+        "cdn.syndication.twimg.com",
+        "platform.twitter.com",
+        "platform.x.com",
+        "syndication.twitter.com",
+        "syndication.x.com"
+      ],
+      "excludedInitiatorDomains": [
+        "twitter.com",
+        "x.com",
+        "twimg.com",
+        "t.co"
+      ],
+      "resourceTypes": [
+        "font",
+        "image",
+        "media",
+        "object",
+        "other",
+        "ping",
+        "script",
+        "stylesheet",
+        "sub_frame",
+        "websocket",
+        "xmlhttprequest"
+      ]
+    }
+  }
+]

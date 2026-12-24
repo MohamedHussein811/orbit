@@ -11,6 +11,19 @@ copy("orbit_extensions") {
   outputs = [ "$root_out_dir/resources/orbit_extensions/{{source_file_part}}" ]
 }
 
+if (is_android) {
+  import("//build/config/android/rules.gni")
+
+  android_assets("orbit_extensions_assets") {
+    renaming_sources = orbit_extensions_sources
+    renaming_destinations = [
+      "orbit_extensions/kceipbaiojomdibnboffoieecidpfdck.json",
+      "orbit_extensions/orbit.crx",
+    ]
+    disable_compression = true
+  }
+}
+
 if (is_mac) {
   bundle_data("orbit_extensions_bundle") {
     sources = orbit_extensions_sources

@@ -1,0 +1,122 @@
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -3889,6 +3889,13 @@
+       destination_origin);
+ }
+ 
++bool ChromeContentBrowserClient::ShouldBlockRecall(
++    content::BrowserContext* browser_context) {
++  return Profile::FromBrowserContext(browser_context)
++      ->GetPrefs()
++      ->GetBoolean(prefs::kOrbitBlockRecall);
++}
++
+ bool ChromeContentBrowserClient::IsFullCookieAccessAllowed(
+     content::BrowserContext* browser_context,
+     content::WebContents* web_contents,
+diff --git a/chrome/browser/chrome_content_browser_client.h b/chrome/browser/chrome_content_browser_client.h
+--- a/chrome/browser/chrome_content_browser_client.h
++++ b/chrome/browser/chrome_content_browser_client.h
+@@ -434,6 +434,7 @@
+   bool IsPrivacySandboxReportingDestinationAttested(
+       content::BrowserContext* browser_context,
+       const url::Origin& destination_origin) override;
++  bool ShouldBlockRecall(content::BrowserContext* browser_context) override;
+   bool IsFullCookieAccessAllowed(
+       content::BrowserContext* browser_context,
+       content::WebContents* web_contents,
+diff --git a/chrome/browser/extensions/pref_mapping.cc b/chrome/browser/extensions/pref_mapping.cc
+--- a/chrome/browser/extensions/pref_mapping.cc
++++ b/chrome/browser/extensions/pref_mapping.cc
+@@ -89,6 +89,8 @@
+      APIPermissionID::kPrivacy},
+     {"orbitHideLanguages", prefs::kOrbitHideLanguages,
+      APIPermissionID::kPrivacy, APIPermissionID::kPrivacy},
++    {"orbitBlockRecall", prefs::kOrbitBlockRecall, APIPermissionID::kPrivacy,
++     APIPermissionID::kPrivacy},
+     {"translationServiceEnabled", translate::prefs::kOfferTranslateEnabled,
+      APIPermissionID::kPrivacy, APIPermissionID::kPrivacy},
+     {"webRTCIPHandlingPolicy", prefs::kWebRTCIPHandlingPolicy,
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -2164,6 +2164,7 @@
+   TRACE_EVENT0("browser", "chrome::RegisterProfilePrefs");
+   registry->RegisterBooleanPref(prefs::kOrbitDirectLinks, true);
+   registry->RegisterBooleanPref(prefs::kOrbitHideLanguages, true);
++  registry->RegisterBooleanPref(prefs::kOrbitBlockRecall, true);
+   registry->RegisterBooleanPref(prefs::kOrbitCloseWindowWithLastTab, true);
+   registry->RegisterBooleanPref(prefs::kOrbitWarnBeforeClosingTabs, false);
+   registry->RegisterBooleanPref(prefs::kOrbitFullscreenReminder, true);
+diff --git a/chrome/common/extensions/api/privacy.json b/chrome/common/extensions/api/privacy.json
+--- a/chrome/common/extensions/api/privacy.json
++++ b/chrome/common/extensions/api/privacy.json
+@@ -169,6 +169,11 @@
+             "value": ["orbitHideLanguages", {"type":"boolean"}],
+             "description": "If enabled, websites see only the first of the person's languages. The value of this preference is of type boolean, and the default value is <code>true</code>."
+           },
++          "orbitBlockRecall": {
++            "$ref": "types.ChromeSetting",
++            "value": ["orbitBlockRecall", {"type":"boolean"}],
++            "description": "If enabled, Windows treats tabs as private, which keeps them out of Microsoft Recall. The value of this preference is of type boolean, and the default value is <code>true</code>."
++          },
+           "doNotTrackEnabled": {
+             "$ref": "types.ChromeSetting",
+             "value": ["doNotTrackEnabled", {"type":"boolean"}],
+diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
+--- a/chrome/common/pref_names.h
++++ b/chrome/common/pref_names.h
+@@ -3207,6 +3207,9 @@
+ // Orbit: websites see one language, as in private windows.
+ inline constexpr char kOrbitHideLanguages[] = "orbit.hide_languages";
+ 
++// Orbit: Windows treats tabs as private, which keeps them out of Recall.
++inline constexpr char kOrbitBlockRecall[] = "orbit.block_recall";
++
+ }  // namespace prefs
+ 
+ #endif  // CHROME_COMMON_PREF_NAMES_H_
+diff --git a/content/browser/web_contents/web_contents_impl.cc b/content/browser/web_contents/web_contents_impl.cc
+--- a/content/browser/web_contents/web_contents_impl.cc
++++ b/content/browser/web_contents/web_contents_impl.cc
+@@ -3157,6 +3157,11 @@
+ }
+ 
+ bool WebContentsImpl::ShouldDoLearning() {
++#if BUILDFLAG(IS_WIN)
++  if (GetContentClient()->browser()->ShouldBlockRecall(GetBrowserContext())) {
++    return false;
++  }
++#endif
+   // Use the off-the-record state of the user that this WebContents is shown
+   // for, which can differ from that of its BrowserContext.
+   return !GetUserBrowserContext(*this)->IsOffTheRecord();
+diff --git a/content/public/browser/content_browser_client.cc b/content/public/browser/content_browser_client.cc
+--- a/content/public/browser/content_browser_client.cc
++++ b/content/public/browser/content_browser_client.cc
+@@ -359,6 +359,10 @@
+   return true;
+ }
+ 
++bool ContentBrowserClient::ShouldBlockRecall(BrowserContext* browser_context) {
++  return false;
++}
++
+ bool ContentBrowserClient::ShouldSwapBrowsingInstancesForNavigation(
+     SiteInstance* site_instance,
+     const GURL& current_effective_url,
+diff --git a/content/public/browser/content_browser_client.h b/content/public/browser/content_browser_client.h
+--- a/content/public/browser/content_browser_client.h
++++ b/content/public/browser/content_browser_client.h
+@@ -775,6 +775,10 @@
+   // unless the embedder cannot easily handle a process exit in non-live frames.
+   virtual bool ShouldAllowNoLongerUsedProcessToExit();
+ 
++  // Returns whether Windows should treat the tabs of `browser_context` as
++  // private, which keeps them out of Microsoft Recall.
++  virtual bool ShouldBlockRecall(BrowserContext* browser_context);
++
+   // Called when a SiteInstance is first associated with both a process and a
+   // site. SiteInstances may be created with or without a site, and they may
+   // get a process before or after their site is set. This call is only

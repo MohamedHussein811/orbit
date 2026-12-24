@@ -6,17 +6,17 @@ Orbit is a free, privacy-focused desktop browser by NovaTech, built as a fork of
 
 ## What exists today
 
-- Chromium 157 built from Google's source archive with Orbit's changes on top (`chromium/`), on GitHub's free runners for Windows, macOS and Linux.
+- Chromium 160 built from Google's source archive with Orbit's changes on top (`chromium/`), on GitHub's free runners for Windows, macOS and Linux.
 - Orbit's name, logo, color palette, pill-shaped tabs and toolbar icons, and `orbit://` addresses for internal pages.
 - Privacy defaults: no search suggestions sent while typing, secure DNS through Quad9, HTTPS-only mode, no prediction, translation or sign-in, AI and advertising web APIs off, no background apps after the last window closes. Google is the default search engine; DuckDuckGo, Bing, Ecosia, Brave Search and Startpage are built in.
 - A built-in extension with the new tab page (black hole video, Orbit Gallery videos by category, the person's own background or a color, search with a choice of engine, favorite or frequently visited sites, protection counts, weather, notes) and Shields, which blocks ads, trackers and listed threats with Chromium's own rule engine, removes YouTube's video ads, and lists what it blocked on each page.
-- A privacy page for fingerprinting protection levels, WebRTC handling, clearing data at startup and history cleanup.
+- A privacy page for fingerprinting protection levels, WebRTC handling, AMP pages, tracking links, extra filter lists, social media blocks, private windows, clearing data at startup and history cleanup.
 
 ## Updates
 
 - **Windows:** Orbit checks its releases on GitHub every few hours and installs a newer version in the background; the menu then offers to relaunch. The update feed is signed with Orbit's own key, and each download is checked against it before it runs. Setup has a choice to turn this off.
 - **Linux (.deb):** the package adds Orbit's signed package list to apt, so the system's updates keep Orbit current.
-- **macOS:** not yet; the new tab page says when a release is out.
+- **macOS:** the same signed feed. Orbit replaces its own app in the background, only with one signed by the same developer, and the menu then offers to relaunch. This starts with updates from 1.0.11; earlier versions need one last manual download. To turn it off: `defaults write org.novatech.orbit OrbitAutomaticUpdates -bool NO`.
 - New Chromium releases are checked weekly, and Orbit moves to them when its changes still apply.
 
 ## Known limits
@@ -59,7 +59,7 @@ See [SECURITY.md](SECURITY.md) to report a vulnerability. What Orbit sends and w
 Every Orbit package is built by GitHub Actions from this repository. Nothing is built or signed on a personal machine.
 
 - **macOS:** the app and disk image are signed with an Apple Developer ID certificate in the build workflow and notarized by Apple.
-- **Windows:** the setup is not code-signed yet, so Windows SmartScreen may warn on first run, and the release notes say so. The release workflow (`.github/workflows/release.yml`) signs it as soon as a certificate is set up, and every signing request is approved by hand.
+- **Windows:** Orbit is a free project and its setup is not code-signed, so Windows does not know the publisher. The first time you run it, "Windows protected your PC" appears: choose **More info**, then **Run anyway**. To make sure the file is Orbit's own, compare its SHA-256 with `SHA256SUMS.txt` on the release page. Later updates are checked against Orbit's own signing key.
 - **Linux:** the apt package list is signed with Orbit's own key, which the .deb installs.
 
 - Committers and reviewers: [MohamedHussein811](https://github.com/MohamedHussein811)

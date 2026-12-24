@@ -1,0 +1,130 @@
+diff --git a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+--- a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
++++ b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+@@ -100,6 +100,7 @@
+ #endif  // BUILDFLAG(DFMIFY_DEV_UI)
+ 
+ #else  // BUILDFLAG(IS_ANDROID)
++#include "chrome/browser/ui/tabs/orbit_linked_split.h"
+ #include "chrome/browser/background/background_contents_navigation_throttle.h"
+ #include "chrome/browser/devtools/devtools_navigation_throttle.h"
+ #include "chrome/browser/page_info/web_view_side_panel_throttle.h"
+@@ -309,6 +310,9 @@
+     // NavigationThrottleRegistry::AddThrottle().
+     page_load_metrics::MetricsNavigationThrottle::CreateAndAdd(registry);
+ 
++#if !BUILDFLAG(IS_ANDROID)
++    orbit::MaybeAddLinkedSplitThrottle(registry);
++#endif
+     orbit::MaybeAddDirectLinksThrottle(registry);
+ 
+     // Appends the X-Geo header to the navigation request if needed.
+diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
+--- a/chrome/browser/ui/tabs/BUILD.gn
++++ b/chrome/browser/ui/tabs/BUILD.gn
+@@ -441,6 +441,7 @@
+       "horizontal_tab_strip_metrics.h",
+       "hover_tab_selector.h",
+       "new_tab_grouping_user_data.h",
++      "orbit_linked_split.h",
+       "orbit_window_tabs.h",
+       "pinned_tab_codec.h",
+       "pinned_tab_service.h",
+@@ -516,6 +517,7 @@
+     sources = [
+       "horizontal_tab_strip_metrics.cc",
+       "hover_tab_selector.cc",
++      "orbit_linked_split.cc",
+       "orbit_window_tabs.cc",
+       "other_device_tabs_sub_menu_model.cc",
+       "pinned_tab_codec.cc",
+diff --git a/chrome/browser/ui/tabs/split_tab_menu_model.cc b/chrome/browser/ui/tabs/split_tab_menu_model.cc
+--- a/chrome/browser/ui/tabs/split_tab_menu_model.cc
++++ b/chrome/browser/ui/tabs/split_tab_menu_model.cc
+@@ -19,6 +19,7 @@
+ #include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
++#include "chrome/browser/ui/tabs/orbit_linked_split.h"
+ #include "chrome/browser/ui/tabs/split_tab_metrics.h"
+ #include "chrome/browser/ui/tabs/split_tab_util.h"
+ #include "chrome/browser/ui/tabs/tab_enums.h"
+@@ -60,6 +61,10 @@
+          static_cast<int>(command_id);
+ }
+ 
++// Orbit's linked split view, past Chromium's own commands.
++constexpr int kLinkViewsCommandId =
++    ExistingBaseSubMenuModel::kMinSplitTabMenuModelCommandId + 50;
++
+ SplitTabMenuModel::CommandId GetCommandIdEnum(int command_id) {
+   return static_cast<SplitTabMenuModel::CommandId>(
+       command_id - ExistingBaseSubMenuModel::kMinSplitTabMenuModelCommandId);
+@@ -170,6 +175,9 @@
+       GetIndexOfCommandId(GetCommandIdInt(CommandId::kExitSplit)).value(),
+       kExitSplitMenuItem);
+ 
++  AddSeparator(ui::MenuSeparatorType::NORMAL_SEPARATOR);
++  AddCheckItem(kLinkViewsCommandId, std::u16string());
++
+   // Only render feedback in the toolbar button menu.
+   if (menu_source == MenuSource::kToolbarButton &&
+       chrome::CanShowFeedback(tab_strip_model->profile())) {
+@@ -196,13 +204,25 @@
+ 
+ SplitTabMenuModel::~SplitTabMenuModel() = default;
+ 
++bool SplitTabMenuModel::IsCommandIdChecked(int command_id) const {
++  return command_id == kLinkViewsCommandId &&
++         orbit::IsSplitLinked(GetSplitTabId());
++}
++
+ bool SplitTabMenuModel::IsItemForCommandIdDynamic(int command_id) const {
++  if (command_id == kLinkViewsCommandId) {
++    return true;
++  }
+   const CommandId id = GetCommandIdEnum(command_id);
+   return id == CommandId::kReversePosition || id == CommandId::kCloseStartTab ||
+          id == CommandId::kCloseEndTab || id == CommandId::kToggleOrientation;
+ }
+ 
+ std::u16string SplitTabMenuModel::GetLabelForCommandId(int command_id) const {
++  if (command_id == kLinkViewsCommandId) {
++    return orbit::LinkSplitLabel(GetSplitLayout() ==
++                                 split_tabs::SplitTabLayout::kSideBySide);
++  }
+   const CommandId id = GetCommandIdEnum(command_id);
+ 
+   if (id == CommandId::kReversePosition) {
+@@ -229,6 +249,9 @@
+ }
+ 
+ ui::ImageModel SplitTabMenuModel::GetIconForCommandId(int command_id) const {
++  if (command_id == kLinkViewsCommandId) {
++    return ui::ImageModel();
++  }
+   const split_tabs::SplitTabActiveLocation active_split_tab_location =
+       split_tabs::GetLastActiveTabLocation(tab_strip_model_, GetSplitTabId());
+ 
+@@ -264,6 +287,10 @@
+ 
+ void SplitTabMenuModel::ExecuteCommand(int command_id, int event_flags) {
+   const split_tabs::SplitTabId split_id = GetSplitTabId();
++  if (command_id == kLinkViewsCommandId) {
++    orbit::SetSplitLinked(split_id, !orbit::IsSplitLinked(split_id));
++    return;
++  }
+   split_tabs::SplitTabData* const split_tab_data =
+       tab_strip_model_->GetSplitData(split_id);
+   std::vector<tabs::TabInterface*> tabs_in_split = split_tab_data->ListTabs();
+diff --git a/chrome/browser/ui/tabs/split_tab_menu_model.h b/chrome/browser/ui/tabs/split_tab_menu_model.h
+--- a/chrome/browser/ui/tabs/split_tab_menu_model.h
++++ b/chrome/browser/ui/tabs/split_tab_menu_model.h
+@@ -78,6 +78,7 @@
+   ~SplitTabMenuModel() override;
+ 
+   // ui::SimpleMenuModel::Delegate override
++  bool IsCommandIdChecked(int command_id) const override;
+   bool IsItemForCommandIdDynamic(int command_id) const override;
+   std::u16string GetLabelForCommandId(int command_id) const override;
+   ui::ImageModel GetIconForCommandId(int command_id) const override;

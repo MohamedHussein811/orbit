@@ -1,8 +1,9 @@
 // Writes the files a release needs next to the downloaded packages:
 //   orbit-extension-updates.xml  update feed for the built-in extension (Shields rules)
 //   latest.json                  what the new tab page's release note compares against
-//   orbit-update.json(.sig)      the updaters' feed: the Windows setup, signed with ORBIT_UPDATE_KEY
-//                                (Ed25519), and the Android APKs with their version codes
+//   orbit-update.json(.sig)      the updaters' feed, signed with ORBIT_UPDATE_KEY (Ed25519): the Windows
+//                                setup, the signed Mac disk image with the oldest macOS it runs on
+//                                (from orbit-mac.json), and the Android APKs with their version codes
 //   SHA256SUMS.txt               checksums of every file
 // and NOTES.md (release notes) in the current folder. WINDOWS_SIGNED names how the Windows setup
 // was signed ("signpath" or "certificate"), if it was. ANDROID_VERSION_CODES lists the version code of
@@ -70,10 +71,19 @@ if (!crypto.createPublicKey(key).export({ type: "spki", format: "der" }).subarra
   throw new Error("ORBIT_UPDATE_KEY does not match chromium/update-key.pub, which Orbit checks the feed against");
 }
 const setup = fs.readFileSync(path.join(dist, windows));
+let macEntry = null;
+if (!mac.endsWith("-unsigned.dmg")) {
+  const { minimumSystemVersion } = JSON.parse(fs.readFileSync(path.join(dist, "orbit-mac.json"), "utf8"));
+  if (!/^\d+(\.\d+){0,2}$/.test(minimumSystemVersion ?? "")) throw new Error(`bad minimumSystemVersion ${minimumSystemVersion}`);
+  const image = fs.readFileSync(path.join(dist, mac));
+  macEntry = { url: download(mac), sha256: crypto.createHash("sha256").update(image).digest("hex"), size: image.length, minimumSystemVersion };
+}
+fs.rmSync(path.join(dist, "orbit-mac.json"), { force: true });
 const feed = `${JSON.stringify(
   {
     version: browserVersion,
     windows: { url: download(windows), sha256: crypto.createHash("sha256").update(setup).digest("hex"), size: setup.length },
+    ...(macEntry ? { mac: macEntry } : {}),
     ...(androidApks.length ? { android } : {}),
   },
   null,
@@ -107,7 +117,7 @@ fs.writeFileSync(path.join(dist, "SHA256SUMS.txt"), `${sums.join("\n")}\n`);
 const unsignedMac = mac.includes("-unsigned");
 const windowsNote = process.env.WINDOWS_SIGNED
   ? "It installs for your user account, no administrator rights needed, and keeps Orbit up to date by itself."
-  : 'It installs for your user account, no administrator rights needed, and keeps Orbit up to date by itself. The installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC": choose More info, then Run anyway.';
+  : 'It installs for your user account, no administrator rights needed, and keeps Orbit up to date by itself. The setup is not code-signed, so Windows does not know its publisher and shows a warning the first time:\n  1. If the browser holds the download back, choose Keep.\n  2. When "Windows protected your PC" appears, choose More info.\n  3. Choose Run anyway.';
 fs.writeFileSync(
   "NOTES.md",
   `Orbit ${tag}, built on Chromium ${browserVersion}.

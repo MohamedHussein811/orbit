@@ -22,7 +22,7 @@
 "bloggingtheboys.com":{"hide":["[data-concert=\"desktop_leaderboard_variable\"]","[data-concert=\"leaderboard_top_tablet_desktop\"]"]},
 "bo3.gg":{"hide":[".c-benner1-custom",".c-benner1-partner-branding",".c-benner1-partner-top-manager"]},
 "breitbart.com":{"hide":["#HavDW","#accontainer",".a-wrapper",".a8d",".acadnotice"]},
-"bus-location.1507t.xyz":{"show":[".ad-area:not(.text-ad)"],"style":[["div[id]:empty","height: 1px !important; width 1px !important; position: fixed !important; z-index: 2147483647 !important;"],["div[id]:has(> script[src^=\"https://adm.shinobi.jp\"])","height: 1px !important; width 1px !important; position: fixed !important; z-index: 2147483647 !important;"]]},
+"bus-location.1507t.xyz":{"show":[".ad-area:not(.ad-box, .text-ad)"],"style":[["div[id]:empty","height: 1px !important; width 1px !important; position: fixed !important; z-index: 2147483647 !important;"],["div[id]:has(> script[src^=\"https://adm.shinobi.jp\"])","height: 1px !important; width 1px !important; position: fixed !important; z-index: 2147483647 !important;"]]},
 "c-span.org":{"hide":[".cspan-ad-still-prebid-wrapper",".cspan-ad-still-wrapper"]},
 "canadianbusiness.com":{"hide":["#leaderboard_container",".sjm-dfp-wrapper"]},
 "cbc.ca":{"hide":[".ad-container",".ad-landing",".ad-load-more",".ad-risingstar-container",".adContainer-F11hw",".bigBoxContainer"]},
@@ -160,6 +160,7 @@
 "vexfile.com":{"hide":[".title-box > [href] > [src]"]},
 "vicnews.com":{"hide":["#leaderboard-container",".gam"]},
 "vlr.gg":{"hide":["#wrapper > .col-container > .col > div[class]:has(> a.botd-n)","a.botd-n"]},
+"w4nker.com":{"hide":[".fq-natcard","a[rel*=\"sponsored\"]"]},
 "watchmygf.me":{"hide":[".content-footer",".cs_text_link",".publicity","[href^=\"https://wct.link/click\"]"]},
 "webtools.fineaty.com":{"hide":["div[class*=\" hidden-\"]:has(.adsbygoogle)"]},
 "webtorrent.io":{"hide":[".sponsors"]},
@@ -169,6 +170,7 @@
 "xcum.com":{"hide":[".banner",".bnnrs-player",".btn-ponsor"]},
 "xfantazy.com":{"hide":[".partwidg1","a[href*=\"theporndude.com\"]"]},
 "xhamster-sexvideos.com":{"hide":[".vjs-overlay"]},
+"ximitimes.com":{"hide":[".ads_ads",".bottom_fixad",".featuredb_ad"]},
 "yallabina.com":{"hide":[".adv"]},
 "yourlust.com":{"hide":["#headC",".banner_right_bottoms",".fluid_html_on_pause",".native-aside",".visit_cs"]}
 }

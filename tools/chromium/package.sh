@@ -80,6 +80,8 @@ EOF
     spctl --assess -vv "$mount/$product.app"
     hdiutil detach "$mount" > /dev/null
     cp "$dmg" "$dist/$product-$version-mac-arm64.dmg"
+    printf '{ "minimumSystemVersion": "%s" }\n' \
+      "$(plutil -extract LSMinimumSystemVersion raw "$product.app/Contents/Info.plist")" > "$dist/orbit-mac.json"
     security delete-keychain "$keychain"
     rm -rf "$work"
   else

@@ -1,3 +1,53 @@
+diff --git a/components/error_page/common/localized_error.cc b/components/error_page/common/localized_error.cc
+--- a/components/error_page/common/localized_error.cc
++++ b/components/error_page/common/localized_error.cc
+@@ -1073,7 +1073,12 @@
+   if (failed_url.SchemeIsHTTPOrHTTPS()) {
+     result.strings.Set("title", host_name);
+   } else {
+-    result.strings.Set("title", failed_url_string);
++    std::u16string title = failed_url_string;
++    const size_t scheme_at = title.find(u"chrome://");
++    if (failed_url.SchemeIs("chrome") && scheme_at <= 1) {
++      title.replace(scheme_at, 6, u"orbit");
++    }
++    result.strings.Set("title", title);
+   }
+ 
+   result.strings.Set("iconClass",
+diff --git a/components/neterror/resources/dino_game/game_over_panel.ts b/components/neterror/resources/dino_game/game_over_panel.ts
+--- a/components/neterror/resources/dino_game/game_over_panel.ts
++++ b/components/neterror/resources/dino_game/game_over_panel.ts
+@@ -74,7 +74,7 @@
+   private altGameModeActive: boolean;
+   private frameTimeStamp: number = 0;
+   private animTimer: number = 0;
+-  private currentFrame: number = 0;
++  private currentFrame: number = animConfig.frames.length - 1;
+   private gameOverRafId: number|null = null;
+   private flashTimer: number = 0;
+   private flashCounter: number = 0;
+@@ -327,7 +327,7 @@
+     }
+     this.animTimer = 0;
+     this.frameTimeStamp = 0;
+-    this.currentFrame = 0;
++    this.currentFrame = animConfig.frames.length - 1;
+     this.flashTimer = 0;
+     this.flashCounter = 0;
+     this.originalText = true;
+diff --git a/components/neterror/resources/dino_game/offline.ts b/components/neterror/resources/dino_game/offline.ts
+--- a/components/neterror/resources/dino_game/offline.ts
++++ b/components/neterror/resources/dino_game/offline.ts
+@@ -136,7 +136,7 @@
+ 
+ let runnerInstance: Runner|null = null;
+ 
+-const ARCADE_MODE_URL: string = 'chrome://dino/';
++const ARCADE_MODE_URL: string = 'orbit://dino/';
+ 
+ const RESOURCE_POSTFIX: string = 'offline-resources-';
+ 
 diff --git a/components/neterror/resources/neterror.css b/components/neterror/resources/neterror.css
 --- a/components/neterror/resources/neterror.css
 +++ b/components/neterror/resources/neterror.css
@@ -6,14 +56,14 @@ diff --git a/components/neterror/resources/neterror.css b/components/neterror/re
    }
  }
 +
-+/* Orbit's picture for pages that could not load. */
++/* Orbit's mark for pages that could not load. */
 +.icon-generic {
-+  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72' fill='none' stroke-linecap='round'%3E%3Cpath d='M41.69 14.75A22 22 0 1 0 57.25 30.31' stroke='%238b91a8' stroke-width='4'/%3E%3Ccircle cx='59.3' cy='12.7' r='4.5' stroke='%234c52ba' stroke-width='3'/%3E%3C/svg%3E");
++  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='99 99 314 314' fill='none'%3E%3Cpath d='M385.43 221.32A134 134 0 1 1 290.68 126.57' stroke='%238b91a8' stroke-width='46' stroke-linecap='round'/%3E%3Ccircle cx='350.75' cy='161.25' r='30' fill='%238b91a8'/%3E%3C/svg%3E");
 +}
 +
 +@media (prefers-color-scheme: dark) {
 +  .icon-generic {
-+    content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72' fill='none' stroke-linecap='round'%3E%3Cpath d='M41.69 14.75A22 22 0 1 0 57.25 30.31' stroke='%23767a88' stroke-width='4'/%3E%3Ccircle cx='59.3' cy='12.7' r='4.5' stroke='%239eacff' stroke-width='3'/%3E%3C/svg%3E");
++    content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='99 99 314 314' fill='none'%3E%3Cpath d='M385.43 221.32A134 134 0 1 1 290.68 126.57' stroke='%23767a88' stroke-width='46' stroke-linecap='round'/%3E%3Ccircle cx='350.75' cy='161.25' r='30' fill='%23767a88'/%3E%3C/svg%3E");
 +    filter: none;
 +  }
 +}

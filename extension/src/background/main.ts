@@ -4,11 +4,22 @@
 // are kept.
 
 import { addCount, emptyCounts, emptyStats, pruneStats, sanitizeStats, type Category, type Counts } from "../shared/stats.ts";
-import { sanitizePrivacy } from "../shared/privacy.ts";
-import { addBlockedHost, allowRule, blockedList, categoryOfMatch, emptyBlockedHosts, cosmeticCss, cosmeticShard, hostSuffixes, normalizeHosts, siteOf, type BlockedHosts, type Message, type SiteCosmetic, type TabState } from "../shared/shields.ts";
-import { applyContentScripts, applyThreats, applyWebRtc, readHidingExceptions, readPrivacy, runStartupCleanup } from "./privacy.ts";
+import { AmpExits, publisherPage } from "../shared/amp.ts";
+import { archiveAddress } from "../shared/archive.ts";
+import { MAX_SIZE, MIN_SIZE, sanitizeReader, type ReaderSettings } from "../shared/reader.ts";
+import { forgottenSite } from "../shared/forget.ts";
+import { sanitizePrivacy, type OptionalList } from "../shared/privacy.ts";
+import { addBlockedHost, allowRule, blockedList, categoryOfMatch, emptyBlockedHosts, cosmeticCss, cosmeticShard, hostSuffixes, isListedBlock, normalizeHosts, siteOf, type BlockedHosts, type Message, type SiteCosmetic, type TabState } from "../shared/shields.ts";
+import { addList, changeList, customHides, LISTS_ALARM, readCompiled, reapplyCustom, setCustomText, updateLists } from "./custom-filters.ts";
+import { forgetAtStartup, forgetNow, forgetSites, setForget, watchOpenTabs } from "./forget.ts";
+import { applyBrowserSettings, applyContentScripts, applyRulesets, applyWebRtc, readHidingExceptions, readPrivacy, runStartupCleanup } from "./privacy.ts";
+import { applySiteRules, privateSiteOptions, siteLevels, siteOptions } from "./site-options.ts";
 import { checkForUpdate, scheduleUpdateCheck, UPDATE_ALARM } from "./updates.ts";
+import { openWorkspace } from "./workspaces.ts";
+import { isDefault, optionsFor, sanitizeOptions, siteWithin, withOptions, type SiteOptions } from "../shared/site-options.ts";
 import { seedDefaultShortcuts } from "../shared/default-shortcuts.ts";
+import { t } from "../shared/i18n.ts";
+import { hidesFor, isSelector, sanitizeHides, withHide, withoutHides, type SiteHides } from "../shared/hides.ts";
 import { browserStartup } from "../shared/search.ts";
 import { planStartup, type OpenTab } from "../shared/startup.ts";
 
@@ -39,6 +50,7 @@ const NAVIGATING = "navigating";
 chrome.webNavigation.onBeforeNavigate.addListener(({ tabId, frameId }) => {
   if (frameId !== 0 || tabId < 0) return;
   tabDocuments.set(tabId, NAVIGATING);
+  listedPages.delete(tabId);
   void clearTab(tabId).then(() => showBadge(tabId, emptyCounts()));
 });
 
@@ -46,6 +58,7 @@ chrome.webNavigation.onCommitted.addListener(({ tabId, frameId, documentId, url 
   if (frameId !== 0 || tabId < 0) return;
   if (documentId) tabDocuments.set(tabId, documentId);
   void syncAction(tabId, url);
+  void showState(tabId);
   void hideOnSite(tabId, url);
 });
 
@@ -57,7 +70,24 @@ function countsForTab(request: chrome.declarativeNetRequest.RequestDetails): boo
   return !current || current === request.documentId;
 }
 
+// Addresses of pages the lists stopped, for the warning page in the same tab to ask for.
+const listedPages = new Map<number, { url: string; asked?: (url: string) => void }>();
+const LISTED_WAIT_MS = 1500;
+
+function listedAddress(tabId: number): Promise<string | null> {
+  const known = listedPages.get(tabId)?.url;
+  if (known) return Promise.resolve(known);
+  return new Promise((resolve) => {
+    listedPages.set(tabId, { url: "", asked: resolve });
+    setTimeout(() => resolve(null), LISTED_WAIT_MS);
+  });
+}
+
 chrome.declarativeNetRequest.onRuleMatchedDebug.addListener(({ request, rule }) => {
+  if (request.type === "main_frame" && request.tabId >= 0 && isListedBlock(rule.rulesetId, rule.ruleId)) {
+    listedPages.get(request.tabId)?.asked?.(request.url);
+    listedPages.set(request.tabId, { url: request.url });
+  }
   const category = categoryOfMatch(rule.rulesetId, rule.ruleId);
   if (!category) return;
   pending[category]++;
@@ -100,7 +130,7 @@ function flush(): Promise<void> {
       }
     }
     await chrome.storage.session.set({ tabCounts, tabHosts });
-    await Promise.all([...byTab.keys()].map((tabId) => showBadge(tabId, tabCounts[tabId]!)));
+    await Promise.all([...byTab.keys()].flatMap((tabId) => [showBadge(tabId, tabCounts[tabId]!), showState(tabId, tabCounts[tabId])]));
   });
 }
 
@@ -113,10 +143,29 @@ async function readStored(): Promise<{ stats: ReturnType<typeof sanitizeStats>; 
   };
 }
 
-function showBadge(tabId: number, counts: Counts): Promise<void> {
+async function showBadge(tabId: number, counts: Counts): Promise<void> {
   const total = counts.ads + counts.trackers + counts.threats;
-  const text = total === 0 ? "" : total > 999 ? "999+" : String(total);
-  return chrome.action.setBadgeText({ tabId, text }).catch(() => {});
+  const shown = total > 0 && (await readPrivacy()).showCount;
+  const text = !shown ? "" : total > 999 ? "999+" : String(total);
+  await chrome.action.setBadgeText({ tabId, text }).catch(() => {});
+}
+
+/** The title of a tab's Shields button: the name, then what Shields does there. The browser shows both
+ * in the site information bubble. */
+async function showState(tabId: number, counts?: Counts): Promise<void> {
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  const host = siteOf(tab?.url);
+  if (!tab || !host) return;
+  const off = siteWithin(host, [...(await hostsOff()), ...(tab.incognito ? await privateHostsOff() : [])]) !== null;
+  const { ads, trackers, threats } = counts ?? (await readStored()).tabCounts[tabId] ?? emptyCounts();
+  const state = off ? t("shieldsStateOff") : t("shieldsStateOn", (ads + trackers + threats).toLocaleString(chrome.i18n.getUILanguage()));
+  await chrome.action.setTitle({ tabId, title: `${t("shieldsName")}\n${state}` }).catch(() => {});
+}
+
+/** Shows or clears the count on every open tab after the setting changes. */
+async function refreshBadges(): Promise<void> {
+  const { tabCounts } = await readStored();
+  await Promise.all(Object.entries(tabCounts).map(([tabId, counts]) => showBadge(Number(tabId), counts)));
 }
 
 function clearTab(tabId: number): Promise<void> {
@@ -146,31 +195,95 @@ chrome.tabs.onUpdated.addListener((tabId, change) => {
 });
 
 // Hiding leftover ad space on sites that have their own hiding rules
-const shardCache = new Map<number, Record<string, SiteCosmetic>>();
+type Shard = Record<string, SiteCosmetic>;
+const shardCache = new Map<string, unknown>();
 
-async function readShard(index: number): Promise<Record<string, SiteCosmetic>> {
-  let shard = shardCache.get(index);
-  if (!shard) {
-    const response = await fetch(chrome.runtime.getURL(`rules/cosmetic/${index}.json`));
-    shard = (await response.json()) as Record<string, SiteCosmetic>;
-    shardCache.set(index, shard);
+async function readShard<T>(folder: string, index: number): Promise<T> {
+  const file = `${folder}/${index}.json`;
+  if (!shardCache.has(file)) {
+    const response = await fetch(chrome.runtime.getURL(file));
+    shardCache.set(file, await response.json());
   }
-  return shard;
+  return shardCache.get(file) as T;
 }
 
 async function hideOnSite(tabId: number, url: string): Promise<void> {
   const host = siteOf(url);
-  if (!host) return;
-  const off = [...(await hostsOff()), ...(await privateHostsOff())];
+  if (!host || siteWithin(host, await allHostsOff())) return;
+  const genericOff = siteWithin(host, (await readHidingExceptions()).generic) !== null;
+  const entries = [...(await listHides(host)), ...(await customHides(host, genericOff)), { hide: await pickedHides(tabId, host) }];
+  const css = cosmeticCss(entries);
+  if (css) await chrome.scripting.insertCSS({ target: { tabId }, css, origin: "USER" }).catch(() => {});
+}
+
+/** Selectors picked by the person that apply to this tab. */
+async function pickedHides(tabId: number, host: string): Promise<string[]> {
+  const [tab, { siteHides }, { privateSiteHides }, { privateHides }] = await Promise.all([chrome.tabs.get(tabId).catch(() => null), chrome.storage.local.get("siteHides"), chrome.storage.session.get("privateSiteHides"), readPrivacy()]);
+  const regular = hidesFor(host, sanitizeHides(siteHides));
+  if (!tab?.incognito) return regular;
+  return [...hidesFor(host, sanitizeHides(privateSiteHides)), ...(privateHides ? regular : [])];
+}
+
+/** Changes the picked elements of normal windows, or of private ones until the last closes. */
+async function changeHides(incognito: boolean, change: (map: SiteHides) => SiteHides): Promise<void> {
+  const [area, key] = incognito ? ([chrome.storage.session, "privateSiteHides"] as const) : ([chrome.storage.local, "siteHides"] as const);
+  await serialized(async () => {
+    const stored = await area.get(key);
+    await area.set({ [key]: change(sanitizeHides(stored[key])) });
+  });
+}
+
+/** Styles for something Orbit shows over a page in its own shadow root: Orbit's colors, then |files|. */
+async function overlayStyles(...files: string[]): Promise<string> {
+  const [tokens, ...own] = await Promise.all(["shared/tokens.css", ...files].map((file) => fetch(chrome.runtime.getURL(file)).then((response) => response.text())));
+  return tokens!.replace(/:root(\[[^\]]*\])?/g, (_, theme?: string) => (theme ? `:host(${theme})` : ":host")) + own.join("");
+}
+
+async function startPicker(tabId: number): Promise<void> {
+  const css = await overlayStyles("sites/panel.css", "sites/picker.css");
+  const target = { tabId };
+  await chrome.scripting.executeScript({ target, func: (styles: string) => void ((globalThis as unknown as { orbitPickerCss: string }).orbitPickerCss = styles), args: [css] });
+  await chrome.scripting.executeScript({ target, files: ["sites/picker.js"] });
+}
+
+/** Offers a saved copy of a missing page, on that page. */
+async function offerArchive(tabId: number, address: string): Promise<void> {
+  const target = { tabId };
+  await chrome.scripting.executeScript({ target, func: (css: string, address: string) => void ((globalThis as unknown as { orbitArchive: object }).orbitArchive = { css, address }), args: [await overlayStyles("sites/panel.css"), address] });
+  await chrome.scripting.executeScript({ target, files: ["sites/archive.js"] });
+}
+
+async function readReader(): Promise<ReaderSettings> {
+  return sanitizeReader((await chrome.storage.local.get("reader")).reader);
+}
+
+/** Shows the article of a page in reader view. Returns whether the page has one. */
+async function openReader(tab: chrome.tabs.Tab): Promise<boolean> {
+  const target = { tabId: tab.id! };
+  const given = { css: await overlayStyles("sites/reader.css"), settings: await readReader(), host: siteOf(tab.url) ?? "", remember: !tab.incognito, sizes: [MIN_SIZE, MAX_SIZE] };
+  await chrome.scripting.executeScript({ target, func: (reader: object) => void ((globalThis as unknown as { orbitReader: object }).orbitReader = reader), args: [given] });
+  const [frame] = await chrome.scripting.executeScript({ target, files: ["vendor/readability/Readability.js", "sites/reader.js"] });
+  return (frame?.result as unknown) === true;
+}
+
+/** Hiding rules of the lists for one site. */
+async function listHides(host: string): Promise<SiteCosmetic[]> {
   const { specific } = await readHidingExceptions();
-  if (hostSuffixes(host).some((suffix) => off.includes(suffix) || specific.includes(suffix))) return;
+  if (siteWithin(host, specific)) return [];
+  const { optional } = await readPrivacy();
   const entries: SiteCosmetic[] = [];
   for (const suffix of hostSuffixes(host)) {
-    const entry = (await readShard(cosmeticShard(suffix)))[suffix];
+    const shard = cosmeticShard(suffix);
+    const entry = (await readShard<Shard>("rules/cosmetic", shard))[suffix];
     if (entry) entries.push(entry);
+    if (optional.length === 0) continue;
+    const choices = await readShard<Partial<Record<OptionalList, Shard>>>("rules/optional/cosmetic", shard);
+    for (const list of optional) {
+      const extra = choices[list]?.[suffix];
+      if (extra) entries.push(extra);
+    }
   }
-  if (entries.length === 0) return;
-  await chrome.scripting.insertCSS({ target: { tabId }, css: cosmeticCss(entries), origin: "USER" }).catch(() => {});
+  return entries;
 }
 
 // Pop-ups: the rule engine cannot see them, so a tab a page opens is closed when it goes to a host
@@ -208,10 +321,12 @@ async function checkPopup(tabId: number, url: string): Promise<void> {
   if (!sourceHost || sourceHost === host) return;
   const off = [...(await hostsOff()), ...(await privateHostsOff())];
   if (hostSuffixes(sourceHost).some((suffix) => off.includes(suffix))) return;
-  const { hosts, scoped, patterns } = await popups();
-  const listed =
-    hostSuffixes(host).some((suffix) => hosts.has(suffix) || (scoped[suffix] ?? []).some((site) => hostSuffixes(sourceHost).includes(site))) ||
-    patterns.some((pattern) => pattern.test(url));
+  const { popups: custom } = await readCompiled();
+  const listed = [await popups(), { hosts: new Set(custom.hosts), scoped: custom.scoped, patterns: compilePatterns(custom.patterns) }].some(
+    ({ hosts, scoped, patterns }) =>
+      hostSuffixes(host).some((suffix) => hosts.has(suffix) || (scoped[suffix] ?? []).some((site) => hostSuffixes(sourceHost).includes(site))) ||
+      patterns.some((pattern) => pattern.test(url)),
+  );
   if (!listed) return;
   await closePopup(tabId, opener.source, url);
 }
@@ -272,6 +387,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
+  listedPages.delete(tabId);
   void clearTab(tabId);
 });
 
@@ -318,13 +434,30 @@ async function setShields(host: string, enabled: boolean, incognito: boolean): P
     await chrome.storage.local.set({ sitesOff });
     await applyPersistentRules(sitesOff);
   }
-  await applyContentScripts(await readPrivacy(), await allHostsOff());
+  await applySites();
+}
+
+/** Brings everything that depends on per-site choices up to date. */
+async function applySites(): Promise<void> {
+  await applyContentScripts(await readPrivacy(), await allHostsOff(), await siteLevels());
+  await applySiteRules(await hostsOff(), await privateHostsOff());
+}
+
+async function setSiteOptions(host: string, options: SiteOptions, incognito: boolean): Promise<void> {
+  // A private window's default choice is kept only where it differs from the one of normal windows.
+  if (incognito) await chrome.storage.session.set({ privateSiteOptions: withOptions(await privateSiteOptions(), host, options, !isDefault(optionsFor(host, await siteOptions()))) });
+  else await chrome.storage.local.set({ siteOptions: withOptions(await siteOptions(), host, options) });
+  await applySites();
 }
 
 /** The switch in the Shields panel: applies the choice, then reloads the page from here, so closing
  * the panel early cannot leave the page in its old state. */
 async function switchShields(tabId: number | undefined, host: string, enabled: boolean, incognito: boolean): Promise<void> {
   await setShields(host, enabled, incognito);
+  await restartPage(tabId);
+}
+
+async function restartPage(tabId: number | undefined): Promise<void> {
   if (tabId === undefined) return;
   await clearTab(tabId);
   await showBadge(tabId, emptyCounts());
@@ -335,11 +468,11 @@ chrome.windows.onRemoved.addListener(() => {
   void (async () => {
     const windows = await chrome.windows.getAll();
     if (windows.some((window) => window.incognito)) return;
-    const { privateSitesOff } = await chrome.storage.session.get("privateSitesOff");
-    if (!normalizeHosts(privateSitesOff).length) return;
-    await chrome.storage.session.remove("privateSitesOff");
+    const [off, options] = [await privateHostsOff(), await privateSiteOptions()];
+    await chrome.storage.session.remove(["privateSitesOff", "privateSiteOptions", "privateSiteRules", "privateSiteHides"]);
+    if (!off.length && !Object.keys(options).length) return;
     await applySessionRule(SESSION_PRIVATE_RULE, []);
-    await applyContentScripts(await readPrivacy(), await hostsOff());
+    await applySites();
   })();
 });
 
@@ -350,21 +483,31 @@ async function continueToSite(host: string): Promise<void> {
   await applySessionRule(SESSION_CONTINUE_RULE, hosts);
 }
 
+const ampExits = new AmpExits();
+chrome.tabs.onRemoved.addListener((tabId) => ampExits.forget(tabId));
+
 chrome.runtime.onMessage.addListener((message: Message, sender, respond) => {
   if (sender.id !== chrome.runtime.id) return false;
   if (message.type === "open-intent") {
     if (sender.tab?.id !== undefined) openIntent.set(sender.tab.id, Date.now());
     return false;
   }
-  handle(message).then(respond, (error: Error) => respond({ error: error.message }));
+  if (message.type === "leave-amp") {
+    const target = publisherPage(message.url, message.canonical);
+    const tabId = sender.tab?.id;
+    respond(target && tabId !== undefined && ampExits.allow(tabId, target, Date.now()) ? target : null);
+    return false;
+  }
+  handle(message, sender).then(respond, (error: Error) => respond({ error: error.message }));
   return true;
 });
 
-async function handle(message: Message): Promise<unknown> {
+async function handle(message: Message, sender: chrome.runtime.MessageSender): Promise<unknown> {
   switch (message.type) {
     case "tab-state": {
       await flush();
-      const [{ tabCounts, tabHosts }, regular, privateHosts, tab] = await Promise.all([readStored(), hostsOff(), privateHostsOff(), chrome.tabs.get(message.tabId).catch(() => null)]);
+      const [{ tabCounts, tabHosts }, regular, privateHosts, tab, forgotten, options, privateOptions, privacy] = await Promise.all([readStored(), hostsOff(), privateHostsOff(), chrome.tabs.get(message.tabId).catch(() => null), forgetSites(), siteOptions(), privateSiteOptions(), readPrivacy()]);
+      const host = siteOf(tab?.url) ?? "";
       // Browser pages have no blocking, so nothing is listed for them.
       const web = Boolean(siteOf(tab?.url));
       const hosts = (web && tabHosts[message.tabId]) || emptyBlockedHosts();
@@ -372,12 +515,42 @@ async function handle(message: Message): Promise<unknown> {
         counts: (web && tabCounts[message.tabId]) || emptyCounts(),
         blocked: { ads: blockedList(hosts.ads), trackers: blockedList(hosts.trackers), threats: blockedList(hosts.threats) },
         sitesOff: tab?.incognito ? [...regular, ...privateHosts] : regular,
+        forget: forgottenSite(host, forgotten) !== null,
+        options: optionsFor(host, tab?.incognito && siteWithin(host, Object.keys(privateOptions)) ? privateOptions : options),
+        hidden: host ? (await pickedHides(message.tabId, host)).length : 0,
+        fingerprinting: privacy.fingerprinting,
       };
       return state;
     }
     case "set-shields":
       await switchShields(message.tabId, message.host, message.enabled, message.incognito);
       return { ok: true };
+    case "set-site-options":
+      await setSiteOptions(message.host, sanitizeOptions(message.options), message.incognito);
+      await restartPage(message.tabId);
+      return { ok: true };
+    case "pick-element":
+      await startPicker(message.tabId);
+      return { ok: true };
+    case "hide-element": {
+      const [tab, host] = [sender.tab, siteOf(sender.tab?.url)];
+      if (tab?.id === undefined || !host || !isSelector(message.selector)) throw new Error("nothing to hide");
+      await changeHides(tab.incognito, (map) => withHide(map, host, message.selector));
+      await hideOnSite(tab.id, tab.url!);
+      return { ok: true };
+    }
+    case "show-elements":
+      await changeHides(message.incognito, (map) => withoutHides(map, message.host, message.selector));
+      await restartPage(message.tabId);
+      return { ok: true };
+    case "set-forget":
+      await setForget(message.host, message.enabled);
+      return { ok: true };
+    case "forget-now":
+      await forgetNow(message.host);
+      return { ok: true };
+    case "listed-address":
+      return sender.tab?.id === undefined ? null : listedAddress(sender.tab.id);
     case "continue-to-site":
       await continueToSite(message.host);
       return { ok: true };
@@ -386,10 +559,46 @@ async function handle(message: Message): Promise<unknown> {
       await chrome.storage.local.set({ privacy });
       if (!privacy.checkUpdates) await chrome.storage.local.remove("update");
       await applyWebRtc(privacy);
-      await applyThreats(privacy);
-      await applyContentScripts(privacy, await allHostsOff());
+      await applyBrowserSettings(privacy);
+      await applyRulesets(privacy);
+      await applySites();
+      await refreshBadges();
       return { ok: true };
     }
+    case "set-custom-text":
+      await setCustomText(message.text).then(applySites);
+      return { ok: true };
+    case "add-filter-list":
+      await addList(message.url).then(applySites);
+      return { ok: true };
+    case "change-filter-list":
+      await changeList(message.url, message.change).then(applySites);
+      return { ok: true };
+    case "update-filter-lists":
+      await updateLists(true).then(applySites);
+      return { ok: true };
+    case "open-reader":
+      return { found: await openReader(await chrome.tabs.get(message.tabId)) };
+    case "article-found":
+      if (sender.tab?.id !== undefined && (await readReader()).auto) await openReader(sender.tab);
+      return { ok: true };
+    case "set-reader": {
+      const [before, wanted] = [await readReader(), sanitizeReader(message.settings)];
+      // A site chosen in a private window is not written down.
+      const reader = sender.tab?.incognito ? { ...wanted, except: before.except } : wanted;
+      await chrome.storage.local.set({ reader });
+      if (reader.auto !== before.auto || reader.except.join() !== before.except.join()) await applySites();
+      return { ok: true };
+    }
+    case "page-missing": {
+      const address = archiveAddress(sender.tab?.url);
+      if (address && sender.tab?.id !== undefined && (await readPrivacy()).offerArchive) await offerArchive(sender.tab.id, address);
+      return { ok: true };
+    }
+    case "stop-archive-offers":
+      return handle({ type: "set-privacy", settings: { ...(await readPrivacy()), offerArchive: false } }, sender);
+    case "open-workspace":
+      return openWorkspace(message.id, message.closeOthers);
     case "reset-stats":
       await flush();
       await serialized(() => chrome.storage.local.set({ stats: emptyStats() }));
@@ -399,11 +608,20 @@ async function handle(message: Message): Promise<unknown> {
   }
 }
 
+/** Compiles the custom filters again when this copy of the extension is not the one that did. */
+async function refreshCustom(): Promise<void> {
+  const [build, { customBuild }] = await Promise.all([fetch(chrome.runtime.getURL("build-id.txt")).then((response) => response.text()), chrome.storage.local.get("customBuild")]);
+  if (build === customBuild) return;
+  await reapplyCustom();
+  await chrome.storage.local.set({ customBuild: build });
+}
+
 async function applyAll(): Promise<void> {
   const privacy = await readPrivacy();
   await applyWebRtc(privacy);
-  await applyThreats(privacy);
-  await applyContentScripts(privacy, await allHostsOff());
+  await applyBrowserSettings(privacy);
+  await applyRulesets(privacy);
+  await applySites();
 }
 
 /** What Orbit for Android shows for a new tab until this extension's page is registered
@@ -540,15 +758,18 @@ async function startOncePerSession(): Promise<void> {
   if (sessionStarted) return;
   await chrome.storage.session.set({ sessionStarted: true });
   await replacePlaceholderTabs();
+  await refreshCustom().catch(() => {});
   const tabs = await chrome.tabs.query({});
   await Promise.all(tabs.map((tab) => (tab.id === undefined ? undefined : syncAction(tab.id, tab.url ?? tab.pendingUrl))));
   await applyAll();
   await runStartupCleanup(await readPrivacy());
+  await watchOpenTabs();
 }
 
 // Only a browser start, never an update or reload of this extension, opens the startup pages.
 chrome.runtime.onStartup.addListener(() => {
   void traceStartup("onStartup");
+  void forgetAtStartup();
   void chrome.runtime.getPlatformInfo().then(({ os }) => {
     if (os === "android") void startupPagesOnce("onStartup");
   });
@@ -557,5 +778,6 @@ void startOncePerSession();
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === UPDATE_ALARM) void checkForUpdate();
+  if (alarm.name === LISTS_ALARM) void updateLists(false).then((changed) => (changed ? applySites() : undefined));
 });
 void scheduleUpdateCheck();
