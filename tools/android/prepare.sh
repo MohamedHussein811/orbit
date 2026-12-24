@@ -24,7 +24,11 @@ LDFLAGS="-fuse-ld=lld" \
 
 mkdir -p out/Release
 ../tools/android/args.sh out/Release/args.gn
-out/gn/gn gen out/Release
+out/gn/gn gen out/Release | tee out/gn-gen.log
+if grep -A1 "Build argument has no effect" out/gn-gen.log; then
+  echo "::error::Chromium no longer knows a setting in tools/android/args.gn or args.sh"
+  exit 1
+fi
 out/gn/gn args out/Release --list=enable_extensions_core --short || true
 # ninja names one missing source file and stops; an empty stand-in lets the list be complete.
 missing=0
