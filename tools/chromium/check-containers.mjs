@@ -126,7 +126,8 @@ async function click(page, id, button = "left") {
 
 try {
   await start({ window: false });
-  await settle(async () => (await cdp.targets()).some((target) => target.url.startsWith(`chrome-extension://${extensionId}/`)), true, 150);
+  // On a new profile the extension replaces the new tab pages open at that moment; the first becomes its welcome page.
+  await settle(async () => (await cdp.targets()).some((target) => target.url === `chrome-extension://${extensionId}/welcome/welcome.html`), true, 150);
   await settings.open();
   expect("none at first", await settings.ask("orbitGetContainers"), []);
   await settings.ask("orbitSaveContainer", "", "Work", "orange");
