@@ -1,5 +1,6 @@
-// App Store Connect: node tools/ios/store.mjs status | draft <version> <build>
-// A draft gets the build and the text of ios/store-text.json. It is not sent to review.
+// App Store Connect: node tools/ios/store.mjs status | draft <version> <build> | submit <version> <build>
+// A draft gets the build and the text of ios/store-text.json. Only submit sends it to review;
+// after approval it waits for a manual release.
 import crypto from "node:crypto";
 import fs from "node:fs";
 
@@ -36,13 +37,16 @@ async function draft(versionString, buildNumber) {
   if (build?.attributes.processingState !== "VALID") throw new Error(`no usable build ${buildNumber} of ${versionString}`);
   const versions = (await get(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`)).data;
   const version =
-    versions.find(({ attributes }) => attributes.versionString === versionString) ??
+    versions.find(({ attributes }) => attributes.versionString === versionString || attributes.appVersionState === "PREPARE_FOR_SUBMISSION") ??
     (await call("POST", "appStoreVersions", {
       type: "appStoreVersions",
       attributes: { platform: "IOS", versionString, releaseType: "MANUAL" },
       relationships: { app: { data: { type: "apps", id: app.id } } },
     })).data;
   if (version.attributes.appVersionState !== "PREPARE_FOR_SUBMISSION") throw new Error(`${versionString} is ${version.attributes.appVersionState}`);
+  if (version.attributes.versionString !== versionString) {
+    await call("PATCH", `appStoreVersions/${version.id}`, { type: "appStoreVersions", id: version.id, attributes: { versionString } });
+  }
   await call("PATCH", `appStoreVersions/${version.id}/relationships/build`, { type: "builds", id: build.id });
   const text = JSON.parse(fs.readFileSync("ios/store-text.json", "utf8"));
   for (const { id } of (await get(`appStoreVersions/${version.id}/appStoreVersionLocalizations`)).data) {
@@ -50,6 +54,26 @@ async function draft(versionString, buildNumber) {
   }
   console.log("draft", versionString, "has build", (await get(`appStoreVersions/${version.id}/build`)).data.attributes.version);
 }
+
+async function submit(versionString, buildNumber) {
+  const version = (await get(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`)).data.find(({ attributes }) => attributes.versionString === versionString);
+  const { appVersionState, releaseType } = version?.attributes ?? {};
+  if (appVersionState !== "PREPARE_FOR_SUBMISSION" || releaseType !== "MANUAL") throw new Error(`${versionString} is ${appVersionState}, ${releaseType}`);
+  const build = (await get(`appStoreVersions/${version.id}/build`)).data?.attributes.version;
+  if (build !== buildNumber) throw new Error(`${versionString} has build ${build}`);
+  const open = (await get(`reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW`)).data[0];
+  const submission = open ?? (await call("POST", "reviewSubmissions", { type: "reviewSubmissions", attributes: { platform: "IOS" }, relationships: { app: { data: { type: "apps", id: app.id } } } })).data;
+  const items = (await get(`reviewSubmissions/${submission.id}/items`)).data;
+  if (!items.length) {
+    await call("POST", "reviewSubmissionItems", {
+      type: "reviewSubmissionItems",
+      relationships: { reviewSubmission: { data: { type: "reviewSubmissions", id: submission.id } }, appStoreVersion: { data: { type: "appStoreVersions", id: version.id } } },
+    });
+  }
+  const sent = await call("PATCH", `reviewSubmissions/${submission.id}`, { type: "reviewSubmissions", id: submission.id, attributes: { submitted: true } });
+  console.log("review", versionString, "build", build, sent.data.attributes.state);
+}
+if (process.argv[2] === "submit") await submit(process.argv[3], process.argv[4]);
 if (process.argv[2] === "draft") await draft(process.argv[3], process.argv[4]);
 
 for (const version of (await get(`apps/${app.id}/appStoreVersions?limit=10`)).data) {
