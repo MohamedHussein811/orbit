@@ -3,7 +3,7 @@
 Orbit is a Chromium fork. Google's official Chromium source archive is unpacked on CI, Orbit's changes are applied on top, and the result is compiled for each system. Orbit keeps Chromium's sandbox, site isolation and security updates, and changes its source where the product needs it.
 
 ```text
-Chromium 157 source archive (pinned version, verified)
+Chromium 160 source archive (pinned version, verified)
         │
         ▼  tools/chromium/apply-fork.py
   chromium/overlay/   files copied over the tree (logos, palette, icons, extension target)
