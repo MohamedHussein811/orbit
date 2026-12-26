@@ -1,4 +1,4 @@
-// App Store Connect: node tools/ios/store.mjs status | draft <version> <build> | submit <version> <build>
+// App Store Connect: node tools/ios/store.mjs status | draft <version> <build> | submit <version> <build> | release <version> <build>
 // A draft gets the build and the text of ios/store-text.json. Only submit sends it to review;
 // after approval it waits for a manual release.
 import crypto from "node:crypto";
@@ -74,6 +74,20 @@ async function submit(versionString, buildNumber) {
   console.log("review", versionString, "build", build, sent.data.attributes.state);
 }
 if (process.argv[2] === "submit") await submit(process.argv[3], process.argv[4]);
+
+async function release(versionString, buildNumber) {
+  const version = (await get(`apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`)).data.find(({ attributes }) => attributes.versionString === versionString);
+  const state = version?.attributes.appVersionState;
+  if (state !== "PENDING_DEVELOPER_RELEASE") throw new Error(`${versionString} is ${state}`);
+  const build = (await get(`appStoreVersions/${version.id}/build`)).data?.attributes.version;
+  if (build !== buildNumber) throw new Error(`${versionString} has build ${build}`);
+  await call("POST", "appStoreVersionReleaseRequests", {
+    type: "appStoreVersionReleaseRequests",
+    relationships: { appStoreVersion: { data: { type: "appStoreVersions", id: version.id } } },
+  });
+  console.log("release", versionString, "build", build, "requested");
+}
+if (process.argv[2] === "release") await release(process.argv[3], process.argv[4]);
 if (process.argv[2] === "draft") await draft(process.argv[3], process.argv[4]);
 
 for (const version of (await get(`apps/${app.id}/appStoreVersions?limit=10`)).data) {
